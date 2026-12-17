@@ -4,21 +4,49 @@ on:
   pull_request:
   push:
     branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      verify_release:
+        description: Verifikasi rilis pada lingkungan uji yang dikonfigurasi
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+
+concurrency:
+  group: arsa-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   foundation:
     name: Verifikasi fondasi
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Periksa perubahan, dokumen, workflow dan rahasia
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-${{ runner.arch }}-go-${{ hashFiles('scripts/check-foundation.sh') }}
+      - name: Periksa fondasi, fixture, runner dan komponen aktif
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: bash scripts/check-foundation.sh "$BASE_SHA"
+        run: python3 scripts/quality.py full --base "$BASE_SHA"
+      - name: Verifikasi rilis
+        if: github.event_name == 'release' || inputs.verify_release
+        run: python3 scripts/quality.py release
+      - name: Simpan bukti kegagalan yang sudah disanitasi
+        if: failure() && hashFiles('artifacts/quality/public/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: bukti-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/quality/public/
+          retention-days: 7
