@@ -1,6 +1,12 @@
 name: Pekerjaan ARSA
 description: Siapkan satu issue untuk satu PR sebelum mulai bekerja.
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Siapkan skenario sebelum mulai. Gunakan satu branch dan satu PR untuk issue ini.
+        Untuk fitur, minta persetujuan atas UI pemilik UMKM sebelum mengimplementasikan sistem.
+        Pastikan build produksi bebas dari alat uji, data contoh dan jawaban AI palsu.
   - type: textarea
     id: tujuan
     attributes:
@@ -12,7 +18,7 @@ body:
     id: skenario
     attributes:
       label: Fixture atau skenario sebelum implementasi
-      description: Gunakan data sintetis UMKM Indonesia yang konsisten dan dapat dipakai ulang. Cantumkan lokasi fixture bila tersedia. Jelaskan kasus yang tidak relevan.
+      description: Gunakan data sintetis UMKM Indonesia yang masuk akal secara operasional dan finansial. Sertakan input yang dapat diulang, hasil acuan independen, serta lokasi fixture bila tersedia. Jelaskan kasus yang tidak relevan.
       placeholder: |
         Kondisi awal, input, tindakan dan hasil yang diharapkan per kasus
         Normal — 100 porsi, biaya naik Rp1.000 per porsi, kas turun Rp100.000

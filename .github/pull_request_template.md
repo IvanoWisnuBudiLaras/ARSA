@@ -33,4 +33,7 @@ Closes #<!-- Isi satu nomor issue. Perbarui PR ini untuk revisi. -->
 <!-- Cantumkan bukti isolasi fixture, provider dan endpoint mock, serta ketiadaan kontrol debug, data awal sintetis dan jawaban AI palsu. Jelaskan jika tidak relevan. -->
 - Keterbatasan dan pekerjaan tersisa —
 
+- [ ] Untuk perubahan aplikasi, bukti build menunjukkan tidak ada endpoint, kontrol atau data uji, fallback mock otomatis maupun keluaran AI palsu. Jika tidak relevan, jelaskan alasannya.
 - [ ] Keputusan penting sudah ditambahkan ke jurnal tanpa menyalin isinya ke PR.
+
+Minta persetujuan reviewer sebelum merge. Gunakan satu branch dan satu PR untuk issue ini.

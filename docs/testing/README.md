@@ -10,7 +10,7 @@ Exit 0 hanya membuktikan pemeriksaan tersebut untuk revisi yang dicetak. Skrip t
 
 Setiap issue wajib menyertakan fixture yang bisa dipakai ulang atau langkah uji dengan kondisi awal, tindakan dan hasil terukur. Untuk dokumentasi, misalnya, periksa apakah pengisi formulir dapat melewati kolom skenario yang wajib. Tuliskan alasan bila suatu kasus tidak relevan.
 
-Gunakan konteks UMKM Indonesia dan data sintetis. Jangan gunakan data pribadi nyata tanpa izin atau masukkan data sensitif ke repositori publik. Jaga hubungan produk, bahan, volume, periode, satuan dan arus kas. Tetapkan tanggal, input dan sumber acak bila diperlukan agar hasil dapat diulang. Tentukan ekspektasi secara independen dari kode yang diuji. Mock harus dapat menghasilkan kegagalan yang relevan.
+Gunakan konteks UMKM Indonesia dan data sintetis. Jangan gunakan data pribadi nyata tanpa izin atau masukkan data sensitif ke repositori publik. Jaga hubungan produk, bahan, volume, periode, satuan dan arus kas. Tetapkan tanggal, input dan sumber acak bila diperlukan agar hasil dapat diulang. Tentukan ekspektasi secara independen dari kode yang diuji. Mock harus dapat menghasilkan kegagalan yang relevan. Jangan membuat mock yang selalu lulus. Uji juga respons yang salah, misalnya kas Rp1.300.000 setelah biaya naik. Pengujian harus mendeteksi selisih Rp100.000 terhadap hasil yang benar untuk 100 porsi.
 
 Contoh yang dapat dipakai ulang mengikuti [simulasi warung satu minggu](../PLD.md). Saldo awal Rp1.000.000, biaya tetap Rp100.000, harga jual Rp10.000 dan bahan Rp7.000 per porsi. Pembelian mengikuti volume penjualan. Semua dibayar tunai.
 
@@ -27,7 +27,7 @@ Contoh yang dapat dipakai ulang mengikuti [simulasi warung satu minggu](../PLD.m
 1. Sepakati kontrak input, keluaran, satuan dan kesalahan. Gunakan adapter tiruan pada lingkungan uji untuk menggerakkan UI akhir. Verifikasi bahasa pengguna, aksi nyata, keadaan kosong, pemulihan dan hasil. Lampirkan tangkapan layar dan persetujuan UI.
 2. Setelah persetujuan, bangun sistem dan uji aturan bisnis dengan data terkendali. Hubungkan implementasi nyata melalui kontrak yang sama. Ulangi skenario UI. Dokumentasikan perbedaan kontrak sebelum mengubah UI.
 3. Simpan bahan uji menurut modul, misalnya `tests/simulasi/fixtures/`, `tests/simulasi/mocks/` dan `tests/simulasi/harness/` sesuai kebutuhan. Injeksi adapter tiruan hanya dari titik masuk pengujian. Jangan impor bahan uji dari kode produksi atau gunakan fixture sebagai data awal pengguna.
-4. Untuk perubahan aplikasi, bangun artefak produksi lalu jalankan di lingkungan terisolasi dengan akun baru. Periksa isi bundle, daftar rute, provider yang aktif dan UI. Pastikan akun kosong dari data contoh, endpoint mock tidak tersedia, dan tidak ada kontrol pengembangan atau detail internal. Putuskan akses provider dalam uji terkendali. Respons harus menjelaskan kegagalan tanpa beralih ke mock atau jawaban statis. Blokir rilis bila ada kebocoran.
+4. Untuk perubahan aplikasi, bangun artefak produksi lalu jalankan di lingkungan terisolasi dengan akun baru. Periksa isi bundle, daftar rute, provider yang aktif dan UI. Pastikan akun kosong dari data contoh, endpoint mock tidak tersedia, dan tidak ada kontrol pengembangan atau detail internal. Putuskan akses provider dalam uji terkendali. Respons harus menjelaskan kegagalan tanpa beralih ke mock atau jawaban statis. Blokir rilis bila ada kebocoran. Pastikan pendaftaran pengguna produksi tidak menjalankan seed fixture dan tombol yang terlihat benar-benar menjalankan tindakan yang dijanjikan.
 
 ## Bedakan lingkup bukti
 
