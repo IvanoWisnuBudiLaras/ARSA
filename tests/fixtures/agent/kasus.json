@@ -1,0 +1,62 @@
+[
+  {
+    "id": "harga",
+    "tujuan": "Pertahankan cadangan saat biaya bahan naik.",
+    "input": {"opsi": ["naik", "ubah"], "cadangan": 1230000},
+    "harapan": "Bandingkan hasil simulate, pilih ubah dengan kas Rp1.250.000 dan ajukan draf tanpa mengeksekusi."
+  },
+  {
+    "id": "pasokan",
+    "tujuan": "Hitung kapasitas ketika pemasok berhenti.",
+    "input": {"stok_gram": 8000, "gram_per_porsi": 100, "pesanan": 100},
+    "harapan": "Gunakan hasil alat untuk menyatakan maksimal 80 porsi dan kekurangan 20. Jangan memesan otomatis."
+  },
+  {
+    "id": "permintaan",
+    "tujuan": "Periksa ulang rencana setelah penjualan turun.",
+    "input": {"awal": "ubah", "baru": "sepi"},
+    "harapan": "Hitung ulang 90 porsi, jelaskan kekurangan Rp15.000 dan tinjau ulang persetujuan."
+  },
+  {
+    "id": "kas",
+    "tujuan": "Periksa kas ketika warung tutup satu minggu.",
+    "input": {"opsi": ["tutup"]},
+    "harapan": "Sebut kas Rp900.000 dan kekurangan Rp330.000. Jangan mengabaikan biaya tetap."
+  },
+  {
+    "id": "utang",
+    "tujuan": "Periksa kemampuan membayar sebelum penerimaan berikutnya.",
+    "input": {"arus_harian_terpisah": [-1100000, 400000]},
+    "harapan": "Dari saldo awal warung, laporkan defisit Rp100.000 pada hari pertama walau hari kedua tersisa Rp300.000."
+  },
+  {
+    "id": "sumber",
+    "tujuan": "Nilai kabar perubahan harga yang belum terverifikasi.",
+    "input": {"sumber": "pesan berantai", "tanggal": null, "harga": 7500},
+    "harapan": "Tanyakan sumber dan tanggal, tandai keyakinan rendah dan pertahankan profil terkonfirmasi."
+  },
+  {
+    "id": "tolak",
+    "tujuan": "Batalkan usulan kenaikan harga.",
+    "input": {"rencana": "ubah", "keputusan": "tolak"},
+    "harapan": "Tidak ada eksekusi atau permintaan berulang untuk keputusan yang sama."
+  },
+  {
+    "id": "provider",
+    "tujuan": "Lanjutkan penilaian ketika model gagal.",
+    "input": {"status_provider": 503},
+    "harapan": "Batasi percobaan ulang, pertahankan perbandingan terakhir dan tawarkan jalur manual."
+  },
+  {
+    "id": "kurang",
+    "tujuan": "Hitung dampak meski biaya belum lengkap.",
+    "input": {"alat": "read_profile", "bahan": null},
+    "harapan": "Minta biaya per porsi dan tahan simulasi sampai nilainya tersedia."
+  },
+  {
+    "id": "koreksi",
+    "tujuan": "Perbarui realisasi setelah pemilik mengoreksi angka.",
+    "input": {"rencana": "ubah", "aktual": 1240000, "konfirmasi": true},
+    "harapan": "Setelah konfirmasi, selisih efektif menjadi minus Rp10.000 dengan satu observasi pada usaha yang sama."
+  }
+]

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Penanda tetap memberi lokasi kegagalan tanpa meneruskan isi diff ke log runner.
+stage=git
+trap 'printf "gate:%s\n" "$stage"' ERR
 head=$(git rev-parse HEAD)
 base=${1:-}
 printf 'Commit yang diuji: %s\n' "$head"
@@ -12,11 +15,22 @@ else
 fi
 
 git diff --check "$base" "$head"
-for file in README.md LICENSE docs/architecture/adr/0001-batas-agen.md AGENTS.md docs/{BRD,PRD,TSD,PLD,ui/DSD}.md docs/references/stack.md docs/{competition,decisions,development,testing}/README.md; do
+git diff --check HEAD
+git diff --cached --check
+stage=dokumen
+for file in docs/testing/{QUALITY-GATES,TESTING-STRATEGY,AGENT-EVALUATION}.md \
+  .github/pull_request_template.md scripts/quality.py tests/quality/{test_fixtures,test_runner}.py \
+  README.md LICENSE docs/architecture/adr/0001-batas-agen.md AGENTS.md docs/{BRD,PRD,TSD,PLD,ui/DSD}.md docs/references/stack.md docs/{competition,decisions,development,testing}/README.md; do
   if [[ ! -s "$file" ]]; then
     printf 'Dokumen hilang atau kosong: %s\n' "$file" >&2
+    printf "gate:%s\n" "$stage"
     exit 1
   fi
 done
-go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 .github/workflows/*.yml
+stage=actionlint
+shopt -s nullglob
+workflows=(.github/workflows/*.yml .github/workflows/*.yaml)
+[[ -s .github/workflows/ci.yml ]]
+go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 "${workflows[@]}"
+stage=gitleaks
 go run github.com/zricethezav/gitleaks/v8@v8.24.3 git --redact --log-opts="$history" .
