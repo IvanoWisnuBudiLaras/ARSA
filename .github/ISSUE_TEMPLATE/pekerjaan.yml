@@ -1,0 +1,38 @@
+name: Pekerjaan ARSA
+description: Siapkan satu issue untuk satu PR sebelum mulai bekerja.
+body:
+  - type: textarea
+    id: tujuan
+    attributes:
+      label: Tujuan dan batas lingkup
+      description: Jelaskan masalah, hasil bagi pengguna, pemilik tugas, modul, dependensi dan pekerjaan yang berpotensi berbenturan.
+    validations:
+      required: true
+  - type: textarea
+    id: skenario
+    attributes:
+      label: Fixture atau skenario sebelum implementasi
+      description: Gunakan data sintetis UMKM Indonesia yang konsisten dan dapat dipakai ulang. Cantumkan lokasi fixture bila tersedia. Jelaskan kasus yang tidak relevan.
+      placeholder: |
+        Kondisi awal, input, tindakan dan hasil yang diharapkan per kasus
+        Normal — 100 porsi, biaya naik Rp1.000 per porsi, kas turun Rp100.000
+        Kosong —
+        Tidak valid —
+        Ekstrem —
+        Kegagalan —
+    validations:
+      required: true
+  - type: textarea
+    id: kriteria
+    attributes:
+      label: Kriteria penerimaan dan cara membuktikannya
+      description: Kaitkan setiap kriteria dengan skenario, hasil terukur dan tingkat verifikasi yang diperlukan. Bedakan selesai UI dari selesai fitur.
+    validations:
+      required: true
+  - type: textarea
+    id: integrasi
+    attributes:
+      label: Alur UI, kontrak dan integrasi
+      description: Untuk grup fitur, mulai dari UI akhir bagi pemilik UMKM. Sebutkan kontrak, mock yang diisolasi, dan cara mencatat persetujuan UI sebelum membangun sistem. Untuk tugas lain, jelaskan relevansinya.
+    validations:
+      required: true
