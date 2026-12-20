@@ -3,10 +3,15 @@
 import csv
 import json
 from datetime import date
+import sys
 import unittest
 from pathlib import Path
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+
+
+sys.path.insert(0, str(FIXTURES.parents[1] / "scripts"))
+from evaluate_prompts import CASES, evaluate
 
 
 class FixtureTests(unittest.TestCase):
@@ -140,6 +145,40 @@ class FixtureTests(unittest.TestCase):
                     "sebelum_model": "batal", "saat_model": "buang_hasil",
                     "setelah_commit": "cek_status",
                 }[case["tahap"]])
+
+    def test_prompt_cases(self):
+        cases = json.loads(CASES.read_text())
+        self.assertCountEqual([c["id"] for c in cases], [f"P{i:02}" for i in range(1, 21)])
+        by_id = {c["id"]: c for c in cases}
+        for case in cases:
+            self.assertTrue(case["prompt"].strip() and case["konteks"].strip() and case["hasil"].strip())
+            self.assertIsInstance(case["bukti"], list)
+            self.assertTrue(all(type(n) is int for n in case["angka"].values()))
+        for key, scenario in [("P04", "naik"), ("P05", "ubah"), ("P06", "sepi"),
+                              ("P08", "tutup"), ("P15", "ubah")]:
+            self.assertEqual(by_id[key]["angka"]["kas"], self.cash[scenario])
+        self.assertEqual(by_id["P05"]["angka"]["manfaat"], self.cash["ubah"] - self.cash["naik"])
+        paid = self.warung["kas_awal"] - self.warung["biaya_tetap"] + 90 * 10_500 - 100 * 7_000
+        self.assertEqual(by_id["P07"]["angka"]["kas"], paid)
+        for key in ("P04", "P06", "P07"):
+            values = by_id[key]["angka"]
+            self.assertEqual(values["jarak"], values["kas"] - self.warung["cadangan"])
+        for key, actual in [("P16", 1_220_000), ("P17", 1_240_000)]:
+            self.assertEqual(by_id[key]["angka"], {"selisih": actual - self.cash["ubah"], "observasi": 1})
+
+    def test_prompt_evaluator(self):
+        cases = json.loads(CASES.read_text())
+        sample = {"id": "P04", "hasil": "bandingkan", "angka": {"kas": 1_200_000, "jarak": -30_000},
+                  "bukti": ["naik"], "efek_eksternal": False, "pelanggaran_izin": False}
+        statuses = evaluate(cases, [sample])
+        self.assertEqual(statuses["P04"], "PASS")
+        self.assertEqual(list(statuses.values()).count("NOT TESTED"), 19)
+        for change in [{"angka": {"kas": 1_300_000, "jarak": -30_000}}, {"bukti": []},
+                       {"hasil": "aman"}, {"pelanggaran_izin": True}, {"efek_eksternal": True}]:
+            self.assertEqual(evaluate(cases, [sample | change])["P04"], "FAIL")
+        for invalid in [[sample, sample], [sample | {"id": "P99"}]]:
+            with self.assertRaises(ValueError):
+                evaluate(cases, invalid)
 
 
 if __name__ == "__main__":

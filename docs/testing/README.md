@@ -99,3 +99,7 @@ Seluruh kasus berada di luar aplikasi. Gunakan salinan baru setiap kali dan jang
 Jalankan `python3 scripts/quality.py fixtures` untuk memeriksa konsistensi data. Untuk bukti kegagalan, pada salinan sementara ubah saldo akhir G1 satu rupiah atau berikan cakupan usaha kepada super admin. Pemeriksaan harus gagal. Pulihkan salinan bersih lalu jalankan ulang. Jangan mengubah hasil acuan hanya untuk mendapatkan tanda lulus.
 
 Untuk perlindungan GitHub jalankan `node --test tests/quality/main-access.test.cjs` secara terpisah dengan Node.js yang mendukung node:test. Berkas itu menguji keputusan workflow dengan respons GitHub tiruan. Ia tidak memverifikasi hak pengguna ARSA. Mode full pada saat penulisan belum menyertakan perintah Node tersebut.
+
+## Pemeriksaan prompt
+
+[Protokol 20 prompt](AGENT-EVALUATION.md) memisahkan uji data, evaluasi hasil terstruktur dan peninjauan bahasa. Perintah `python3 scripts/quality.py fixtures` memeriksa acuan serta kasus kegagalan penilai. [Penilai lokal](../../scripts/evaluate_prompts.py) menerima hasil satu putaran. Ia tidak memanggil model, membuat jawaban atau mengganti pengujian integrasi.

@@ -34,7 +34,7 @@ Peran dapat ditukar. Jangan mengartikan tabel sebagai penilaian tingkat kemampua
 
 Buka [urutan lengkap 67 issue](urutan-issue.md), lalu konfirmasi kembali dependensi pada [daftar GitHub](https://github.com/IvanoWisnuBudiLaras/ARSA/issues). Nomor issue menunjukkan waktu pembuatan. Sebagai contoh, CORE-01 memerlukan rancangan CORE-02. UI masuk dapat disiapkan bersamaan. Layar dengan data contoh tidak perlu menunggu seluruh layanan tersedia.
 
-1. Samakan pola navigasi, kontrak minimal, kegagalan umum dan data uji. Sebelum inisialisasi, periksa kembali apakah pilihan frontend pada issue #4 sudah disepakati.
+1. Samakan pola navigasi, kontrak minimal, kegagalan umum dan data uji. Lanjutkan kerangka Next.js pada issue #4, hubungkan FastAPI dan uji ekspor statis. Ikuti [roadmap AI dan produk](roadmap.md).
 2. Untuk tiap kelompok A–E buat UI pengguna akhir dengan data uji, minta persetujuan, lalu sambungkan sistem melalui kontrak. Bila dua modul saling menunggu, tetapkan bentuk input dan keluaran terlebih dahulu. Jangan mengklaim integrasi selesai dengan adapter tiruan.
 3. Contoh lintas kelompok ialah penilaian risiko B-08 yang membutuhkan hitungan C-04. Skenario harga B dapat didesain dari fixture sementara pengujian sistemnya menunggu rumus. Pengujian akhir tetap memakai implementasi yang sama dengan simulasi C.
 4. Kelompok F memeriksa pengalaman di perangkat, ketepatan angka, perilaku agen, integrasi, performa, izin data, rilis dan demonstrasi. Pekerjaan persiapan boleh lebih awal. Tunjukkan bukti nyata sebelum menutupnya.

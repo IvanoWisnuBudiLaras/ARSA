@@ -1,6 +1,6 @@
 # Spesifikasi teknis ARSA
 
-Status usulan · Versi 0.3 · Penanggung jawab Tim ARSA · Diperbarui 20 Desember 2026
+Status usulan · Versi 0.4 · Penanggung jawab Tim ARSA · Diperbarui 20 Desember 2026
 
 Tim pengembang menggunakan rancangan ini untuk membangun satu alur [A–D](PRD.md) setelah persetujuan. Belum ada aplikasi, layanan produksi atau dependensi runtime yang dipasang. [Evaluasi kandidat](references/stack.md) memuat alasan dan syarat adopsi.
 
@@ -10,16 +10,18 @@ Tahap pertama harus dapat ditempuh manual oleh satu pemilik, untuk satu usaha, s
 
 ## Batas modul dan proses
 
-Usulan awal berupa monolit modular. Satu repositori dan satu backend Python memiliki aturan domain. Modul profil memasok versi data ke risiko dan simulasi. Modul rencana mengonsumsi hasil simulasi. Orkestrator agen hanya memakai operasi publik modul. Modul domain tidak mengimpor SDK model, HTTP atau komponen UI.
+Tim memilih Next.js untuk web dan Python FastAPI untuk backend. [Roadmap](development/roadmap.md) memetakan pekerjaan dan bukti. Susunan domain yang diusulkan berupa monolit modular. Satu repositori dan satu backend Python memiliki aturan domain. Modul profil memasok versi data ke risiko dan simulasi. Modul rencana mengonsumsi hasil simulasi. Orkestrator agen hanya memakai operasi publik modul. Modul domain tidak mengimpor SDK model, HTTP atau komponen UI.
 
 | Lokasi | Tanggung jawab | Batas |
 |---|---|---|
-| Klien SvelteKit dan TypeScript | Formulir, navigasi, perbandingan dan persetujuan | Tidak menyimpan kunci provider atau menetapkan identitas usaha secara otoritatif |
+| Klien Next.js App Router dan TypeScript | Formulir, navigasi, perbandingan dan persetujuan | Tidak menyimpan kunci provider atau menetapkan identitas usaha secara otoritatif |
 | Serverless opsional | Menyajikan aset atau meneruskan permintaan singkat ke API | Anggap disk sementara. Tanpa sesi persisten di memori, kalkulasi ganda atau pekerjaan panjang |
 | Backend FastAPI | Autentikasi, transaksi, kalkulasi, kebijakan alat, model dan audit tindakan | Satu proses layanan untuk demo. Validasi ulang semua masukan |
 | Worker opsional | Analisis panjang yang melebihi durasi permintaan | Pakai kode domain sama. Klaim pekerjaan dengan batas waktu, deduplikasi dan jumlah percobaan terbatas |
 
-Mulai dengan build statis untuk rute yang dapat diprarender dan API pada origin yang sama. Ambil data privat sesudah autentikasi. Jika rute perlu server saat permintaan, evaluasi adapter server. Jangan memasukkan profil usaha ke hasil build.
+Gunakan `output: 'export'` pada Next.js di web/. Direktori web/out/ memuat halaman publik yang dihasilkan saat build. Buka halaman Usaha, Risiko dan Rencana tanpa menyisipkan profil privat. Setelah sesi terverifikasi, komponen React memuat konteks lewat API. Gunakan rute statis dan parameter untuk memilih rekaman privat. Jangan menghasilkan satu halaman per usaha saat build. Jangan bergantung pada Server Actions atau rute server Next.js dalam mode ini.
+
+FastAPI memiliki kontrak OpenAPI, validasi input, akses PostgreSQL, perhitungan dan seluruh komunikasi model. Klien memetakan kesalahan kontrak ke bahasa pengguna. Jangan mengulang rumus di React. Uji kompatibilitas kontrak dengan contoh sah maupun salah sebelum memperbarui klien. Tidak ada kebutuhan menjalankan layanan model atau database pada host web.
 
 Backend ditujukan ke server milik pemilik proyek. Vercel dan Netlify masih kandidat frontend. Uji penerusan permintaan ke server melalui origin yang sama, termasuk cookie, ukuran unggahan dan batas waktu. Jika memakai origin berbeda, izinkan hanya origin frontend terdaftar dengan kredensial, validasi Origin dan token CSRF pada mutasi, lalu uji kebijakan SameSite di peramban sasaran. Jangan memberi preview akses ke data produksi. Jika cookie lintas situs terblokir, gunakan proxy satu origin.
 
@@ -310,6 +312,18 @@ Klien memberi nomor urut perubahan per tampilan dan mencocokkan usaha, versi ser
 **Usulan Canvas setelah inti disetujui.** Simpan revisi laporan dengan referensi versi simulasi, blok tulisan, sel masukan, sel hasil dan grafik. Perubahan sel masukan membuat percobaan terpisah. Grafik dan tabel membaca hasil yang sama. Tandai paragraf yang memakai hasil lama dan pertahankan catatan pribadi. Jika dua editor menyimpan revisi yang sama, minta peninjauan konflik. Jangan menulis kembali ke profil atau keputusan.
 
 Ekspor PDF untuk cetak, DOCX untuk tulisan dan XLSX untuk lembar kerja harus memakai satu revisi yang ditinjau. Cegah teks tak tepercaya menjadi formula spreadsheet. Periksa izin sebelum membuat dan mengunduh berkas. Batasi masa akses dan bersihkan berkas sementara. Uji tabel panjang, pemisahan halaman, satuan, nilai negatif serta angka grafik setelah dibuka kembali. Impor berkas luar dan tingkat kesetiaan tata letak masih perlu diputuskan.
+
+## Siklus pembelajaran dan pengendalian mutu AI
+
+1. **Pahami permintaan.** Bentuk tujuan, periode, ruang usaha, batas pemilik dan daftar isian yang belum jelas. Pakai percakapan yang diizinkan. Bila pengguna hanya bertanya arti istilah, jawab tanpa mengambil transaksi. Bila maksud ambigu, tanyakan satu hal yang paling memengaruhi hasil.
+2. **Pilih konteks.** Saring menurut izin di server sebelum pencarian. Ambil versi profil dan sumber relevan yang masih berlaku. Hapus rincian identitas. Sertakan referensi per bukti. Jangan mengirim riwayat lengkap hanya karena ruang konteks masih tersedia.
+3. **Hitung dan periksa.** Alat mengembalikan nilai, satuan, referensi dan versi. Penjelasan mengacu ke hasil tersebut. Jika ada pertentangan, tolak angka yang tidak dapat ditelusuri dan kembalikan tabel manual. Uji batas kas, kapasitas, mutu dan waktu terlebih dahulu.
+4. **Rekam umpan balik.** Pisahkan pilihan disukai, rencana diterima, pelaksanaan dan hasil aktual. Satu klik suka tidak membuktikan keuntungan. Catat alasan yang pengguna izinkan, batas pemakaian dan waktu tinjau. Hindari menyimpan teks mentah bila pilihan terstruktur cukup.
+5. **Usulkan penyesuaian.** Bandingkan hasil hanya pada unit, cabang, periode dan kondisi yang sebanding. Tampilkan jumlah contoh, rentang, tanggal dan alasan pengecualian. Pengguna meninjau usulan sebelum asumsi baru menjadi aktif. Bila contoh kurang, pertahankan acuan lama dan tampilkan ketidakpastian.
+6. **Koreksi dan batalkan.** Simpan satu kontribusi efektif per keputusan dan periode. Koreksi menggantikan kontribusi lama beserta ringkasan turunannya. Pencabutan menghapus hasil dari pengambilan konteks, termasuk indeks, cache dan tugas antrean. Periksa kembali izin sebelum mengirim hasil yang tertunda.
+7. **Uji versi berikutnya.** Versikan instruksi, skema alat, model, kebijakan memori dan rumus secara terpisah. Bandingkan kandidat dengan acuan pada kasus tetap dan kasus yang disisihkan. Pisahkan usaha dan waktu antara set pengembangan dan evaluasi. Jangan memasukkan hasil masa depan ke konteks keputusan lama. Pulihkan kombinasi versi sebelumnya bila keselamatan atau ketepatan angka turun.
+
+Pembelajaran awal memakai ingatan berizin dan koreksi asumsi. Tidak ada pelatihan bobot otomatis dari percakapan pengguna. Pelatihan lanjutan memerlukan tujuan terpisah, dasar penggunaan data, evaluasi bias dan rencana pembatalan. [Protokol evaluasi](testing/AGENT-EVALUATION.md) merinci bukti, pengukuran biaya dan cara membandingkan kualitas.
 
 ## Bukti penerimaan yang perlu dikumpulkan
 

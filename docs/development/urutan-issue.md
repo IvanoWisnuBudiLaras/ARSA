@@ -15,7 +15,7 @@ Urutan di bawah konservatif untuk menyelesaikan seluruh sambungan. Pekerjaan ran
 
 | Issue dan hasil | Wajib | Integrasi |
 |---|---|---|
-| [#4 CORE-01 Inisialisasi SvelteKit, FastAPI dan Struktur Modular Monolith](https://github.com/IvanoWisnuBudiLaras/ARSA/issues/4) | #3 | — |
+| [#4 CORE-01 Inisialisasi Next.js, FastAPI dan Struktur Modular Monolith](https://github.com/IvanoWisnuBudiLaras/ARSA/issues/4) | #3 | — |
 | [#11 A-02 UI Profil dan Kondisi Usaha](https://github.com/IvanoWisnuBudiLaras/ARSA/issues/11) | — | #3 |
 | [#12 A-03 UI Impor Dokumen](https://github.com/IvanoWisnuBudiLaras/ARSA/issues/12) | — | #3 |
 | [#13 A-04 UI Business Digital Twin](https://github.com/IvanoWisnuBudiLaras/ARSA/issues/13) | — | #3 |

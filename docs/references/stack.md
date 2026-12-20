@@ -1,12 +1,12 @@
 # Pemilihan teknologi
 
-Tim menilai kandidat berdasarkan kebutuhan [alur demo](../PRD.md), biaya operasi, kemudahan kerja berempat dan [batas deployment](../TSD.md). PostgreSQL menjadi target data bersama. Pilihan antarmuka dan penyedia layanan masih perlu dibuktikan. Untuk harga, data pasar dan publikasi risiko, gunakan [katalog rujukan](harga.md). Tautan mengarah ke dokumentasi resmi untuk pemeriksaan versi saat implementasi.
+Tim menilai kandidat berdasarkan kebutuhan [alur demo](../PRD.md), biaya operasi, kemudahan kerja berempat dan [batas deployment](../TSD.md). Tim memilih Next.js dan Python FastAPI. PostgreSQL menjadi target data bersama. Penyedia model dan hosting web masih perlu diuji. Untuk harga, data pasar dan publikasi risiko, gunakan [katalog rujukan](harga.md). Tautan mengarah ke dokumentasi resmi untuk pemeriksaan versi saat implementasi.
 
 | Kandidat | Keputusan dan alasan |
 |---|---|
-| [SvelteKit](https://svelte.dev/docs/kit/adapter-static), [Svelte 5](https://svelte.dev/docs/svelte/overview), [TypeScript](https://www.typescriptlang.org/docs/) | Usulkan untuk formulir reaktif dan kontrak bertipe. Gunakan rute statis untuk demo dengan API terpisah. Periksa dukungan adapter dan prerender pada build |
-| [Tailwind CSS](https://tailwindcss.com/docs/installation/framework-guides/sveltekit), [Bits UI](https://bits-ui.com/docs/getting-started) | Mulai dengan CSS dan kontrol native. Tambahkan utilitas bila pola berulang. Uji dukungan Svelte 5, keyboard dan fokus sebelum mengadopsi dialog Bits UI |
-| [FastAPI](https://fastapi.tiangolo.com/tutorial/bigger-applications/), [Python](https://docs.python.org/3/library/decimal.html) | Usulkan untuk validasi API dan satu sumber logika numerik. Gunakan integer dan Decimal. Perhitungkan biaya proses Python dan durasi permintaan |
+| [Next.js App Router](https://nextjs.org/docs/app) dan [TypeScript](https://www.typescriptlang.org/docs/) | Pilihan tim untuk web/. Gunakan [ekspor statis](https://nextjs.org/docs/app/guides/static-exports) dan React untuk interaksi. Hasil build web/out/ hanya berisi aset publik |
+| [React](https://react.dev/) dan CSS | Gunakan kembali komponen serta token tampilan CORE-02. Muat editor dan grafik saat dibutuhkan. Uji aksesibilitas, fokus, gulir dan pemakaian memori |
+| [FastAPI](https://fastapi.tiangolo.com/tutorial/bigger-applications/) dan [Python](https://docs.python.org/3/library/decimal.html) | Pilihan tim untuk API, sesi, otorisasi, perhitungan, orkestrasi AI dan penyimpanan. Gunakan integer rupiah dan Decimal untuk pecahan |
 | [Google ADK](https://google.github.io/adk-docs/agents/models/) | Tunda sampai orkestrasi sederhana terbukti kurang. Uji kesetaraan skema alat dan perilaku sesi dengan provider kedua sebelum mengadopsi |
 | [Gemini API](https://ai.google.dev/gemini-api/docs/function-calling) | Kandidat pertama di balik adapter. Batasi konteks, ukur biaya per rencana dan cek aturan data, kuota serta ketersediaan regional. Sediakan implementasi tiruan untuk tes kontrak |
 | [PostgreSQL](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) | Gunakan untuk pengujian integrasi dan penyimpanan bersama persisten. Biaya tambahan mencakup migrasi, koneksi dan cadangan. Uji kebijakan per baris dengan peran aplikasi |
@@ -17,12 +17,13 @@ Tim menilai kandidat berdasarkan kebutuhan [alur demo](../PRD.md), biaya operasi
 | [GitHub Actions](https://docs.github.com/en/actions) | Pakai workflow yang tersedia untuk PR dan main. Periksa kuota runner sebelum memperluas matriks |
 | [pnpm](https://pnpm.io/installation), [uv](https://docs.astral.sh/uv/) | Usulkan ketika paket pertama dibuat. Kunci versi runtime dan dependensi, lalu uji instalasi bersih dengan lockfile di komputer tim dan runner |
 
-## Uji pilihan antarmuka dengan pekerjaan yang sama
+## Keputusan dan batas implementasi
 
-[Issue inisialisasi](https://github.com/IvanoWisnuBudiLaras/ARSA/issues/4) masih menyebut SvelteKit. Selaraskan issue bersama tim sebelum menggantinya. Bandingkan SvelteKit dengan [React](https://react.dev/) dan [Vite](https://vite.dev/) menggunakan satu percakapan panjang, satu tabel yang dapat disunting dan satu grafik. Catat ukuran unduhan, waktu tampil, kemudahan pengujian, aksesibilitas, dukungan editor dan memori setelah panel ditutup. Pekerjaan backend utama tetap direncanakan di server pemilik.
+[Keputusan tim dalam PR Next.js](https://github.com/IvanoWisnuBudiLaras/ARSA/pull/78) dan [issue inisialisasi](https://github.com/IvanoWisnuBudiLaras/ARSA/issues/4) menjadi dasar. Jangan memulai kerangka web kedua. Next.js menghasilkan halaman awal di tahap build. Data privat dimuat setelah autentikasi dari FastAPI di server pemilik. Server Actions, middleware per permintaan dan rute dinamis yang memerlukan server Next.js tidak termasuk dalam ekspor statis. Jika kebutuhan berubah, tinjau ulang metode hosting sebelum mengubah arsitektur.
 
-- [TanStack Virtual](https://tanstack.com/virtual/latest/docs/introduction) dapat membantu daftar panjang dan tabel dua arah. Uji tinggi baris yang berubah serta fokus keyboard sebelum mengadopsinya.
-- [TanStack Start](https://tanstack.com/start/latest/docs/framework/react/guide/hosting) dan [Next.js](https://nextjs.org/docs/app/getting-started/deploying) relevan jika fungsi server sisi web benar-benar dibutuhkan. Uji jalur sesi dan biaya. Hindari dua implementasi aturan hitung.
-- [Siklus hidup editor Tiptap](https://tiptap.dev/docs/editor/api/editor) memberi contoh cara melepas editor. Ukur retensi dokumen sesudah ditutup. Periksa lisensi fitur ekspor dan kebutuhan penyimpanan sebelum memilih editor.
+- Dari direktori web pada revisi yang berisi CORE-02, jalankan `npm ci`, `npm run check`, `npm test` dan `npm run build`. Periksa web/out, tautan internal, akses URL langsung, muat ulang dan keadaan saat API tidak tersedia. Berkas HTML yang ada belum membuktikan interaksi browser.
+- Vercel kandidat hosting web. Untuk ekspor statis, gunakan root web, build npm run build dan direktori hasil out. Uji URL halaman bersih, origin API, cookie, HTTPS dan pemisahan preview. Jangan mengirim kunci penyedia model ke NEXT_PUBLIC_ atau menyertakan dokumen usaha saat build.
+- Gunakan [TanStack Virtual](https://tanstack.com/virtual/latest/docs/introduction) hanya jika pengukuran daftar panjang membenarkannya. Uji tinggi baris dinamis serta fokus keyboard. [Siklus hidup Tiptap](https://tiptap.dev/docs/editor/api/editor) memberi contoh pelepasan editor. Verifikasi lisensi dan konsumsi memori sebelum adopsi.
+- FastAPI harus tetap bisa menjalankan simulasi saat model mati. Bandingkan hasil API, angka di layar dan laporan pada input sama. Perubahan versi model perlu [evaluasi prompt](../testing/AGENT-EVALUATION.md) tersendiri.
 
-Sebelum menyetujui stack, buktikan satu build bersih, kompatibilitas runtime dengan hosting, dan satu simulasi identik tanpa akses model. Catat versi yang diuji di PR. Belum ada pengujian kompatibilitas paket aplikasi.
+Lihat [roadmap dan bukti per tahap](../development/roadmap.md). Catat versi instalasi aktual dan SHA di PR. Keputusan teknologi belum membuktikan layanan sudah aktif.

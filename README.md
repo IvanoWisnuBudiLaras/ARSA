@@ -4,6 +4,8 @@ ARSA dirancang untuk membantu pemilik usaha memutuskan apa yang bisa dilakukan k
 
 **Status proyek per 20 Desember 2026.** Repositori ini menyediakan rancangan, contoh usaha rekaan dan alat pemeriksaan. Belum ada aplikasi yang dapat dipakai untuk masuk, server produksi, database aktif atau akun pengguna yang bisa digunakan untuk login.
 
+Tim memilih Next.js dengan TypeScript untuk web dan Python FastAPI untuk layanan. PostgreSQL menjadi target penyimpanan bersama. [Roadmap produk dan AI](docs/development/roadmap.md) membedakan rencana, bukti uji dan kesiapan rilis.
+
 ## Coba pahami satu keputusan
 
 Sebuah warung menaikkan harga jual dari Rp10.000 menjadi Rp10.500. Jika 100 porsi terjual, uang akhir minggu diperkirakan Rp1.250.000. Jika hanya 90 porsi terjual, jawabannya bergantung pada pembelian bahan.

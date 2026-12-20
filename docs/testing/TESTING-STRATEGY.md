@@ -10,7 +10,7 @@ Pasang skrip Bash di `scripts/quality/<mode>.sh` hanya untuk komponen yang benar
 
 | Pemicu | Tanggung jawab skrip |
 |---|---|
-| package.json, Svelte, TS atau JS | frontend memasang dependensi dari lockfile secara frozen, memeriksa format, lint, tipe, impor, kode tidak terpakai, audit paket serta build klien. e2e menjalankan interaksi browser aplikasi yang tersedia |
+| package.json, TS, TSX atau JS | frontend memasang dependensi dari lockfile secara frozen, memeriksa format, lint, tipe, impor, kode tidak terpakai, audit paket serta build klien. e2e menjalankan interaksi browser aplikasi yang tersedia |
 | pyproject.toml, requirements.txt atau Python | backend melakukan instalasi terkunci, validasi sintaks, format, lint, tipe, impor, audit dan startup |
 | Salah satu sisi aplikasi | unit menguji logika yang ada, contract membuktikan skema bersama dan production memeriksa artefak produksi yang dibangun |
 | Kedua sisi atau tests/integration | integration menyalakan layanan lokal dan database sementara, menunggu kesiapan lalu menguji kontrak nyata |
@@ -22,7 +22,7 @@ CI menjalankan full tanpa filter path. Kunci cache mengikuti skrip alat Go. Saat
 ## Lapisan 01–04 · Dasar dan data
 
 1. **Kebutuhan.** Tautkan tujuan BRD dan kriteria PRD ke issue, modul, tes dan PR. Pastikan dependensi nyata dan kasus gagal dapat direproduksi.
-2. **Sumber.** Gunakan alat stack yang dipilih sekali per paket. Untuk SvelteKit pertimbangkan Prettier, ESLint, Svelte Check dan Vitest. Untuk Python pertimbangkan Ruff, Pyright dan Pytest. Tolak lockfile yang tidak sesuai manifest. Uji instalasi bersih.
+2. **Sumber.** Gunakan alat stack yang dipilih sekali per paket. Untuk Next.js jalankan pemeriksaan TypeScript, Vitest dan build ekspor statis. Aktifkan Prettier serta ESLint sesuai konfigurasi proyek. Untuk Python pertimbangkan Ruff, Pyright dan Pytest. Tolak lockfile yang tidak sesuai manifest. Uji instalasi bersih.
 3. **Arsitektur.** Modul profil, risiko, simulasi, agen dan memori memiliki antarmuka publik sendiri. Tolak siklus impor, akses tabel privat modul lain, rumus duplikat di UI, dan impor SDK di domain. Pisahkan penyimpanan serta adapter dari logika bisnis. Core hanya untuk kebutuhan lintas modul. Tambahkan aturan impor pada linter saat struktur nyata ada.
 4. **Fixture.** Gunakan [warung satu minggu](../../tests/fixtures/shared/warung.json) dan [kasus agen](../../tests/fixtures/agent/kasus.json). Harga dan biaya per porsi dalam IDR. Volume pembelian mengikuti penjualan tunai, tanpa piutang. Buat variasi pada salinan per tes. Pertahankan tanggal, satuan, pemasok dan relasi produk. Uji data kosong, negatif, ekstrem dan gagal. Tanpa data pribadi atau usaha asli tanpa izin. Pisahkan fixture, mock dan harness per modul dari bundle dan seed produksi.
 
