@@ -1,21 +1,33 @@
-MIT License
+ARSA — Ketentuan penggunaan terbatas
+Hak cipta © 2026 para pemegang hak atas kontribusi ARSA.
+Semua hak yang tidak diberikan secara tertulis tetap berada pada pemegang hak.
 
-Copyright (c) 2026 ARSA contributors
+1. Ruang lingkup
+Ketentuan ini berlaku untuk materi asli ARSA yang diterbitkan dengan ketentuan
+ini, sejauh pemegang hak berwenang memberlakukannya. Materi pihak ketiga
+tetap mengikuti lisensi dan ketentuan pemiliknya masing-masing.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+2. Penggunaan layanan
+Pengguna yang diberi akses boleh memakai fitur layanan ARSA yang disediakan
+untuk tujuan penggunaan layanan tersebut, termasuk membuat dan mengunduh
+laporan atas data yang berhak mereka kelola. Pengguna tetap memiliki hak atas
+data mereka. Izin menggunakan layanan tidak memberikan hak atas kode sumber.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+3. Kode sumber dan materi proyek
+Di luar hak yang diwajibkan hukum atau diberikan oleh ketentuan platform
+yang berlaku, diperlukan izin tertulis sebelumnya dari pemegang hak untuk
+menyalin, membuat fork, mengubah, menerbitkan ulang, mendistribusikan,
+menyediakan layanan turunan, menjual atau melisensikan materi proyek.
+Anggota yang diberi akses pengembangan oleh pemegang hak dapat membuat
+salinan kerja dan perubahan sebatas kebutuhan tugas resmi ARSA.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+4. Hak terdahulu
+Ketentuan ini tidak mencabut izin yang telah diberikan untuk versi atau
+bagian yang sebelumnya tersedia dengan lisensi MIT. Teks pemberitahuan
+terdahulu dipertahankan dalam LICENSE-MIT-previous.txt untuk bagian tersebut.
+Ketentuan ini tidak membatasi hak yang diberikan GitHub atas repositori
+publik sesuai ketentuan layanannya.
+
+5. Permintaan izin
+Hubungi pemegang hak melalui pemilik repositori ARSA sebelum melakukan
+penggunaan lain. Ketiadaan jawaban tidak memberikan izin.

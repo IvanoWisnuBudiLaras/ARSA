@@ -82,3 +82,20 @@ Gunakan PASS hanya untuk pemeriksaan yang dijalankan dan memenuhi ekspektasi. Gu
 | Deployment aplikasi | Pemeriksaan pascarilis dan pemulihan versi | NOT TESTED |
 
 Peninjau membandingkan hasil sebelumnya pada input sama dan memeriksa tes yang hilang, dilewati, atau kehilangan assertion. Sertakan kasus regresi terkecil untuk setiap bug. Blokir merge jika bukti wajib kurang.
+
+## Pilih data uji sesuai keputusan
+
+Seluruh kasus berada di luar aplikasi. Gunakan salinan baru setiap kali dan jangan membaca kolom hasil acuan sebagai masukan perhitungan. Contoh angka memakai rupiah, tanggal usaha 7–13 Desember 2026 dan satu pelunasan di pekan berikutnya.
+
+| Berkas | Pemakaian dan hasil pembanding |
+|---|---|
+| [Akun](../../tests/fixtures/shared/akun.json) | Tiga identitas tanpa sandi. Pemilik, pengelola Barat dan super admin dengan hak berbeda |
+| [Warung](../../tests/fixtures/shared/warung.json) | Lima skenario tunai dan satu hasil. Uji perubahan biaya, volume, usaha tutup dan selisih |
+| [Arus](../../tests/fixtures/shared/arus.csv) | G1, G2, J1, C1. Baca berurutan per kasus, usaha dan lokasi. Pisahkan pelunasan 14 Desember. Dua sisi T1 saling meniadakan dalam total usaha |
+| [Kapasitas](../../tests/fixtures/shared/kapasitas.json) | M1–M3 dan J2. Kurangi pesanan lain dan kerusakan, lalu periksa bahan atau waktu yang membatasi |
+| [Harga](../../tests/fixtures/shared/harga.json) | H1–H6. Periksa wilayah, mutu, tanggal, berat hilang, nol dan dua harga yang sama-sama berlaku |
+| [Kasus agen](../../tests/fixtures/agent/kasus.json) dan [kendali](../../tests/fixtures/agent/kendali.json) | Sepuluh kasus keputusan dan dua belas kasus akses, pembatalan serta pembacaan sumber. Ikuti [evaluasi](AGENT-EVALUATION.md) |
+
+Jalankan `python3 scripts/quality.py fixtures` untuk memeriksa konsistensi data. Untuk bukti kegagalan, pada salinan sementara ubah saldo akhir G1 satu rupiah atau berikan cakupan usaha kepada super admin. Pemeriksaan harus gagal. Pulihkan salinan bersih lalu jalankan ulang. Jangan mengubah hasil acuan hanya untuk mendapatkan tanda lulus.
+
+Untuk perlindungan GitHub jalankan `node --test tests/quality/main-access.test.cjs` secara terpisah dengan Node.js yang mendukung node:test. Berkas itu menguji keputusan workflow dengan respons GitHub tiruan. Ia tidak memverifikasi hak pengguna ARSA. Mode full pada saat penulisan belum menyertakan perintah Node tersebut.

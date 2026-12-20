@@ -11,4 +11,9 @@ Tim mencatat peristiwa substantif segera saat muncul, termasuk usulan yang belum
 
 ## Batas agen
 
-Agen hanya menambahkan catatan. Agen dilarang membaca, mencari, merangkum ulang, menyunting, menghapus atau menggunakan catatan sebagai memori. Ketentuan ini berlaku juga untuk diff, riwayat, indeks dan alat bantu. File prosedur ini boleh dibaca. Repositori publik tidak memberi jaminan teknis pembatasan baca. Untuk memahami keputusan arsitektur, gunakan ADR yang relevan.
+Agen hanya menambahkan catatan. Agen dilarang membaca, mencari, merangkum ulang, menyunting, menghapus atau menggunakan catatan sebagai memori. Ketentuan ini berlaku juga untuk diff, riwayat, indeks dan alat bantu. File prosedur ini boleh dibaca. Repositori publik tidak memberi jaminan teknis pembatasan baca. Untuk memahami keputusan arsitektur, gunakan [pembagian tanggung jawab](../architecture/arsip/tanggung-jawab.md) dan [TSD](../TSD.md).
+
+
+## Daftar keputusan yang dapat dibaca tim
+
+Gunakan [CSV keputusan](../development/keputusan.csv) untuk melacak masalah, hasil, status dan bukti dari issue, PR serta keputusan rapat yang boleh dibagikan. Isi langsung dari sumber tersebut. Jangan menyalin, membaca ulang atau mengekstrak isi jurnal. Kolom anggota menunjukkan pihak yang terlibat berdasarkan bukti yang tersedia. Jangan menebak pemilik atau penerimaan keputusan.

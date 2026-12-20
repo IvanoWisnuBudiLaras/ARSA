@@ -20,7 +20,7 @@ git diff --cached --check
 stage=dokumen
 for file in docs/testing/{QUALITY-GATES,TESTING-STRATEGY,AGENT-EVALUATION}.md \
   .github/pull_request_template.md scripts/quality.py tests/quality/{test_fixtures,test_runner}.py \
-  README.md LICENSE docs/architecture/adr/0001-batas-agen.md AGENTS.md docs/{BRD,PRD,TSD,PLD,ui/DSD}.md docs/references/stack.md docs/{competition,decisions,development,testing}/README.md; do
+  README.md LICENSE docs/architecture/arsip/tanggung-jawab.md AGENTS.md docs/{BRD,PRD,TSD,PLD,ui/DSD}.md docs/references/{stack,harga}.md docs/development/{urutan-issue.md,keputusan.csv} docs/{competition,decisions,development,testing}/README.md; do
   if [[ ! -s "$file" ]]; then
     printf 'Dokumen hilang atau kosong: %s\n' "$file" >&2
     printf "gate:%s\n" "$stage"

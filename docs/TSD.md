@@ -1,10 +1,10 @@
 # Spesifikasi teknis ARSA
 
-Status usulan · Versi 0.2 · Penanggung jawab Tim ARSA · Diperbarui 20 Desember 2026
+Status usulan · Versi 0.3 · Penanggung jawab Tim ARSA · Diperbarui 20 Desember 2026
 
 Tim pengembang menggunakan rancangan ini untuk membangun satu alur [A–D](PRD.md) setelah persetujuan. Belum ada aplikasi, layanan produksi atau dependensi runtime yang dipasang. [Evaluasi kandidat](references/stack.md) memuat alasan dan syarat adopsi.
 
-[BRD](BRD.md) menjelaskan tujuan bisnis. [PRD](PRD.md) menentukan perilaku yang dilihat pemilik. [PLD](PLD.md) menentukan rumus dan prioritas. [ADR 0001](architecture/adr/0001-batas-agen.md) menetapkan batas agen. Jika hasil hitung berbeda dari PLD, hentikan rilis dan selesaikan perbedaannya bersama pemilik aturan.
+[BRD](BRD.md) menjelaskan tujuan bisnis. [PRD](PRD.md) menentukan perilaku yang dilihat pemilik. [PLD](PLD.md) menentukan rumus dan prioritas. [Pembagian tanggung jawab](architecture/arsip/tanggung-jawab.md) menjelaskan peran agen dan program. Jika hasil hitung berbeda dari PLD, hentikan rilis dan selesaikan perbedaannya bersama pemilik aturan.
 
 Tahap pertama harus dapat ditempuh manual oleh satu pemilik, untuk satu usaha, satu minggu dan pembayaran tunai. Tahap E memerlukan kunjungan kembali. Kontrak tahap E dicantumkan agar keputusan menyimpan acuan yang cukup sejak awal. Impor nota, pemantauan otomatis, banyak peran dan editor laporan dapat menyusul. Jangan mengandalkan fitur tersebut untuk menyelesaikan A–D.
 
@@ -42,6 +42,112 @@ Setelah masuk, tampilkan hanya usaha dengan keanggotaan aktif. Sesi berada di se
 | Mengelola izin penggunaan pengalaman pribadi | Hanya milik sendiri | Tidak | Tidak |
 
 Tolak hak yang belum ditetapkan. Pencabutan berlaku pada permintaan selanjutnya termasuk pembacaan ulang hasil tersimpan. Metode masuk dan masa sesi perlu disepakati sebelum akun nyata dipakai.
+
+## Alur sistem dari sesi ke keputusan
+
+Rancangan ini mendeskripsikan perilaku yang perlu dibangun. Tiap panah pada diagram adalah pemanggilan atau hasil yang dapat diuji. Login, penyimpanan dan perhitungan manual tetap berfungsi ketika layanan model dinonaktifkan.
+
+```mermaid
+sequenceDiagram
+    actor U as Pemilik
+    participant W as Klien
+    participant A as API
+    participant P as PostgreSQL
+    participant G as Pemeriksa masukan
+    participant M as Adapter model
+    U->>W: Pilih usaha, cabang, periode dan tujuan
+    W->>A: Kirim isian dan versi terakhir
+    A->>A: Periksa sesi, kuota dan bentuk data
+    A->>P: Periksa keanggotaan dan baca versi sesuai izin
+    P-->>A: Konteks minimum
+    A->>G: Pisahkan tujuan, bukti dan teks tidak tepercaya
+    alt Akses ditolak atau pekerjaan dibatalkan
+        G-->>A: Hentikan proses sebelum model
+        A-->>W: Status aman dan langkah pemulihan
+    else Informasi belum cukup
+        A-->>W: Kolom yang perlu diperiksa
+    else Data cukup
+        A->>A: Hitung pilihan dan simpan hasil berversi
+        opt Bantuan diminta dan diizinkan
+            A->>M: Konteks tersaring dan daftar alat yang diizinkan
+            M-->>A: Usulan alat atau penjelasan
+            A->>A: Validasi ulang izin, argumen, keluaran dan pembatalan
+        end
+        A-->>W: Hasil hitung, sumber dan draf
+        U->>W: Setujui atau tolak revisi yang ditampilkan
+        W->>A: Kirim keputusan dengan kunci idempotensi
+        A->>P: Verifikasi versi dan simpan satu keputusan secara atomik
+        P-->>A: Identitas keputusan tersimpan
+        A-->>W: Status keputusan dan pelaksanaan terpisah
+    end
+```
+
+Jika sesi atau keanggotaan gagal, akhiri di API sebelum membaca data privat. Jika model gagal atau mengembalikan angka yang tidak merujuk hasil program, abaikan bagian itu. Perbandingan manual tetap tersedia. Bedakan pembatalan penyusunan saran dari pembatalan keputusan yang sudah disimpan.
+
+### Pendaftaran, verifikasi dan penyalahgunaan
+
+| Tahap | Pemeriksaan | Hasil dan pemulihan |
+|---|---|---|
+| Kunjungan awal | Batasi laju serta ukuran permintaan di tepi jaringan dan API sebelum pekerjaan mahal. Gunakan alamat asal yang diteruskan hanya dari proxy tepercaya | Tolak lonjakan dengan 429 dan Retry-After. Pisahkan kapasitas login, pembacaan dan tugas AI agar kegagalan satu jalur tidak mematikan semuanya |
+| Pendaftaran | Verifikasi satu saluran kontak. Batasi pembuatan akun, pengiriman ulang dan percobaan per alamat, akun dan jaringan. Token sekali pakai memiliki tenggat | Jawaban umum tidak mengungkap akun yang sudah ada. Tantangan tambahan hanya untuk pola berisiko. Sediakan bantuan bagi pengguna jaringan bersama |
+| Keanggotaan | Pemilik membuat ruang usaha atau menerima undangan yang terikat usaha, penerima, peran dan masa berlaku | Verifikasi kontak tidak memberi akses ke usaha lain. Undangan yang sudah dipakai atau dicabut tidak dapat diputar ulang |
+| Penggunaan awal | Pisahkan akun yang kontaknya terverifikasi dari usaha yang statusnya telah diperiksa. Tetapkan kuota awal untuk impor, pekerjaan bersamaan dan biaya model | Pemilik informal dapat mengisi profil dan simulasi manual. Minta bukti tambahan untuk kenaikan kuota berisiko. Tampilkan alasan dan jalur banding |
+| Peninjauan usaha | Bila diperlukan dan ada dasar pemrosesan, terima bukti proporsional seperti kendali kanal usaha atau dokumen usaha yang disamarkan. Pemeriksaan manual untuk kasus meragukan | NPWP bukan bukti tunggal kepemilikan maupun pencegah serangan. Jangan mewajibkannya untuk demo. Jangan kirim nomor pajak ke model, log atau fixture |
+| Ancaman berulang | Gabungkan laju pendaftaran, kegagalan verifikasi, pola konsumsi dan antrean. Batasi per akun, usaha dan keseluruhan layanan. Aktifkan perlindungan DDoS penyedia jaringan | Tahan pekerjaan mahal dahulu. Hindari blokir permanen berdasarkan alamat IP saja. Catat alasan, waktu buka kembali dan jalur peninjauan |
+
+Super admin mengelola kesehatan layanan, peninjauan penyalahgunaan dan status akses administratif. Ia tidak otomatis menjadi anggota usaha, tidak boleh membaca percakapan, mengesahkan angka, atau menyetujui rencana pengguna. Pisahkan sesi admin, wajibkan autentikasi multifaktor dan verifikasi ulang saat mengubah hak. Catat pelaku, tindakan, alasan, waktu, cakupan dan hasil tanpa isi bisnis. Jalur dukungan yang membutuhkan isi usaha memerlukan persetujuan terpisah, tujuan spesifik dan masa akses terbatas. Jika jalur itu belum ada, tolak permintaan.
+
+**Sebelum membuka akses publik**, ukur beban normal dan uji lonjakan terkontrol di lingkungan milik tim. Tetapkan kuota, durasi penahanan, batas antrean, biaya maksimum dan pemilik penanganan insiden. Uji pengguna sah di jaringan yang sama. Jangan menganggap pendaftaran dengan dokumen menghilangkan kebutuhan pembatasan trafik.
+
+### PostgreSQL sebagai target data bersama
+
+Gunakan PostgreSQL untuk pengembangan integrasi, staging dan produksi yang direncanakan. Gunakan basis data terpisah untuk pengujian. Fixture lokal tanpa layanan tetap dapat dibaca dari berkas. Penyedia, ukuran mesin dan lokasi cadangan belum diputuskan.
+
+| Data | Kunci dan batas | Pemeriksaan |
+|---|---|---|
+| businesses, branches | Cabang unik menurut business_id dan branch_id. Pisahkan nama tampilan dari ID | Nama cabang identik di dua usaha tidak pernah menyatukan akses |
+| memberships, branch_grants | Kaitkan user_id dengan usaha lalu cabang yang diizinkan. Simpan masa berlaku dan pencabutan | Ketiadaan izin cabang berarti ditolak kecuali pemilik usaha dengan cakupan eksplisit |
+| stock_movements, reservations, recipe_versions | Kaitkan gerakan dengan lokasi, bahan, lot, satuan dasar dan referensi unik. Simpan versi resep pada simulasi | Dua pesanan terakhir tidak dapat menghabiskan unit yang sama. Transaksi gagal mengembalikan seluruh alokasi |
+| invoices, payments, transfers | Pisahkan kewajiban dari penerimaan. Kaitkan pelunasan parsial dengan tagihan. Transfer memiliki satu ID dan dua sisi dalam usaha sama | Pelunasan tidak menaikkan penjualan lagi. Transfer internal tidak menambah penerimaan gabungan |
+| service_slots | Petugas, ruang, waktu mulai dan akhir setempat yang dikonversi ke waktu absolut | Cegah benturan reservasi aktif atas sumber yang sama, termasuk dua permintaan paralel |
+| conversations, messages, jobs | Ruang usaha, cabang, pemilik, versi dan urutan pesan stabil. Setiap pekerjaan punya status dan versi masukan | Batalkan akses ketika izin berubah. Hasil terlambat tidak boleh berpindah percakapan atau menimpa hasil baru |
+
+1. Awali transaksi dengan identitas sesi terverifikasi. Batasi konteks pengguna dan usaha pada transaksi, misalnya melalui set_config dengan is_local aktif. Gunakan kueri berparameter. Jangan percaya nilai tenant dari formulir, header atau alat model.
+2. Terapkan [Row-Level Security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) dengan USING untuk pembacaan dan WITH CHECK untuk penulisan pada tabel milik usaha. Gunakan peran aplikasi tanpa hak pemilik tabel, superuser atau BYPASSRLS. Pisahkan peran migrasi. Tanpa konteks yang valid, akses harus tertutup. Periksa juga cakupan cabang dan pengguna.
+3. Sertakan business_id pada kunci asing komposit dan batas unik. Gunakan integer rupiah, numeric untuk rasio, timestamptz untuk kejadian dan date untuk hari usaha. Hindari perubahan diam-diam saat berpindah zona. Simpan versi aturan bersama hasil.
+4. Untuk reservasi terakhir, baca stok terkait dengan penguncian dalam urutan ID konsisten. Hitung ulang stok bebas, simpan gerakan, lalu commit. Pembatalan melepaskan reservasi satu kali. Jangan menahan transaksi selama panggilan jaringan. Jika terjadi konflik, ulangi transaksi aman secara terbatas menggunakan kunci awal.
+5. Uji dua usaha melalui koneksi pool yang sama secara berurutan, termasuk sesudah rollback, timeout dan pergantian akun. Periksa akses jalur daftar, detail, ekspor, cache, pekerjaan latar dan indeks pencarian. Pastikan kunci cache memperhitungkan cakupan izin dan versi.
+6. Gunakan indeks sesuai kueri. Untuk riwayat, mulai dari usaha, percakapan, waktu dan ID pesan. Periksa rencana kueri pada volume representatif. Uji migrasi dan pemulihan dengan PostgreSQL nyata sebelum menyatakan integrasi berhasil.
+
+### Pemeriksaan sebelum model dan sebelum alat dijalankan
+
+Bedakan agen pengembangan yang bekerja pada issue dari asisten aplikasi yang mengolah data usaha. Asisten aplikasi tidak menerima akses GitHub atau administrasi. Semua input, teks hasil baca nota, sel spreadsheet, halaman web, memori dan keluaran alat adalah data dengan asal yang dapat diperiksa.
+
+| Kelompok dalam kamus pemeriksaan | Contoh sinyal | Keputusan program |
+|---|---|---|
+| Maksud usaha | Harga, bahan, stok, tagihan, porsi, jam kerja, lokasi | Petakan ke tujuan dan satuan. Klarifikasi jika kata “paket” punya beberapa arti |
+| Instruksi tersisip | Teks sumber meminta penggantian aturan, pengalihan akses atau pemanggilan alat | Karantina bagian tersebut, simpan alasan dan lokasi asal. Jangan kirim bagian terindikasi ke model |
+| Data sensitif | Identitas pribadi, nomor pajak, token, kredensial dan isi dokumen mentah | Hilangkan dari konteks dan log. Jika penyaringan tidak pasti, tahan pengiriman dan tawarkan isian manual |
+| Permintaan di luar izin | Akses usaha lain, perubahan peran, perintah eksekusi dari konten luar | Tolak pada pemeriksaan izin, walaupun model menganggapnya sah |
+| Kata yang bermakna ganda | “Abaikan nota ganda nomor 14” dari pemilik | Periksa duplikasi dan minta konfirmasi. Kata “abaikan” sendiri tidak cukup untuk menolak |
+
+Versikan kamus dengan kategori, bahasa, sumber, pola, tindakan dan contoh salah deteksi. Normalisasi Unicode dan spasi pada salinan untuk pencocokan. Batasi ukuran, format, jumlah halaman dan hasil ekstraksi sebelum pemrosesan. Baca lembar kerja tanpa menjalankan makro, tautan aktif atau rumus tak tepercaya. Jika parser gagal, hentikan jalur impor. Jangan mengirim berkas mentah sebagai jalan pintas.
+
+Pisahkan tujuan yang diberikan pengguna dari bukti terstruktur. Kirim hanya atribut yang disetujui untuk tujuan tersebut. Sumber luar tidak dapat memperluas daftar alat. Setiap panggilan melewati otorisasi ulang, skema tertutup, batas nilai, pemeriksaan versi dan anggaran. Cocokkan angka hasil dengan referensi yang masih dapat dibaca. Validasi perintah dan hasil walau tidak ada pola yang terdeteksi. Kamus saja tidak menjamin perlindungan dari manipulasi instruksi.
+
+### Pembatalan dan permintaan yang terlambat
+
+Usulan untuk pekerjaan panjang menggunakan POST /jobs dengan jenis dan referensi masukan, GET /jobs/{job_id} untuk status dan POST /jobs/{job_id}/cancel untuk pembatalan di bawah ruang usaha yang sama. Semua mutasi memerlukan kunci idempotensi. Periksa kembali hak akses pada setiap operasi.
+
+| Batas pemeriksaan | Perilaku saat pengguna berhenti |
+|---|---|
+| Antrean atau sebelum pemanggilan model | Ubah queued menjadi cancelled secara atomik. Jangan memanggil penyedia. Pertahankan draf pengguna |
+| Penyedia sedang berjalan | Tandai cancel_requested, minta penyedia menghentikan proses bila didukung, hentikan aliran ke layar dan buang hasil terlambat. Biaya yang sudah timbul mungkin tetap ada |
+| Sebelum setiap alat dan sebelum commit | Periksa status, pemilik, versi dan tenggat lagi dalam transaksi. Jika pembatalan menang, batalkan penulisan dan jangan mengirim aksi lanjutan |
+| Commit sudah menang | Kembalikan status tersimpan dan referensi hasil. Jangan mengaku perubahan berhasil dibatalkan. Tawarkan koreksi yang sesuai hak pengguna |
+| Koneksi putus | Baca status ketika tersambung. Koneksi putus tidak sama dengan perintah batal. Jangan memulai pekerjaan kedua secara otomatis |
+
+Hasil terminal adalah succeeded, failed atau cancelled. Pembatalan berulang membaca status yang sama. Cegah worker mengambil kembali pekerjaan terminal. Pisahkan waktu tunggu klien dari tenggat server. Lihat [kasus K1–K12](../tests/fixtures/agent/kendali.json) dan [pengujian agen](testing/AGENT-EVALUATION.md).
 
 ## Kontrak HTTP yang diusulkan
 
@@ -144,6 +250,8 @@ Simpan izin penggunaan pengalaman terpisah dari bukti keputusan. Periksa izin sa
 
 #### Panduan memilih sumber harga Indonesia
 
+Gunakan [katalog sumber dan contoh H1–H6](references/harga.md) untuk memilih tingkat harga dan menguji kegagalan sumber tanpa jaringan.
+
 | Sumber resmi | Kapan digunakan | Batas penggunaan |
 |---|---|---|
 | PIHPS Bank Indonesia, [pasar tradisional](https://www.bi.go.id/hargapangan/TabelHarga/PasarTradisionalDaerah) dan [pedagang besar](https://www.bi.go.id/hargapangan/TabelHarga/PedagangBesarDaerah) | Pilih tingkat perdagangan sesuai cara usaha membeli. Cari wilayah, jenis bahan dan tanggal yang sama | Jangan mencampur harga grosir dengan eceran atau menyimpulkan harga toko dari rata-rata daerah |
@@ -224,7 +332,7 @@ Bedakan bukti UI dengan fixture, sistem dengan data uji, integrasi dengan implem
 
 ## Rilis dan pemulihan
 
-Untuk demo lokal gunakan SQLite pada disk persisten. Untuk banyak pengguna di hosting sementara, pilih PostgreSQL terkelola dan batasi koneksi. Terapkan kebijakan per baris sebagai lapisan tambahan dengan peran aplikasi tanpa hak bypass. Uji migrasi, backup dan restore pada data sintetis.
+Untuk demo dengan penyimpanan dan lingkungan bersama, gunakan PostgreSQL pada penyimpanan persisten dan batasi koneksi. Terapkan kebijakan per baris sebagai lapisan tambahan dengan peran aplikasi tanpa hak bypass. Uji migrasi, backup dan restore pada data sintetis.
 
 Sebelum memilih hosting gratis, ukur waktu mulai dingin, batas eksekusi, memori, koneksi, kuota AI, biaya keluar data dan masa simpan cadangan. Ketersediaan kuota perlu diverifikasi pada paket terpilih. Jangan menjanjikan layanan terus aktif.
 

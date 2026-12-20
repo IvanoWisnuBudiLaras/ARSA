@@ -1,6 +1,6 @@
 # ARSA — Membantu pemilik usaha mengambil keputusan saat keadaan berubah
 
-Status usulan untuk ditinjau · Versi 0.2 · Penanggung jawab Tim ARSA · Diperbarui 20 Desember 2026
+Status usulan untuk ditinjau · Versi 0.3 · Penanggung jawab Tim ARSA · Diperbarui 20 Desember 2026
 
 ## Mengapa ARSA dibuat
 
@@ -39,6 +39,21 @@ Untuk penggunaan pertama, pemilik dapat menyelesaikan seluruh perjalanan sendiri
 ARSA belum mencakup pembukuan lengkap, pembayaran, pemesanan otomatis atau jaminan keuntungan. Menyetujui rencana hanya menyimpan keputusan. Pemilik sendiri yang memutuskan kapan mengubah harga di warung.
 
 Pembagian tahap ini merupakan usulan tim. [Ketentuan resmi kompetisi](competition/README.md) masih menunggu panduan penyelenggara.
+
+## Masalah yang berbeda, pertanyaan yang sama
+
+Sebelum memberi saran, ARSA perlu mengetahui janji apa yang terancam, kapan waktunya, apa yang kurang dan apa yang boleh diubah. Pemilik bisa memulai dengan keluhan tanpa mengetahui nama masalahnya. Contoh berikut memperluas kebutuhan untuk tahap berikutnya.
+
+| Cerita pemilik | Pertanyaan yang mengubah keputusan | Hasil yang diharapkan |
+|---|---|---|
+| “Barang laku, tetapi besok saya tidak bisa belanja.” | Kapan pelanggan benar-benar membayar? | Pisahkan uang di tangan, barang tersisa dan tagihan. Tunjukkan tanggal pertama kekurangan |
+| “Tamu sudah membayar uang muka lalu membatalkan.” | Apakah uang dikembalikan atau jadwal dipindah? | Hitung penerimaan sekali dan perbarui janji layanan |
+| “Pesanan cukup, saus khas habis.” | Apakah rasa dan keamanan tetap terjamin jika bahan diganti? | Tahan janji untuk menu asli. Tawarkan pemeriksaan pasokan atau menu lain yang disetujui pelanggan |
+| “Bisa kirim bahan dari tempat lain?” | Berapa stok yang belum dijanjikan di sana dan kapan bisa tiba? | Tunjukkan dampak pada kedua cabang. Jangan memakai stok usaha lain tanpa hak |
+
+Pemilik yang mengelola beberapa usaha memilih satu usaha sebelum membuka catatan. Ia dapat membandingkan cabang yang berhak dilihat dalam usaha itu. Petugas yang menjaga layanan ARSA tidak otomatis boleh membaca penjualan atau mengambil keputusan pemilik.
+
+Saat mendaftar, pemilik membuktikan bahwa ia dapat memakai alamat kontaknya. Jika perlu pemeriksaan usaha tambahan, jelaskan alasannya dan tawarkan cara lain kepada pemilik yang belum memiliki dokumen tertentu. Jangan meminta nomor pajak untuk mencoba contoh usaha.
 
 ## Contoh perjalanan dari awal hingga akhir
 
@@ -148,6 +163,12 @@ Pemilik menentukan apakah informasi itu boleh digunakan untuk saran mendatang. I
 | Sambungan putus setelah persetujuan | Tampilkan bahwa penyimpanan belum dapat dipastikan. Periksa keputusan yang sudah ada sebelum menawarkan pengiriman ulang |
 | Uang akhir minggu cukup, tetapi utang jatuh tempo lebih awal | Jelaskan bahwa ringkasan mingguan belum memastikan uang cukup setiap hari. Minta tanggal pembayaran sebelum menyimpulkan |
 | Belum ada kabar terbaru | Sebutkan keterbatasan informasi. Hindari pernyataan bahwa usaha pasti aman |
+
+## Berpindah antara pertanyaan dan pekerjaan
+
+Di ponsel, pemilik dapat membuka perbandingan satu layar penuh lalu kembali ke pesan semula. Di layar lebar, ia dapat membaca percakapan dan mengubah pilihan berdampingan. Ketika membaca pesan lama, jawaban baru tidak memindahkan posisi bacanya. Ia dapat kembali ke jawaban terbaru kapan saja.
+
+Pemilik dapat menghentikan penyusunan jawaban tanpa kehilangan pertanyaan. Jika keputusan telanjur tersimpan, ARSA memperlihatkan catatan yang sudah ada dan cara memperbaikinya. Menghentikan jawaban tidak membatalkan keputusan yang telah dibuat.
 
 ## Usulan ruang kerja laporan
 

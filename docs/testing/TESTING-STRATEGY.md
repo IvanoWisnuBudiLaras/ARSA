@@ -35,7 +35,7 @@ CI menjalankan full tanpa filter path. Kunci cache mengikuti skrip alat Go. Saat
 ## Lapisan 08–12 · Batas sistem dan kendali
 
 8. **API.** Gunakan OpenAPI FastAPI atau skema bersama yang sama untuk mock dan implementasi. Uji request, respons, galat, kolom wajib dan opsional, tipe, pagination, timeout, otorisasi dan kode status sesuai TSD. Kirim ulang kunci sama dengan isi sama dan berbeda. Laporkan perubahan tidak kompatibel sebelum merge.
-9. **Database.** Migrasikan database uji kosong dan versi sebelumnya. Periksa skema, foreign key, keunikan, isolasi, query, konkurensi, rollback transaksi gagal dan restart. Pilih indeks dari rencana query. Jalankan masing-masing target SQLite dan PostgreSQL secara terpisah. Jangan hubungkan tes ke produksi.
+9. **Database.** Migrasikan database uji kosong dan versi sebelumnya. Periksa skema, foreign key, keunikan, isolasi, query, konkurensi, rollback transaksi gagal dan restart. Pilih indeks dari rencana query. Jalankan PostgreSQL uji dengan peran aplikasi terbatas dan periksa isolasi setelah koneksi dipakai ulang. Jangan hubungkan tes ke produksi.
 10. **Integrasi.** Telusuri versi profil, risiko bahan, simulasi, alternatif agen, persetujuan atau penolakan, hasil dan pembaruan memori berizin. Periksa ID usaha dan periode konsisten pada setiap batas. Putuskan satu layanan dan pastikan tidak ada efek ganda.
 11. **Agen.** Gunakan [protokol evaluasi](AGENT-EVALUATION.md) dan pisahkan bukti alat tiruan dari hasil model nyata.
 12. **Kendali manusia.** Uji setuju, tolak, batal, izin kedaluwarsa, perubahan parameter, klik bersamaan, alat asing, argumen salah dan akses lintas usaha. Program menolak efek eksternal tanpa izin sah. Jangan melakukan transaksi nyata saat pengujian.
