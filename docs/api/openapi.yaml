@@ -1,0 +1,2876 @@
+openapi: 3.1.0
+info:
+  title: ARSA · Kontrak usulan
+  version: 0.4.0
+  description: Contoh sintetis. Belum ada server aktif. Semua operasi usaha memeriksa keanggotaan dan hak cabang.
+servers:
+- url: /v1
+security:
+- session: []
+paths:
+  /auth/challenges:
+    post:
+      operationId: requestCode
+      summary: Minta kode masuk atau pendaftaran dengan respons netral
+      parameters:
+      - $ref: '#/components/parameters/Key'
+      responses:
+        '202':
+          description: Minta kode masuk atau pendaftaran dengan respons netral
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  challenge_id:
+                    type: string
+                    format: uuid
+                  expires_at:
+                    type: string
+                    format: date-time
+                required:
+                - challenge_id
+                - expires_at
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  format: email
+              required:
+              - email
+  /auth/verify:
+    post:
+      operationId: verifyContact
+      summary: Tukar kode sekali pakai dan rotasi sesi
+      parameters:
+      - $ref: '#/components/parameters/Key'
+      responses:
+        '200':
+          description: Tukar kode sekali pakai dan rotasi sesi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          headers:
+            Set-Cookie:
+              description: Sesi baru HttpOnly, Secure, SameSite sesuai origin.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 2000
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                challenge_id:
+                  type: string
+                  format: uuid
+                code:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+              required:
+              - challenge_id
+              - code
+  /session:
+    get:
+      operationId: getSession
+      summary: Pulihkan sesi dan token CSRF
+      parameters: []
+      responses:
+        '200':
+          description: Pulihkan sesi dan token CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+    delete:
+      operationId: signOut
+      summary: Cabut sesi aktif
+      parameters:
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '204':
+          description: Cabut sesi aktif
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /me/deletion-requests:
+    post:
+      operationId: requestDeletion
+      summary: Ajukan penghapusan dengan verifikasi ulang
+      parameters:
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '202':
+          description: Ajukan penghapusan dengan verifikasi ulang
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id:
+                    type: string
+                    format: uuid
+                  state:
+                    type: string
+                    enum:
+                    - pending
+                required:
+                - request_id
+                - state
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                challenge_id:
+                  type: string
+                  format: uuid
+                code:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+              required:
+              - challenge_id
+              - code
+  /businesses:
+    get:
+      operationId: listBusinesses
+      summary: Daftar usaha dan lokasi yang diizinkan
+      parameters: []
+      responses:
+        '200':
+          description: Daftar usaha dan lokasi yang diizinkan
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Business'
+                minItems: 0
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+    post:
+      operationId: createBusiness
+      summary: Buat usaha dan cabang pertama
+      parameters:
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '201':
+          description: Buat usaha dan cabang pertama
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Business'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                timezone:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                branch_name:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+              required:
+              - name
+              - timezone
+              - branch_name
+  /health/ready:
+    get:
+      operationId: readiness
+      summary: Kesiapan layanan tanpa rincian privat
+      parameters: []
+      responses:
+        '200':
+          description: Kesiapan layanan tanpa rincian privat
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  ready:
+                    type: boolean
+                required:
+                - ready
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      security: []
+  /admin/health:
+    get:
+      operationId: adminHealth
+      summary: Ringkasan agregat untuk super admin
+      parameters: []
+      responses:
+        '200':
+          description: Ringkasan agregat untuk super admin
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  queue_depth:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  provider_available:
+                    type: boolean
+                required:
+                - queue_depth
+                - provider_available
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/profiles:
+    post:
+      operationId: createProfile
+      summary: Simpan draf atau sahkan profil
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '201':
+          description: Simpan draf atau sahkan profil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+              example:
+                profile_id: 00000000-0000-4000-8000-000000000006
+                version: 1
+                status: confirmed
+                missing_fields: []
+                data:
+                  period_start: '2026-12-07'
+                  branch_id: 00000000-0000-4000-8000-000000000002
+                  opening_cash: 1000000
+                  reserve: 1230000
+                  fixed_cost: 100000
+                  products:
+                  - product_id: 00000000-0000-4000-8000-000000000003
+                    name: Nasi
+                    unit_price: 10000
+                    units_sold: 100
+                  ingredients:
+                  - ingredient_id: 00000000-0000-4000-8000-000000000004
+                    name: Bahan satu porsi
+                    unit: porsi
+                    unit_cost: 6000
+                    supplier_id: 00000000-0000-4000-8000-000000000005
+                  recipes:
+                  - product_id: 00000000-0000-4000-8000-000000000003
+                    ingredient_id: 00000000-0000-4000-8000-000000000004
+                    quantity_per_unit: '1'
+                  suppliers:
+                  - supplier_id: 00000000-0000-4000-8000-000000000005
+                    name: Pemasok contoh
+                    region: Surabaya
+                  mode: confirm
+                baseline_cash: 1300000
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+            example:
+              period_start: '2026-12-07'
+              branch_id: 00000000-0000-4000-8000-000000000002
+              opening_cash: 1000000
+              reserve: 1230000
+              fixed_cost: 100000
+              products:
+              - product_id: 00000000-0000-4000-8000-000000000003
+                name: Nasi
+                unit_price: 10000
+                units_sold: 100
+              ingredients:
+              - ingredient_id: 00000000-0000-4000-8000-000000000004
+                name: Bahan satu porsi
+                unit: porsi
+                unit_cost: 6000
+                supplier_id: 00000000-0000-4000-8000-000000000005
+              recipes:
+              - product_id: 00000000-0000-4000-8000-000000000003
+                ingredient_id: 00000000-0000-4000-8000-000000000004
+                quantity_per_unit: '1'
+              suppliers:
+              - supplier_id: 00000000-0000-4000-8000-000000000005
+                name: Pemasok contoh
+                region: Surabaya
+              mode: confirm
+    get:
+      operationId: listProfiles
+      summary: Ambil profil terakhir untuk minggu dan cabang
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: period_start
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: branch_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Ambil profil terakhir untuk minggu dan cabang
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Profile'
+                minItems: 0
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/profiles/{profile_id}:
+    get:
+      operationId: getProfile
+      summary: Baca versi profil tertentu
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: version
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      responses:
+        '200':
+          description: Baca versi profil tertentu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/profiles/{profile_id}/revisions:
+    post:
+      operationId: reviseProfile
+      summary: Simpan versi profil pengganti
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '201':
+          description: Simpan versi profil pengganti
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileRevision'
+  /businesses/{business_id}/profiles/{profile_id}/drafts/{version}:
+    delete:
+      operationId: deleteDraft
+      summary: Buang hanya draf aktif
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: version
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '204':
+          description: Buang hanya draf aktif
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/risks:
+    post:
+      operationId: assessRisk
+      summary: Periksa paparan dan mutu sumber
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '201':
+          description: Periksa paparan dan mutu sumber
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risk'
+              example:
+                risk_id: 00000000-0000-4000-8000-000000000007
+                profile_id: 00000000-0000-4000-8000-000000000006
+                version: 1
+                confidence: high
+                urgency: critical
+                exposed_products:
+                - 00000000-0000-4000-8000-000000000003
+                evidence:
+                - ingredient_id: 00000000-0000-4000-8000-000000000004
+                  supplier_id: 00000000-0000-4000-8000-000000000005
+                  source: Penawaran sintetis
+                  observed_at: '2026-12-07T01:00:00Z'
+                  valid_until: '2026-12-13'
+                  unit: porsi
+                  unit_cost: 7000
+                  region: Surabaya
+                impact: -100000
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskInput'
+            example:
+              profile_id: 00000000-0000-4000-8000-000000000006
+              version: 1
+              observations:
+              - ingredient_id: 00000000-0000-4000-8000-000000000004
+                supplier_id: 00000000-0000-4000-8000-000000000005
+                source: Penawaran sintetis
+                observed_at: '2026-12-07T01:00:00Z'
+                valid_until: '2026-12-13'
+                unit: porsi
+                unit_cost: 7000
+                region: Surabaya
+  /businesses/{business_id}/risks/{risk_id}:
+    get:
+      operationId: getRisk
+      summary: Baca bukti dan dampak
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: risk_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Baca bukti dan dampak
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risk'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/simulations:
+    post:
+      operationId: simulate
+      summary: Bandingkan terhadap guncangan tetap pada 100 porsi
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '201':
+          description: Bandingkan terhadap guncangan tetap pada 100 porsi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Simulation'
+              example:
+                simulation_id: 00000000-0000-4000-8000-000000000008
+                risk_id: 00000000-0000-4000-8000-000000000007
+                version: 1
+                formula_version: tunai-v1
+                baseline_cash: 1300000
+                shock_cash: 1200000
+                options:
+                - option_id: 00000000-0000-4000-8000-000000000010
+                  closing_cash: 1250000
+                  benefit: 50000
+                  reserve_gap: 20000
+                - option_id: 00000000-0000-4000-8000-000000000011
+                  closing_cash: 1215000
+                  benefit: 15000
+                  reserve_gap: -15000
+                - option_id: 00000000-0000-4000-8000-000000000012
+                  closing_cash: 1145000
+                  benefit: -55000
+                  reserve_gap: -85000
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulationInput'
+            example:
+              risk_id: 00000000-0000-4000-8000-000000000007
+              version: 1
+              options:
+              - option_id: 00000000-0000-4000-8000-000000000010
+                product_id: 00000000-0000-4000-8000-000000000003
+                unit_price: 10500
+                units_sold: 100
+                purchase_mode: follow_sales
+                action_cost: 0
+              - option_id: 00000000-0000-4000-8000-000000000011
+                product_id: 00000000-0000-4000-8000-000000000003
+                unit_price: 10500
+                units_sold: 90
+                purchase_mode: follow_sales
+                action_cost: 0
+              - option_id: 00000000-0000-4000-8000-000000000012
+                product_id: 00000000-0000-4000-8000-000000000003
+                unit_price: 10500
+                units_sold: 90
+                purchase_mode: fixed_quantity
+                action_cost: 0
+                purchases:
+                - ingredient_id: 00000000-0000-4000-8000-000000000004
+                  quantity: 100
+  /businesses/{business_id}/simulations/{simulation_id}:
+    get:
+      operationId: getSimulation
+      summary: Baca hasil lama tanpa menghitung ulang
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: simulation_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Baca hasil lama tanpa menghitung ulang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Simulation'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/plans:
+    post:
+      operationId: createPlan
+      summary: Siapkan rencana untuk syarat yang dipilih pemilik
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '201':
+          description: Siapkan rencana untuk syarat yang dipilih pemilik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+              example:
+                plan_id: 00000000-0000-4000-8000-000000000009
+                revision: 1
+                data:
+                  simulation_id: 00000000-0000-4000-8000-000000000008
+                  option_id: 00000000-0000-4000-8000-000000000010
+                  goal: Cadangan untuk skenario 100 porsi
+                  constraints:
+                    reserve: 1230000
+                    budget: 0
+                    required_option_ids:
+                    - 00000000-0000-4000-8000-000000000010
+                  actions:
+                  - description: Uji harga Rp10.500 setelah meninjau volume
+                    cost: 0
+                    due_on: '2026-12-07'
+                  review_date: '2026-12-14'
+                parameter_hash: contoh-revisi-1
+                expires_at: '2026-12-07T03:00:00Z'
+                status: pending
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanInput'
+            example:
+              simulation_id: 00000000-0000-4000-8000-000000000008
+              option_id: 00000000-0000-4000-8000-000000000010
+              goal: Cadangan untuk skenario 100 porsi
+              constraints:
+                reserve: 1230000
+                budget: 0
+                required_option_ids:
+                - 00000000-0000-4000-8000-000000000010
+              actions:
+              - description: Uji harga Rp10.500 setelah meninjau volume
+                cost: 0
+                due_on: '2026-12-07'
+              review_date: '2026-12-14'
+    get:
+      operationId: listPlans
+      summary: Cari rencana menurut minggu
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: period_start
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Cari rencana menurut minggu
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Plan'
+                minItems: 0
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/plans/{plan_id}:
+    get:
+      operationId: getPlan
+      summary: Baca revisi rencana
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: revision
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      responses:
+        '200':
+          description: Baca revisi rencana
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/plans/{plan_id}/revisions:
+    post:
+      operationId: revisePlan
+      summary: Ganti draf dan periksa kelayakan kembali
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '201':
+          description: Ganti draf dan periksa kelayakan kembali
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanRevision'
+  /businesses/{business_id}/plans/{plan_id}/decisions:
+    post:
+      operationId: decide
+      summary: Catat keputusan pemilik satu kali
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '201':
+          description: Catat keputusan pemilik satu kali
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Decision'
+              example:
+                decision_id: 00000000-0000-4000-8000-000000000013
+                revision: 1
+                choice: approve
+                execution: unreported
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                revision:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                choice:
+                  type: string
+                  enum:
+                  - approve
+                  - reject
+                parameter_hash:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+              required:
+              - revision
+              - choice
+              - parameter_hash
+            example:
+              revision: 1
+              choice: approve
+              parameter_hash: contoh-revisi-1
+    get:
+      operationId: findDecision
+      summary: Periksa keputusan setelah koneksi putus
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: revision
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      responses:
+        '200':
+          description: Periksa keputusan setelah koneksi putus
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Decision'
+                minItems: 0
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/outcomes:
+    post:
+      operationId: recordOutcome
+      summary: Catat hasil pelaksanaan
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '201':
+          description: Catat hasil pelaksanaan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Outcome'
+              example:
+                outcome_id: 00000000-0000-4000-8000-000000000014
+                revision: 1
+                data:
+                  decision_id: 00000000-0000-4000-8000-000000000013
+                  period_start: '2026-12-07'
+                  executed: true
+                  confirmed: true
+                  actual_cash: 1220000
+                  allow_memory: false
+                effective: true
+                forecast_delta: -30000
+                reserve_gap: -10000
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutcomeInput'
+            example:
+              decision_id: 00000000-0000-4000-8000-000000000013
+              period_start: '2026-12-07'
+              executed: true
+              confirmed: true
+              actual_cash: 1220000
+              allow_memory: false
+  /businesses/{business_id}/outcomes/{outcome_id}:
+    get:
+      operationId: getOutcome
+      summary: Baca hasil efektif
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: outcome_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Baca hasil efektif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Outcome'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/outcomes/{outcome_id}/corrections:
+    post:
+      operationId: correctOutcome
+      summary: Ganti kontribusi lama secara atomik
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: outcome_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '201':
+          description: Ganti kontribusi lama secara atomik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Outcome'
+              example:
+                outcome_id: 00000000-0000-4000-8000-000000000014
+                revision: 2
+                data:
+                  decision_id: 00000000-0000-4000-8000-000000000013
+                  period_start: '2026-12-07'
+                  executed: true
+                  confirmed: true
+                  actual_cash: 1240000
+                  allow_memory: false
+                effective: true
+                forecast_delta: -10000
+                reserve_gap: 10000
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                base_revision:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                actual_cash:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                confirmed:
+                  const: true
+                  type: boolean
+              required:
+              - base_revision
+              - actual_cash
+              - confirmed
+            example:
+              base_revision: 1
+              actual_cash: 1240000
+              confirmed: true
+  /businesses/{business_id}/memories:
+    get:
+      operationId: listMemories
+      summary: Baca pengalaman berizin
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Baca pengalaman berizin
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    memory_id:
+                      type: string
+                      format: uuid
+                    source_id:
+                      type: string
+                      format: uuid
+                    summary:
+                      type: string
+                      minLength: 1
+                      maxLength: 2000
+                    expires_at:
+                      type: string
+                      format: date-time
+                  required:
+                  - memory_id
+                  - source_id
+                  - summary
+                  - expires_at
+                minItems: 0
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/memories/{memory_id}:
+    delete:
+      operationId: forget
+      summary: Cabut dan hapus turunan pengalaman
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: memory_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '204':
+          description: Cabut dan hapus turunan pengalaman
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/preferences:
+    put:
+      operationId: setPreferences
+      summary: Atur izin pemakaian pengalaman
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '200':
+          description: Atur izin pemakaian pengalaman
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  allow_memory:
+                    type: boolean
+                required:
+                - allow_memory
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                allow_memory:
+                  type: boolean
+              required:
+              - allow_memory
+  /businesses/{business_id}/jobs:
+    post:
+      operationId: startJob
+      summary: Antrekan pekerjaan yang diizinkan
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '202':
+          description: Antrekan pekerjaan yang diizinkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                kind:
+                  type: string
+                  enum:
+                  - analyse
+                  - import
+                  - export
+                source_id:
+                  type: string
+                  format: uuid
+                version:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+              required:
+              - kind
+              - source_id
+              - version
+  /businesses/{business_id}/jobs/{job_id}:
+    get:
+      operationId: readJob
+      summary: Baca status dan rujukan hasil
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Baca status dan rujukan hasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/jobs/{job_id}/cancel:
+    post:
+      operationId: cancelJob
+      summary: Hentikan jika belum tersimpan
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '200':
+          description: Hentikan jika belum tersimpan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /businesses/{business_id}/conversations:
+    post:
+      operationId: startConversation
+      summary: Mulai percakapan dalam satu cabang
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '201':
+          description: Mulai percakapan dalam satu cabang
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  conversation_id:
+                    type: string
+                    format: uuid
+                required:
+                - conversation_id
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                branch_id:
+                  type: string
+                  format: uuid
+                period_start:
+                  type: string
+                  format: date
+              required:
+              - branch_id
+              - period_start
+  /businesses/{business_id}/conversations/{conversation_id}/messages:
+    get:
+      operationId: listMessages
+      summary: Baca pesan menurut kursor stabil
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: conversation_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: before
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 30
+      responses:
+        '200':
+          description: Baca pesan menurut kursor stabil
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+                    minItems: 0
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                required:
+                - items
+                - next_cursor
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+    post:
+      operationId: sendMessage
+      summary: Validasi tujuan dan antrekan jawaban
+      parameters:
+      - name: business_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: conversation_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Key'
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '202':
+          description: Validasi tujuan dan antrekan jawaban
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                profile_version:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+              required:
+              - text
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: arsa_session
+  parameters:
+    Key:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Csrf:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 2000
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        request_id:
+          type: string
+          format: uuid
+        field:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - code
+      - message
+      - request_id
+    Session:
+      type: object
+      additionalProperties: false
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        expires_at:
+          type: string
+          format: date-time
+        csrf_token:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - user_id
+      - expires_at
+      - csrf_token
+    Business:
+      type: object
+      additionalProperties: false
+      properties:
+        business_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        role:
+          type: string
+          enum:
+          - owner
+          - manager
+          - recorder
+        branches:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              branch_id:
+                type: string
+                format: uuid
+              name:
+                type: string
+                minLength: 1
+                maxLength: 2000
+            required:
+            - branch_id
+            - name
+          minItems: 0
+      required:
+      - business_id
+      - name
+      - timezone
+      - role
+      - branches
+    ProfileInput:
+      type: object
+      additionalProperties: false
+      properties:
+        period_start:
+          type: string
+          format: date
+        branch_id:
+          type: string
+          format: uuid
+        opening_cash:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        reserve:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        fixed_cost:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        products:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              product_id:
+                type: string
+                format: uuid
+              name:
+                type: string
+                minLength: 1
+                maxLength: 2000
+              unit_price:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              units_sold:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            required:
+            - product_id
+            - name
+            - unit_price
+            - units_sold
+          minItems: 1
+        ingredients:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ingredient_id:
+                type: string
+                format: uuid
+              name:
+                type: string
+                minLength: 1
+                maxLength: 2000
+              unit:
+                type: string
+                minLength: 1
+                maxLength: 2000
+              unit_cost:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              supplier_id:
+                type: string
+                format: uuid
+            required:
+            - ingredient_id
+            - name
+            - unit
+            - unit_cost
+          minItems: 1
+        recipes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              product_id:
+                type: string
+                format: uuid
+              ingredient_id:
+                type: string
+                format: uuid
+              quantity_per_unit:
+                type: string
+                pattern: ^(?:[1-9][0-9]*(?:\.[0-9]+)?|0\.[0-9]*[1-9][0-9]*)$
+            required:
+            - product_id
+            - ingredient_id
+            - quantity_per_unit
+          minItems: 1
+        suppliers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              supplier_id:
+                type: string
+                format: uuid
+              name:
+                type: string
+                minLength: 1
+                maxLength: 2000
+              region:
+                type: string
+                minLength: 1
+                maxLength: 2000
+            required:
+            - supplier_id
+            - name
+            - region
+          minItems: 0
+        mode:
+          type: string
+          enum:
+          - draft
+          - confirm
+      required:
+      - mode
+      - branch_id
+      - period_start
+      allOf:
+      - if:
+          properties:
+            mode:
+              const: confirm
+        then:
+          required:
+          - period_start
+          - branch_id
+          - opening_cash
+          - reserve
+          - fixed_cost
+          - products
+          - ingredients
+          - recipes
+          - suppliers
+          - mode
+    ProfileRevision:
+      type: object
+      additionalProperties: false
+      properties:
+        period_start:
+          type: string
+          format: date
+        branch_id:
+          type: string
+          format: uuid
+        opening_cash:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        reserve:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        fixed_cost:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        products:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              product_id:
+                type: string
+                format: uuid
+              name:
+                type: string
+                minLength: 1
+                maxLength: 2000
+              unit_price:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              units_sold:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            required:
+            - product_id
+            - name
+            - unit_price
+            - units_sold
+          minItems: 1
+        ingredients:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ingredient_id:
+                type: string
+                format: uuid
+              name:
+                type: string
+                minLength: 1
+                maxLength: 2000
+              unit:
+                type: string
+                minLength: 1
+                maxLength: 2000
+              unit_cost:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              supplier_id:
+                type: string
+                format: uuid
+            required:
+            - ingredient_id
+            - name
+            - unit
+            - unit_cost
+          minItems: 1
+        recipes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              product_id:
+                type: string
+                format: uuid
+              ingredient_id:
+                type: string
+                format: uuid
+              quantity_per_unit:
+                type: string
+                pattern: ^(?:[1-9][0-9]*(?:\.[0-9]+)?|0\.[0-9]*[1-9][0-9]*)$
+            required:
+            - product_id
+            - ingredient_id
+            - quantity_per_unit
+          minItems: 1
+        suppliers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              supplier_id:
+                type: string
+                format: uuid
+              name:
+                type: string
+                minLength: 1
+                maxLength: 2000
+              region:
+                type: string
+                minLength: 1
+                maxLength: 2000
+            required:
+            - supplier_id
+            - name
+            - region
+          minItems: 0
+        mode:
+          type: string
+          enum:
+          - draft
+          - confirm
+        base_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - mode
+      - branch_id
+      - period_start
+      - base_version
+      allOf:
+      - if:
+          properties:
+            mode:
+              const: confirm
+        then:
+          required:
+          - period_start
+          - branch_id
+          - opening_cash
+          - reserve
+          - fixed_cost
+          - products
+          - ingredients
+          - recipes
+          - suppliers
+          - mode
+          - base_version
+    Profile:
+      type: object
+      additionalProperties: false
+      properties:
+        profile_id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        status:
+          type: string
+          enum:
+          - draft
+          - confirmed
+        missing_fields:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 2000
+          minItems: 0
+        data:
+          $ref: '#/components/schemas/ProfileInput'
+        baseline_cash:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+      - profile_id
+      - version
+      - status
+      - missing_fields
+      - data
+    Observation:
+      type: object
+      additionalProperties: false
+      properties:
+        ingredient_id:
+          type: string
+          format: uuid
+        supplier_id:
+          type: string
+          format: uuid
+        source:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        observed_at:
+          type: string
+          format: date-time
+        valid_until:
+          type:
+          - string
+          - 'null'
+          format: date
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        unit_cost:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        region:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        source_url:
+          type: string
+          format: uri
+      required:
+      - ingredient_id
+      - source
+      - observed_at
+      - valid_until
+      - unit
+      - unit_cost
+      - region
+    RiskInput:
+      type: object
+      additionalProperties: false
+      properties:
+        profile_id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        observations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Observation'
+          minItems: 1
+      required:
+      - profile_id
+      - version
+      - observations
+    Risk:
+      type: object
+      additionalProperties: false
+      properties:
+        risk_id:
+          type: string
+          format: uuid
+        profile_id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        confidence:
+          type: string
+          enum:
+          - low
+          - medium
+          - high
+        urgency:
+          type: string
+          enum:
+          - critical
+          - watch
+          - stable
+          - unknown
+        exposed_products:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 0
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Observation'
+          minItems: 0
+        impact:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+      - risk_id
+      - profile_id
+      - version
+      - confidence
+      - urgency
+      - exposed_products
+      - evidence
+    Option:
+      type: object
+      additionalProperties: false
+      properties:
+        option_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        unit_price:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        units_sold:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        purchase_mode:
+          type: string
+          enum:
+          - follow_sales
+          - fixed_quantity
+        purchases:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ingredient_id:
+                type: string
+                format: uuid
+              quantity:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            required:
+            - ingredient_id
+            - quantity
+          minItems: 1
+        action_cost:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+      - option_id
+      - product_id
+      - unit_price
+      - units_sold
+      - purchase_mode
+      - action_cost
+      allOf:
+      - if:
+          properties:
+            purchase_mode:
+              const: fixed_quantity
+        then:
+          required:
+          - purchases
+        else:
+          not:
+            required:
+            - purchases
+    SimulationInput:
+      type: object
+      additionalProperties: false
+      properties:
+        risk_id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+          minItems: 1
+      required:
+      - risk_id
+      - version
+      - options
+    Simulation:
+      type: object
+      additionalProperties: false
+      properties:
+        simulation_id:
+          type: string
+          format: uuid
+        risk_id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        formula_version:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        baseline_cash:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        shock_cash:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        options:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              option_id:
+                type: string
+                format: uuid
+              closing_cash:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              benefit:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              reserve_gap:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+            required:
+            - option_id
+            - closing_cash
+            - benefit
+            - reserve_gap
+          minItems: 1
+      required:
+      - simulation_id
+      - risk_id
+      - version
+      - formula_version
+      - baseline_cash
+      - shock_cash
+      - options
+    PlanInput:
+      type: object
+      additionalProperties: false
+      properties:
+        simulation_id:
+          type: string
+          format: uuid
+        option_id:
+          type: string
+          format: uuid
+        goal:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        constraints:
+          type: object
+          additionalProperties: false
+          properties:
+            reserve:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            budget:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            required_option_ids:
+              type: array
+              items:
+                type: string
+                format: uuid
+              minItems: 1
+          required:
+          - reserve
+          - budget
+          - required_option_ids
+        actions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              description:
+                type: string
+                minLength: 1
+                maxLength: 2000
+              cost:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              due_on:
+                type: string
+                format: date
+            required:
+            - description
+            - cost
+            - due_on
+          minItems: 1
+        review_date:
+          type: string
+          format: date
+      required:
+      - simulation_id
+      - option_id
+      - goal
+      - constraints
+      - actions
+      - review_date
+    PlanRevision:
+      type: object
+      additionalProperties: false
+      properties:
+        simulation_id:
+          type: string
+          format: uuid
+        option_id:
+          type: string
+          format: uuid
+        goal:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        constraints:
+          type: object
+          additionalProperties: false
+          properties:
+            reserve:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            budget:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            required_option_ids:
+              type: array
+              items:
+                type: string
+                format: uuid
+              minItems: 1
+          required:
+          - reserve
+          - budget
+          - required_option_ids
+        actions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              description:
+                type: string
+                minLength: 1
+                maxLength: 2000
+              cost:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              due_on:
+                type: string
+                format: date
+            required:
+            - description
+            - cost
+            - due_on
+          minItems: 1
+        review_date:
+          type: string
+          format: date
+        base_revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - simulation_id
+      - option_id
+      - goal
+      - constraints
+      - actions
+      - review_date
+      - base_revision
+    Plan:
+      type: object
+      additionalProperties: false
+      properties:
+        plan_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        data:
+          $ref: '#/components/schemas/PlanInput'
+        parameter_hash:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        expires_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+          - expired
+          - superseded
+      required:
+      - plan_id
+      - revision
+      - data
+      - parameter_hash
+      - expires_at
+      - status
+    Decision:
+      type: object
+      additionalProperties: false
+      properties:
+        decision_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        choice:
+          type: string
+          enum:
+          - approve
+          - reject
+        execution:
+          type: string
+          enum:
+          - unreported
+          - not_applicable
+          - executed
+          - not_executed
+      required:
+      - decision_id
+      - revision
+      - choice
+      - execution
+    OutcomeInput:
+      type: object
+      additionalProperties: false
+      properties:
+        decision_id:
+          type: string
+          format: uuid
+        period_start:
+          type: string
+          format: date
+        executed:
+          type: boolean
+        confirmed:
+          type: boolean
+        actual_cash:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        allow_memory:
+          type: boolean
+      required:
+      - decision_id
+      - period_start
+      - executed
+      - confirmed
+      - allow_memory
+      allOf:
+      - if:
+          properties:
+            executed:
+              const: true
+            confirmed:
+              const: true
+        then:
+          required:
+          - actual_cash
+        else:
+          properties:
+            allow_memory:
+              const: false
+    Outcome:
+      type: object
+      additionalProperties: false
+      properties:
+        outcome_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        data:
+          $ref: '#/components/schemas/OutcomeInput'
+        effective:
+          type: boolean
+        forecast_delta:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        reserve_gap:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+      - outcome_id
+      - revision
+      - data
+      - effective
+    Job:
+      type: object
+      additionalProperties: false
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - queued
+          - running
+          - cancel_requested
+          - succeeded
+          - failed
+          - cancelled
+        result_id:
+          type: string
+          format: uuid
+      required:
+      - job_id
+      - status
+    Message:
+      type: object
+      additionalProperties: false
+      properties:
+        message_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+          - user
+          - assistant
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        created_at:
+          type: string
+          format: date-time
+        evidence_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 0
+      required:
+      - message_id
+      - role
+      - text
+      - created_at
+      - evidence_ids
+  responses:
+    E401:
+      description: Sesi diperlukan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E403:
+      description: Izin atau CSRF tidak sah
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E404:
+      description: Objek tidak tersedia dalam cakupan ini
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E409:
+      description: Konflik versi atau kunci
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: PROFILE_CHANGED
+            message: Catatan usaha berubah. Periksa pilihan kembali.
+            request_id: 00000000-0000-4000-8000-000000000090
+    E422:
+      description: Isian tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E429:
+      description: Kuota terlampaui
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          description: Detik sebelum mencoba kembali
+    E503:
+      description: Layanan tidak tersedia
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

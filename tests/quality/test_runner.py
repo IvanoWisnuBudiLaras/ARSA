@@ -80,6 +80,31 @@ class RunnerTests(unittest.TestCase):
         path.write_text(json.dumps(data))
         self.verify("fixtures", 1, "FAIL fixtures")
 
+    def test_invalid_business_fixtures(self):
+        shared = self.root / "tests/fixtures/shared"
+        cash = shared / "arus.csv"
+        original = cash.read_text()
+        self.assertIn("1650000", original)
+        cash.write_text(original.replace("1650000", "1650001", 1))
+        self.verify("fixtures", 1, "FAIL fixtures")
+        cash.write_text(original)
+        for name, row_id, key, value in [
+            ("akun.json", "uji-03", "akses", {"dapur": ["timur"]}),
+            ("kapasitas.json", "M1", "bisa", 61),
+            ("harga.json", "H1", "per_kg", 1),
+        ]:
+            with self.subTest(name=name):
+                path = shared / name
+                original = path.read_text()
+                rows = json.loads(original)
+                next(row for row in rows if row["id"] == row_id)[key] = value
+                try:
+                    path.write_text(json.dumps(rows))
+                    self.verify("fixtures", 1, "FAIL fixtures")
+                finally:
+                    path.write_text(original)
+        self.verify("fixtures", 0, "PASS fixtures")
+
     def test_failing_assertion(self):
         hook = self.root / "scripts/quality/unit.sh"
         hook.parent.mkdir(exist_ok=True)

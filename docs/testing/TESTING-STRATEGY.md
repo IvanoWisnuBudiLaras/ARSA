@@ -10,7 +10,7 @@ Pasang skrip Bash di `scripts/quality/<mode>.sh` hanya untuk komponen yang benar
 
 | Pemicu | Tanggung jawab skrip |
 |---|---|
-| package.json, Svelte, TS atau JS | frontend memasang dependensi dari lockfile secara frozen, memeriksa format, lint, tipe, impor, kode tidak terpakai, audit paket serta build klien. e2e menjalankan interaksi browser aplikasi yang tersedia |
+| package.json, TS, TSX atau JS | frontend memasang dependensi dari lockfile secara frozen, memeriksa format, lint, tipe, impor, kode tidak terpakai, audit paket serta build klien. e2e menjalankan interaksi browser aplikasi yang tersedia |
 | pyproject.toml, requirements.txt atau Python | backend melakukan instalasi terkunci, validasi sintaks, format, lint, tipe, impor, audit dan startup |
 | Salah satu sisi aplikasi | unit menguji logika yang ada, contract membuktikan skema bersama dan production memeriksa artefak produksi yang dibangun |
 | Kedua sisi atau tests/integration | integration menyalakan layanan lokal dan database sementara, menunggu kesiapan lalu menguji kontrak nyata |
@@ -22,7 +22,7 @@ CI menjalankan full tanpa filter path. Kunci cache mengikuti skrip alat Go. Saat
 ## Lapisan 01–04 · Dasar dan data
 
 1. **Kebutuhan.** Tautkan tujuan BRD dan kriteria PRD ke issue, modul, tes dan PR. Pastikan dependensi nyata dan kasus gagal dapat direproduksi.
-2. **Sumber.** Gunakan alat stack yang dipilih sekali per paket. Untuk SvelteKit pertimbangkan Prettier, ESLint, Svelte Check dan Vitest. Untuk Python pertimbangkan Ruff, Pyright dan Pytest. Tolak lockfile yang tidak sesuai manifest. Uji instalasi bersih.
+2. **Sumber.** Gunakan alat stack yang dipilih sekali per paket. Untuk Next.js jalankan pemeriksaan TypeScript, Vitest dan build ekspor statis. Aktifkan Prettier serta ESLint sesuai konfigurasi proyek. Untuk Python pertimbangkan Ruff, Pyright dan Pytest. Tolak lockfile yang tidak sesuai manifest. Uji instalasi bersih.
 3. **Arsitektur.** Modul profil, risiko, simulasi, agen dan memori memiliki antarmuka publik sendiri. Tolak siklus impor, akses tabel privat modul lain, rumus duplikat di UI, dan impor SDK di domain. Pisahkan penyimpanan serta adapter dari logika bisnis. Core hanya untuk kebutuhan lintas modul. Tambahkan aturan impor pada linter saat struktur nyata ada.
 4. **Fixture.** Gunakan [warung satu minggu](../../tests/fixtures/shared/warung.json) dan [kasus agen](../../tests/fixtures/agent/kasus.json). Harga dan biaya per porsi dalam IDR. Volume pembelian mengikuti penjualan tunai, tanpa piutang. Buat variasi pada salinan per tes. Pertahankan tanggal, satuan, pemasok dan relasi produk. Uji data kosong, negatif, ekstrem dan gagal. Tanpa data pribadi atau usaha asli tanpa izin. Pisahkan fixture, mock dan harness per modul dari bundle dan seed produksi.
 
@@ -35,7 +35,7 @@ CI menjalankan full tanpa filter path. Kunci cache mengikuti skrip alat Go. Saat
 ## Lapisan 08–12 · Batas sistem dan kendali
 
 8. **API.** Gunakan OpenAPI FastAPI atau skema bersama yang sama untuk mock dan implementasi. Uji request, respons, galat, kolom wajib dan opsional, tipe, pagination, timeout, otorisasi dan kode status sesuai TSD. Kirim ulang kunci sama dengan isi sama dan berbeda. Laporkan perubahan tidak kompatibel sebelum merge.
-9. **Database.** Migrasikan database uji kosong dan versi sebelumnya. Periksa skema, foreign key, keunikan, isolasi, query, konkurensi, rollback transaksi gagal dan restart. Pilih indeks dari rencana query. Jalankan masing-masing target SQLite dan PostgreSQL secara terpisah. Jangan hubungkan tes ke produksi.
+9. **Database.** Migrasikan database uji kosong dan versi sebelumnya. Periksa skema, foreign key, keunikan, isolasi, query, konkurensi, rollback transaksi gagal dan restart. Pilih indeks dari rencana query. Jalankan PostgreSQL uji dengan peran aplikasi terbatas dan periksa isolasi setelah koneksi dipakai ulang. Jangan hubungkan tes ke produksi.
 10. **Integrasi.** Telusuri versi profil, risiko bahan, simulasi, alternatif agen, persetujuan atau penolakan, hasil dan pembaruan memori berizin. Periksa ID usaha dan periode konsisten pada setiap batas. Putuskan satu layanan dan pastikan tidak ada efek ganda.
 11. **Agen.** Gunakan [protokol evaluasi](AGENT-EVALUATION.md) dan pisahkan bukti alat tiruan dari hasil model nyata.
 12. **Kendali manusia.** Uji setuju, tolak, batal, izin kedaluwarsa, perubahan parameter, klik bersamaan, alat asing, argumen salah dan akses lintas usaha. Program menolak efek eksternal tanpa izin sah. Jangan melakukan transaksi nyata saat pengujian.

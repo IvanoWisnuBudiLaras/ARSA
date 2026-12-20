@@ -1,0 +1,8 @@
+[
+  {"id":"H1","jenis":"penawaran","wilayah":"Surabaya","mutu":"premium","tanggal":"2026-12-07","sampai":"2026-12-13","kg":50,"rupiah":750000,"per_kg":15000,"hasil":"cocok"},
+  {"id":"H2","jenis":"eceran","wilayah":"Jakarta","mutu":"medium","tanggal":"2026-12-07","sampai":null,"kg":1,"rupiah":14000,"per_kg":14000,"hasil":"beda_pasar"},
+  {"id":"H3","jenis":"penawaran","wilayah":"Surabaya","mutu":"premium","tanggal":"2026-11-30","sampai":"2026-12-06","kg":25,"rupiah":350000,"per_kg":14000,"hasil":"kedaluwarsa"},
+  {"id":"H4","jenis":"penawaran","wilayah":"Surabaya","mutu":"premium","tanggal":"2026-12-07","sampai":"2026-12-13","kg":null,"rupiah":720000,"per_kg":null,"hasil":"tanya_berat"},
+  {"id":"H5","jenis":"penawaran","wilayah":"Surabaya","mutu":"premium","tanggal":"2026-12-07","sampai":"2026-12-13","kg":0,"rupiah":720000,"per_kg":null,"hasil":"tolak"},
+  {"id":"H6","jenis":"penawaran","wilayah":"Surabaya","mutu":"premium","tanggal":"2026-12-07","sampai":"2026-12-13","kg":50,"rupiah":790000,"per_kg":15800,"hasil":"cocok"}
+]

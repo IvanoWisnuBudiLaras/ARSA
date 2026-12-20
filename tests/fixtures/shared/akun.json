@@ -1,0 +1,5 @@
+[
+  {"id":"uji-01","email":"pemilik@example.invalid","peran":"pemilik","akses":{"dapur":["barat","timur"],"grosir":["gudang"],"jasa":["studio"]}},
+  {"id":"uji-02","email":"pengelola@example.invalid","peran":"pengelola","akses":{"dapur":["barat"]}},
+  {"id":"uji-03","email":"admin@example.invalid","peran":"super_admin","akses":{}}
+]
