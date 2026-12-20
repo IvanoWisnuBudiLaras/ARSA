@@ -8,7 +8,7 @@ export function getInitialDecisionSummary(): DecisionSummaryData {
 	return {
 		state: 'empty',
 		missingFieldLabel:
-			'Isi saldo awal, biaya tetap, dan harga bahan agar ARSA dapat menghitung sisa uang minggu ini.',
+			'Isi saldo awal, batas aman kas, dan biaya tetap agar ARSA dapat menghitung sisa uang minggu ini.',
 		missingFieldHref: '#mulai-usaha'
 	};
 }

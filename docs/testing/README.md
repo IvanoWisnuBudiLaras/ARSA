@@ -8,6 +8,14 @@ Pemilik tugas menjalankan pemeriksaan dari akar checkout Git bersih dengan Bash,
 
 Exit 0 hanya membuktikan pemeriksaan tersebut untuk revisi yang dicetak. Git juga memeriksa perubahan lokal pada file terlacak. Pemindaian rahasia hanya mencakup riwayat commit. Jika gagal, perbaiki penyebab dan ulangi pada revisi baru. Jika kredensial terpapar, cabut dan rotasi sebelum menangani riwayat bersama pemilik repo.
 
+## Alur kas di peramban
+
+Gunakan Node.js 20 atau lebih baru, npm dan Chrome atau Chromium. Jika peramban tidak ada di PATH, arahkan `CHROME_BIN` ke programnya. Dari akar repo, jalankan `(cd web && npm ci)`, lalu `bash scripts/quality/e2e.sh`. Perintah membangun ulang ekspor lokal dan memeriksa halaman Usaha, Risiko dan Rencana. Playwright menguji halaman Usaha pada lebar 320 dan 1440 piksel tanpa layanan luar.
+
+Gunakan keyboard untuk memasukkan saldo Rp1.300.000, batas aman Rp1.230.000 dan biaya tetap Rp100.000. Harapkan kekurangan Rp30.000. Kosongkan saldo. Hasil lama harus hilang sebelum formulir dikirim lagi. Periksa pesan kesalahan, koreksi saldo menjadi Rp1.330.000 dan pastikan hasil tepat pada batas. Kosongkan semua isian untuk kembali ke keadaan awal.
+
+Unduh artefak CI `alur-kas-<SHA>` selama tujuh hari. Di komputer, lihat `artifacts/quality/public/core-02/`. Periksa tangkapan layar dan buka rekaman dari folder web dengan `npx playwright-core show-trace ../artifacts/quality/public/core-02/320-trace.zip`. Gunakan data sintetis saja. PASS berlaku untuk alur kas lokal. Perjalanan dengan login, penyimpanan dan layanan nyata tetap perlu dibuktikan di #65.
+
 ## Runner kualitas
 
 Gunakan Python 3.10 atau lebih baru dari akar checkout. Runner memakai pustaka standar. Jalankan perintah sesuai risiko dan [gate A–F](QUALITY-GATES.md). Lihat [strategi 17 lapisan](TESTING-STRATEGY.md) dan [evaluasi agen](AGENT-EVALUATION.md).

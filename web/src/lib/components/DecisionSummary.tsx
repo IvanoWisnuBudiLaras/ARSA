@@ -81,7 +81,7 @@ export function DecisionSummary({ data, onPrimary, onRetry }: DecisionSummaryPro
 					</h1>
 					<p className="summary-note" role="status" aria-live="polite">
 						{data.missingFieldLabel ??
-							'Lengkapi saldo awal, biaya tetap, dan harga bahan untuk melihat sisa uang belanja.'}
+							'Lengkapi saldo awal, batas aman kas, dan biaya tetap untuk melihat sisa uang belanja.'}
 					</p>
 				</div>
 

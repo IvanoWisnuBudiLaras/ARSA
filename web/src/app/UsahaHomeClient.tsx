@@ -10,8 +10,8 @@ import type { DecisionSummaryData } from '@/lib/contracts/decision';
 function parseNonNegative(raw: string): number | null {
 	if (raw.trim() === '') return null;
 	const parsed = Number(raw);
-	if (!Number.isFinite(parsed) || parsed < 0) return null;
-	return Math.round(parsed);
+	if (!Number.isSafeInteger(parsed) || parsed < 0) return null;
+	return parsed;
 }
 
 export function UsahaHomeClient() {
@@ -23,6 +23,11 @@ export function UsahaHomeClient() {
 	const [fixedCost, setFixedCost] = useState('');
 	const [formError, setFormError] = useState('');
 
+	function invalidateSummary() {
+		setFormError('');
+		if (summary.state === 'ready') setSummary(getInitialDecisionSummary());
+	}
+
 	function handleCheck(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const cash = parseNonNegative(openingCash);
@@ -31,7 +36,7 @@ export function UsahaHomeClient() {
 
 		if (cash === null || reserve === null || fixed === null) {
 			setFormError(
-				'Isi saldo awal, batas aman kas, dan biaya tetap dengan angka nol atau lebih.'
+				'Periksa ketiga isian. Gunakan rupiah utuh mulai dari nol, tanpa titik atau koma.'
 			);
 			return;
 		}
@@ -70,7 +75,7 @@ export function UsahaHomeClient() {
 					</p>
 				</div>
 
-				<form className="form-grid" onSubmit={handleCheck} noValidate>
+				<form className="form-grid" onSubmit={handleCheck} onInput={invalidateSummary} noValidate>
 					<NumberField
 						id="saldo-awal"
 						label="Saldo awal"

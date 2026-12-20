@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Catatan: E2E browser penuh (Playwright) dikerjakan pada #65 [F-05].
+# Alur kas di browser. Integrasi layanan dan perjalanan lengkap tetap diuji pada #65.
 # Skrip ini selalu membangun ulang ekspor statis agar tidak memakai output usang,
 # lalu memverifikasi struktur halaman inti dan kontrol form utama.
 cd web
@@ -20,3 +20,10 @@ grep -q "Rencana" out/index.html
 grep -q 'id="saldo-awal"' out/index.html
 grep -q 'id="batas-aman"' out/index.html
 grep -q 'id="biaya-tetap"' out/index.html
+
+export CHROME_BIN="${CHROME_BIN:-$(command -v google-chrome || command -v chromium || true)}"
+if [[ ! -x "$CHROME_BIN" ]]; then
+  echo 'Chrome atau Chromium diperlukan untuk uji alur kas.' >&2
+  exit 1
+fi
+node tests/cash-flow.mjs
