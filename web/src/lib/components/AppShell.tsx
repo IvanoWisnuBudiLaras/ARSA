@@ -59,6 +59,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 									<span className="brand-tagline">Keputusan kas UMKM</span>
 								</span>
 							</Link>
+							<div className="auth-links" aria-label="Akses akun">
+								<Link className="auth-link" href="/masuk">
+									Masuk
+								</Link>
+								<Link className="auth-link auth-link-primary" href="/daftar">
+									Daftar
+								</Link>
+								<Link className="auth-link" href="/keluar">
+									Keluar
+								</Link>
+							</div>
 						</div>
 
 						<nav aria-label="Navigasi utama" className="main-nav">

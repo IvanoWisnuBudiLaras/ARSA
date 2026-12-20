@@ -1,0 +1,20 @@
+{
+  "businesses": [
+    {
+      "id": "warung-nasi-sintetis",
+      "name": "Warung Nasi",
+      "actors": [
+        { "id": "pemilik-warung", "role": "pemilik" },
+        { "id": "pencatat-warung", "role": "pencatat" }
+      ]
+    },
+    {
+      "id": "kedai-kopi-sintetis",
+      "name": "Kedai Kopi",
+      "actors": [
+        { "id": "pemilik-kopi", "role": "pemilik" },
+        { "id": "pencatat-kopi", "role": "pencatat" }
+      ]
+    }
+  ]
+}
