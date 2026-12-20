@@ -47,6 +47,14 @@ describe('Format rupiah dan pembulatan PLD', () => {
 		expect(roundHalfAwayFromZero(-0.5)).toBe(-1);
 		expect(roundHalfAwayFromZero(1.4)).toBe(1);
 		expect(roundHalfAwayFromZero(-1.4)).toBe(-1);
+		expect(roundHalfAwayFromZero(Number.MAX_SAFE_INTEGER)).toBe(Number.MAX_SAFE_INTEGER);
+		expect(roundHalfAwayFromZero(Number.MIN_SAFE_INTEGER)).toBe(Number.MIN_SAFE_INTEGER);
+	});
+
+	it('menangani overflow hasil pengurangan dengan aman', () => {
+		const result = computeDecisionStatus(Number.MAX_SAFE_INTEGER, -Number.MAX_SAFE_INTEGER);
+		expect(result.status).toBe('belum-lengkap');
+		expect(result.reserveDelta).toBe(0);
 	});
 });
 

@@ -45,8 +45,8 @@ export function UsahaHomeClient() {
 			baselineCash: cash,
 			cause: 'Perkiraan awal berdasarkan saldo awal dikurangi biaya tetap.',
 			confidenceLabel: 'Data diisi langsung oleh pemilik',
-			primaryActionLabel: 'Bandingkan pilihan',
-			primaryActionHref: '/risiko'
+			primaryActionLabel: 'Ubah angka',
+			primaryActionHref: '#mulai-usaha'
 		});
 	}
 

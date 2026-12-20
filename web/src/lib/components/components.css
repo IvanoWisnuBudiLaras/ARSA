@@ -302,6 +302,7 @@
 
 .field-input {
 	width: 100%;
+	min-width: 0;
 	min-height: var(--arsa-touch-min);
 	border: 0;
 	background: transparent;

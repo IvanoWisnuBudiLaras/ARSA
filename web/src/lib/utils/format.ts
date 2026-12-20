@@ -31,7 +31,7 @@ export function roundHalfAwayFromZero(value: number): number {
 	if (!Number.isFinite(value)) {
 		throw new Error('Nilai rupiah harus berupa angka yang valid.');
 	}
-	if (value === 0) return 0;
+	if (Number.isInteger(value)) return value === 0 ? 0 : value;
 	return value > 0 ? Math.floor(value + 0.5) : Math.ceil(value - 0.5);
 }
 
@@ -68,10 +68,30 @@ export function computeDecisionStatus(
 
 	const projected = roundHalfAwayFromZero(projectedCash);
 	const reserve = roundHalfAwayFromZero(reserveLimit);
-	const reserveDelta = projected - reserve;
-	const baselineDelta =
+	const rawReserveDelta = projected - reserve;
+	const hasSafeValues =
+		Number.isSafeInteger(projected) &&
+		Number.isSafeInteger(reserve) &&
+		Number.isSafeInteger(rawReserveDelta);
+
+	if (!hasSafeValues) {
+		return {
+			status: 'belum-lengkap',
+			statusLabel: STATUS_LABELS['belum-lengkap'],
+			reserveDelta: 0,
+			baselineDelta: null,
+			headline: 'Angka di luar batas hitung aman, periksa kembali masukan'
+		};
+	}
+
+	const reserveDelta = rawReserveDelta;
+	const rawBaselineDelta =
 		baselineCash !== undefined && Number.isFinite(baselineCash)
 			? projected - roundHalfAwayFromZero(baselineCash)
+			: null;
+	const baselineDelta =
+		rawBaselineDelta !== null && Number.isSafeInteger(rawBaselineDelta)
+			? rawBaselineDelta
 			: null;
 
 	let status: StatusKind;

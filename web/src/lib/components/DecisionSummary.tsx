@@ -191,7 +191,7 @@ export function DecisionSummary({ data, onPrimary, onRetry }: DecisionSummaryPro
 				{data.periodLabel && <p className="period-pill">{data.periodLabel}</p>}
 			</div>
 
-			<div className="summary-title-group">
+			<div className="summary-title-group" role="status" aria-live="polite" aria-atomic="true">
 				{data.businessName && <p className="business-name">{data.businessName}</p>}
 				<h1 id="summary-heading" className="summary-title">
 					{displayHeadline}
