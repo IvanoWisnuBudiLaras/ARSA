@@ -1,0 +1,24 @@
+{
+  "businesses": [
+    {
+      "id": "warung-nasi-sintetis",
+      "name": "Warung Nasi Sari",
+      "currency": "IDR",
+      "periodLabel": "7–13 Desember 2026",
+      "actors": [
+        { "id": "pemilik-warung", "role": "pemilik", "label": "Pemilik Warung" },
+        { "id": "pencatat-warung", "role": "pencatat", "label": "Pencatat Transaksi" }
+      ]
+    },
+    {
+      "id": "kedai-kopi-sintetis",
+      "name": "Kedai Kopi Pagi",
+      "currency": "IDR",
+      "periodLabel": "7–13 Desember 2026",
+      "actors": [
+        { "id": "pemilik-kopi", "role": "pemilik", "label": "Pemilik Kedai" },
+        { "id": "pencatat-kopi", "role": "pencatat", "label": "Pencatat Kasir" }
+      ]
+    }
+  ]
+}

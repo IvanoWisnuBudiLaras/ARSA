@@ -1,0 +1,62 @@
+:root {
+	/* Warna dasar dan teks sesuai DSD */
+	--arsa-bg: #ffffff;
+	--arsa-surface: #f8fafc;
+	--arsa-surface-strong: #f1f5f9;
+	--arsa-border: #cbd5e1;
+	--arsa-border-strong: #64748b;
+	--arsa-text: #17212b;
+	--arsa-text-muted: #475569;
+
+	/* Warna aksi dan status (selalu dipasangkan dengan label dan ikon) */
+	--arsa-action: #075985;
+	--arsa-action-hover: #0c4a6e;
+	--arsa-action-text: #ffffff;
+	--arsa-action-soft: #e0f2fe;
+
+	--arsa-stable: #166534;
+	--arsa-stable-bg: #f0fdf4;
+	--arsa-stable-border: #86efac;
+
+	--arsa-warning: #92400e;
+	--arsa-warning-bg: #fffbeb;
+	--arsa-warning-border: #fcd34d;
+
+	--arsa-critical: #991b1b;
+	--arsa-critical-bg: #fef2f2;
+	--arsa-critical-border: #fca5a5;
+
+	--arsa-incomplete: #475569;
+	--arsa-incomplete-bg: #f8fafc;
+	--arsa-incomplete-border: #cbd5e1;
+
+	/* Tipografi sans-serif sistem */
+	--arsa-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+		sans-serif;
+	--arsa-text-body: 1rem; /* 16 px */
+	--arsa-leading-body: 1.5;
+	--arsa-text-small: 0.875rem; /* 14 px */
+	--arsa-text-title: 1.5rem; /* 24 px */
+	--arsa-leading-title: 1.25;
+	--arsa-text-kpi: 2rem; /* 32 px */
+	--arsa-leading-kpi: 1.15;
+
+	/* Jarak kelipatan 4 px */
+	--arsa-space-1: 0.25rem; /* 4 px */
+	--arsa-space-2: 0.5rem; /* 8 px */
+	--arsa-space-3: 0.75rem; /* 12 px */
+	--arsa-space-4: 1rem; /* 16 px */
+	--arsa-space-5: 1.25rem; /* 20 px */
+	--arsa-space-6: 1.5rem; /* 24 px */
+	--arsa-space-8: 2rem; /* 32 px */
+
+	/* Sudut dan fokus */
+	--arsa-radius-sm: 0.375rem; /* 6 px */
+	--arsa-radius-md: 0.5rem; /* 8 px */
+	--arsa-radius-lg: 0.75rem; /* 12 px */
+	--arsa-touch-min: 2.75rem; /* 44 px */
+	--arsa-focus-ring: 0 0 0 3px #ffffff, 0 0 0 5px #075985;
+
+	/* Lebar tata letak */
+	--arsa-container-max: 60rem; /* 960 px */
+}
