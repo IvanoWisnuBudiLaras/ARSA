@@ -16,11 +16,21 @@ Mulai dari kebutuhan [pemilik UMKM](docs/BRD.md) dan [kriteria produk](docs/PRD.
 
 ## Ambil tugas
 
-1. Cantumkan ID issue atau tugas, hasil bagi pengguna, kriteria yang bisa diuji dan batas lingkup. Pilih penanggung jawab dan peninjau berbeda dari empat anggota sesuai kapasitas. Peran dapat berganti tiap tugas. Manusia pemilik tugas bertanggung jawab atas agen yang dipakai.
+1. Buka satu issue untuk setiap pekerjaan. Cantumkan hasil bagi pengguna, kriteria yang bisa diuji dan batas lingkup. Pilih penanggung jawab dan peninjau berbeda dari empat anggota sesuai kapasitas. Peran dapat berganti tiap tugas. Manusia pemilik tugas bertanggung jawab atas agen yang dipakai.
 2. Periksa pekerjaan aktif, perubahan lokal, kontrak, migrasi, data dan risiko regresi. Koordinasikan file yang tumpang tindih sebelum mengedit. Jangan menimpa atau menghapus pekerjaan anggota lain.
 3. Urutkan dependensi dan pecah bagian yang dapat diuji. Minta klarifikasi untuk ambiguitas yang mengubah hasil, izin atau biaya. Usulkan issue terpisah untuk tambahan lingkup.
 4. Pilih perubahan terkecil yang memenuhi kriteria. Gunakan kemampuan standar dulu. Evaluasi dokumentasi resmi, kompatibilitas, biaya dan deployment sebelum menambah dependensi. Hindari templat AI generik dan penyalinan repo produk lain.
-5. Baca ADR yang relevan di `docs/architecture/adr/`, mulai dari [batas agen](docs/architecture/adr/0001-batas-agen.md). Gunakan branch terpisah per tugas. Catat informasi substantif sejak muncul sesuai [prosedur jurnal](docs/decisions/README.md).
+5. Baca ADR yang relevan di `docs/architecture/adr/`, mulai dari [batas agen](docs/architecture/adr/0001-batas-agen.md). Gunakan branch terpisah untuk setiap issue. Catat informasi substantif sejak muncul sesuai [prosedur jurnal](docs/decisions/README.md).
+
+## Production-First untuk semua issue
+
+Sebelum implementasi, isi [formulir issue](.github/ISSUE_TEMPLATE/pekerjaan.yml) dengan fixture atau skenario yang bisa diulang, input dan hasil yang diharapkan. Aturan ini berlaku untuk semua grup, termasuk bug, dokumentasi dan issue yang dibuat lewat CLI atau API. Lengkapi issue lama yang belum memiliki skenario sebelum mengerjakannya. Gunakan [panduan pengujian](docs/testing/README.md) untuk memilih kasus dan bukti.
+
+Mulai setiap grup fitur dari UI dengan kontrak data dan adapter tiruan yang terisolasi. Tampilkan alur akhir bagi pemilik UMKM. Catat persetujuan UI sebelum membangun sistem dan menghubungkan implementasi nyata. Pertahankan UI yang disetujui saat integrasi. Jelaskan alasan perubahan dan minta persetujuan ulang jika alur berubah.
+
+Tulis kode aplikasi dengan standar produksi sejak awal, termasuk saat memakai fixture. Gunakan bahasa pemilik usaha. Larang tombol uji API, pembuat data mock, panel debug, label penguji, placeholder pengembangan, Lorem ipsum, istilah fitur internal, detail teknis internal, tombol palsu dan interaksi tanpa tujuan. Jangan sajikan jawaban AI yang ditulis sebelumnya sebagai hasil nyata.
+
+Pisahkan fixture, adapter tiruan dan alat uji per modul di luar kode bisnis. Build produksi harus bebas dari endpoint mock, kontrol pengujian dan data sintetis yang menyamar sebagai data pengguna. Jangan mengisi akun produksi dengan fixture atau beralih otomatis ke provider tiruan.
 
 ## Kebijakan perubahan
 
@@ -38,4 +48,4 @@ Program memvalidasi hak akses dan menghitung angka. AI memilih tindakan melalui 
 
 1. Jalankan [pemeriksaan sesuai risiko](docs/testing/README.md), termasuk regresi. Kaitkan setiap kriteria ke perubahan, hasil, dan bukti untuk revisi yang diuji. Tandai yang belum dijalankan `NOT TESTED`.
 2. Perbarui dokumen yang terdampak. Sebelum commit, catat keputusan akhir dan bukti. Gunakan entri baru pada file sesi. Laporkan jika pencatatan gagal.
-3. Buat commit terfokus dengan ID tugas dan ringkasan perubahan. Ajukan pull request (PR) sesuai [alur tim](docs/development/README.md). Setelah publikasi awal yang disetujui ketua, semua perubahan ke `main` melalui review. Peninjau memeriksa diff, tes dan risiko tersisa. Hanya tutup issue setelah semua kriteria terbukti.
+3. Buat commit terfokus dengan ID tugas dan ringkasan perubahan. Setiap issue wajib memiliki tepat satu pull request (PR). Gunakan [template PR](.github/pull_request_template.md) dan [alur tim](docs/development/README.md). Perbarui PR yang sama untuk revisi. Cantumkan `Closes #nomor-issue` dengan nomor aktual. Dapatkan persetujuan peninjau sebelum merge. Jangan push langsung ke `main`. Peninjau memeriksa diff, tes dan risiko tersisa. Issue khusus UI dapat selesai dengan bukti fixture dan persetujuan UI. Fitur lengkap memerlukan integrasi nyata yang berhasil dan semua kriteria terkait terbukti.
