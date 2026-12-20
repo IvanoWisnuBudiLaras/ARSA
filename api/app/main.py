@@ -144,13 +144,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response, request, request_id, active_settings.allowed_origins
         )
 
-    @app.get("/v1/readiness")
-    def readiness() -> dict[str, str]:
+    @app.get("/v1/health/ready")
+    def readiness() -> dict[str, bool]:
         """Status kesiapan proses FastAPI dan validitas konfigurasi saat startup.
 
+        Sesuai docs/api/openapi.yaml#/paths/~1health~1ready.
         Catatan: konektivitas database belum diperiksa pada lingkup #4 (CORE-01)
         dan akan ditambahkan bersama koneksi PostgreSQL pada #7 (CORE-05).
         """
-        return {"status": "ready"}
+        return {"ready": True}
 
     return app

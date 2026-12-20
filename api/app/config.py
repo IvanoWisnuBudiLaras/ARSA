@@ -23,8 +23,8 @@ def _validate_database_url(raw_env: str, database_url: str) -> None:
     try:
         parsed = urlsplit(database_url)
         _ = parsed.port
-    except ValueError as exc:
-        raise ConfigurationError("Format ARSA_DATABASE_URL tidak valid.") from exc
+    except ValueError:
+        raise ConfigurationError("Format ARSA_DATABASE_URL tidak valid.") from None
 
     scheme = parsed.scheme.lower()
     if not scheme:
@@ -65,10 +65,10 @@ def _validate_origin(raw_env: str, origin: str) -> str:
     try:
         parsed = urlsplit(origin)
         _ = parsed.port
-    except ValueError as exc:
+    except ValueError:
         raise ConfigurationError(
             "Format ARSA_ALLOWED_ORIGINS tidak valid. Gunakan origin http:// atau https:// lengkap."
-        ) from exc
+        ) from None
 
     scheme = parsed.scheme.lower()
     if scheme not in {"http", "https"} or not parsed.netloc:

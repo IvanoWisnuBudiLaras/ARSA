@@ -126,9 +126,9 @@ def test_readiness_returns_200_with_uuid_request_id():
     app = create_app(Settings.from_env(VALID_TEST_ENV))
     client = TestClient(app)
 
-    response = client.get("/v1/readiness", headers={"X-Request-ID": "bukan-uuid"})
+    response = client.get("/v1/health/ready", headers={"X-Request-ID": "bukan-uuid"})
     assert response.status_code == 200
-    assert response.json() == {"status": "ready"}
+    assert response.json() == {"ready": True}
     UUID(response.headers["x-request-id"])
     assert response.headers["x-request-id"] != "bukan-uuid"
 
