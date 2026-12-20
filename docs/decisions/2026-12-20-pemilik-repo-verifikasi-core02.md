@@ -11,3 +11,7 @@ Tes browser gagal sebelum perubahan karena hasil lama masih terlihat. Setelah pe
 ## 11.58.59 UTC
 
 Pada aa25537, sembilan pemeriksaan lokal lulus. Rekaman layar penuh memperlihatkan navigasi melekat di tengah halaman sesudah menggulir. Kembalikan posisi ke atas sebelum tangkapan layar. Dua ukuran lulus lagi dan bukti ponsel sudah diperiksa.
+
+## 12.00.14 UTC
+
+Periksa tindak lanjut ulasan aksesibilitas. Wadah pengumuman sebelumnya hanya muncul setelah pengguna menghitung. Kini wadah tetap ada sejak halaman dibuka. Tes memeriksa elemen yang sama sebelum perhitungan, ketika periode dan hasil tersedia, lalu saat isian berubah. Kedua ukuran lulus. Pengucapan dengan pembaca layar fisik belum diuji.

@@ -13,7 +13,8 @@ interface DecisionSummaryProps {
 	onRetry?: () => void;
 }
 
-export function DecisionSummary({ data, onPrimary, onRetry }: DecisionSummaryProps) {
+export function DecisionSummary(props: DecisionSummaryProps) {
+	const { data } = props;
 	const computed = computeDecisionStatus(
 		data.projectedCash,
 		data.reserveLimit,
@@ -21,6 +22,19 @@ export function DecisionSummary({ data, onPrimary, onRetry }: DecisionSummaryPro
 	);
 	const displayHeadline = data.headline ?? computed.headline;
 
+	return (
+		<>
+			<span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+				{data.state === 'ready' ? [data.periodLabel, displayHeadline].filter(Boolean).join('. ') : ''}
+			</span>
+			<SummaryCard {...props} computed={computed} />
+		</>
+	);
+}
+
+function SummaryCard({
+	data, onPrimary, onRetry, computed
+}: DecisionSummaryProps & { computed: ReturnType<typeof computeDecisionStatus> }) {
 	if (data.state === 'loading') {
 		return (
 			<section
@@ -192,10 +206,10 @@ export function DecisionSummary({ data, onPrimary, onRetry }: DecisionSummaryPro
 				{data.periodLabel && <p className="period-pill">{data.periodLabel}</p>}
 			</div>
 
-			<div className="summary-title-group" role="status" aria-live="polite" aria-atomic="true">
+			<div className="summary-title-group">
 				{data.businessName && <p className="business-name">{data.businessName}</p>}
 				<h1 id="summary-heading" className="summary-title">
-					{displayHeadline}
+					{data.headline ?? computed.headline}
 				</h1>
 			</div>
 

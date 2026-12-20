@@ -27,6 +27,8 @@ try {
 		await page.goto('http://arsa.test/', { waitUntil: 'networkidle' });
 		const title = page.locator('h1');
 		const initial = await title.innerText();
+		const announcement = await page.locator('.sr-only[role=status]').elementHandle();
+		assert.equal(await announcement.innerText(), '');
 		const cash = page.locator('#saldo-awal');
 		const submit = page.locator('button[type=submit]');
 		async function shot(state) {
@@ -44,6 +46,7 @@ try {
 		}
 		await page.keyboard.press('Enter');
 		await page.getByRole('heading', { name: 'Uang belanja kurang Rp30.000 dari batas aman' }).waitFor();
+		assert.equal(await announcement.innerText(), 'Minggu ini. Uang belanja kurang Rp30.000 dari batas aman');
 		assert.equal(await page.locator('.period-pill').innerText(), 'Minggu ini');
 		assert.equal(await page.locator('.summary-actions a').count(), 1);
 		assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -51,6 +54,7 @@ try {
 			els.every(el => el.offsetWidth >= 44 && el.offsetHeight >= 44)));
 		await shot('hasil');
 		await cash.fill('');
+		assert.equal(await announcement.innerText(), '');
 		assert.equal(await title.innerText(), initial, 'Hasil lama masih terlihat setelah saldo dihapus');
 		await submit.click();
 		await page.locator('.form-error').waitFor();
