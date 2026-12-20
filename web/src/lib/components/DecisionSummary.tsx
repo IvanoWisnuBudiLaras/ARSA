@@ -160,13 +160,14 @@ export function DecisionSummary({ data, onPrimary, onRetry }: DecisionSummaryPro
 	const deltaClass = [
 		'metric-sub',
 		'tabular-num',
-		computed.reserveDelta < 0 ? 'text-critical' : '',
-		computed.reserveDelta > 0 ? 'text-stable' : ''
+		computed.reserveDelta !== null && computed.reserveDelta < 0 ? 'text-critical' : '',
+		computed.reserveDelta !== null && computed.reserveDelta > 0 ? 'text-stable' : ''
 	]
 		.filter(Boolean)
 		.join(' ');
 
 	const hasMeter =
+		computed.status !== 'belum-lengkap' &&
 		data.projectedCash !== undefined &&
 		data.reserveLimit !== undefined &&
 		data.reserveLimit > 0;
@@ -211,10 +212,12 @@ export function DecisionSummary({ data, onPrimary, onRetry }: DecisionSummaryPro
 							<dt>Batas aman kas</dt>
 							<dd className="metric-sub tabular-num">{formatRupiah(data.reserveLimit)}</dd>
 						</div>
-						<div className="metric">
-							<dt>Selisih dari batas aman</dt>
-							<dd className={deltaClass}>{formatRupiahDelta(computed.reserveDelta)}</dd>
-						</div>
+						{computed.reserveDelta !== null && (
+							<div className="metric">
+								<dt>Selisih dari batas aman</dt>
+								<dd className={deltaClass}>{formatRupiahDelta(computed.reserveDelta)}</dd>
+							</div>
+						)}
 					</>
 				)}
 			</dl>

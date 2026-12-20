@@ -54,7 +54,7 @@ describe('Format rupiah dan pembulatan PLD', () => {
 	it('menangani overflow hasil pengurangan dengan aman', () => {
 		const result = computeDecisionStatus(Number.MAX_SAFE_INTEGER, -Number.MAX_SAFE_INTEGER);
 		expect(result.status).toBe('belum-lengkap');
-		expect(result.reserveDelta).toBe(0);
+		expect(result.reserveDelta).toBeNull();
 	});
 });
 

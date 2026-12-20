@@ -60,7 +60,7 @@ export function computeDecisionStatus(
 		return {
 			status: 'belum-lengkap',
 			statusLabel: STATUS_LABELS['belum-lengkap'],
-			reserveDelta: 0,
+			reserveDelta: null,
 			baselineDelta: null,
 			headline: 'Data usaha belum lengkap untuk menghitung sisa uang'
 		};
@@ -78,7 +78,7 @@ export function computeDecisionStatus(
 		return {
 			status: 'belum-lengkap',
 			statusLabel: STATUS_LABELS['belum-lengkap'],
-			reserveDelta: 0,
+			reserveDelta: null,
 			baselineDelta: null,
 			headline: 'Angka di luar batas hitung aman, periksa kembali masukan'
 		};

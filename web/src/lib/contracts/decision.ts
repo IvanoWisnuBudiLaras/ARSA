@@ -24,7 +24,7 @@ export interface DecisionSummaryData {
 export interface ComputedDecision {
 	status: StatusKind;
 	statusLabel: string;
-	reserveDelta: number;
+	reserveDelta: number | null;
 	baselineDelta: number | null;
 	headline: string;
 }
