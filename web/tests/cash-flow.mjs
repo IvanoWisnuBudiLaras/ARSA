@@ -29,7 +29,11 @@ try {
 		const initial = await title.innerText();
 		const cash = page.locator('#saldo-awal');
 		const submit = page.locator('button[type=submit]');
-		const shot = state => page.screenshot({ path: evidence + '/' + width + '-' + state + '.png', fullPage: true });
+		async function shot(state) {
+			// Kembalikan navigasi melekat ke atas agar bukti satu halaman tidak menutupi isian.
+			await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+			await page.screenshot({ path: evidence + '/' + width + '-' + state + '.png', fullPage: true });
+		}
 		for (let i = 0; i < 15 && !(await cash.evaluate(el => el.matches(':focus'))); i++) {
 			await page.keyboard.press('Tab');
 		}
