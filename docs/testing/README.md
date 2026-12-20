@@ -6,6 +6,42 @@ Pemilik tugas menjalankan pemeriksaan dari akar checkout Git bersih dengan Bash,
 
 Exit 0 hanya membuktikan pemeriksaan tersebut untuk revisi yang dicetak. Skrip tidak menguji perubahan lokal yang belum di-commit sebagai bagian dari diff Git. Jika gagal, perbaiki penyebab dan ulangi pada revisi baru. Jika kredensial terpapar, cabut dan rotasi sebelum menangani riwayat bersama pemilik repo.
 
+## Siapkan skenario sebelum implementasi
+
+Setiap issue wajib menyertakan fixture yang bisa dipakai ulang atau langkah uji dengan kondisi awal, tindakan dan hasil terukur. Untuk dokumentasi, misalnya, periksa apakah pengisi formulir dapat melewati kolom skenario yang wajib. Tuliskan alasan bila suatu kasus tidak relevan.
+
+Gunakan konteks UMKM Indonesia dan data sintetis. Jangan gunakan data pribadi nyata tanpa izin atau masukkan data sensitif ke repositori publik. Jaga hubungan produk, bahan, volume, periode, satuan dan arus kas. Tetapkan tanggal, input dan sumber acak bila diperlukan agar hasil dapat diulang. Tentukan ekspektasi secara independen dari kode yang diuji. Mock harus dapat menghasilkan kegagalan yang relevan. Jangan membuat mock yang selalu lulus. Uji juga respons yang salah, misalnya kas Rp1.300.000 setelah biaya naik. Pengujian harus mendeteksi selisih Rp100.000 terhadap hasil yang benar untuk 100 porsi.
+
+Contoh yang dapat dipakai ulang mengikuti [simulasi warung satu minggu](../PLD.md). Saldo awal Rp1.000.000, biaya tetap Rp100.000, harga jual Rp10.000 dan bahan Rp7.000 per porsi. Pembelian mengikuti volume penjualan. Semua dibayar tunai.
+
+| Kasus | Tindakan atau masukan | Hasil yang diharapkan |
+|---|---|---|
+| Normal | Jual 100 porsi | Kas akhir Rp1.200.000 |
+| Kosong | Hapus biaya bahan | Minta nilai biaya dan tahan kalkulasi |
+| Tidak valid | Masukkan −1 porsi | Tolak volume dan pertahankan isian lain |
+| Ekstrem | Usaha tutup seminggu, volume dan pembelian nol | Biaya tetap dibayar, kas akhir Rp900.000 |
+| Gagal | Layanan AI tidak merespons | Pertahankan input, tawarkan simulasi manual dan jangan tampilkan saran palsu |
+
+## Uji UI sebelum menghubungkan sistem
+
+1. Sepakati kontrak input, keluaran, satuan dan kesalahan. Gunakan adapter tiruan pada lingkungan uji untuk menggerakkan UI akhir. Verifikasi bahasa pengguna, aksi nyata, keadaan kosong, pemulihan dan hasil. Lampirkan tangkapan layar dan persetujuan UI.
+2. Setelah persetujuan, bangun sistem dan uji aturan bisnis dengan data terkendali. Hubungkan implementasi nyata melalui kontrak yang sama. Ulangi skenario UI. Dokumentasikan perbedaan kontrak sebelum mengubah UI.
+3. Simpan bahan uji menurut modul, misalnya `tests/simulasi/fixtures/`, `tests/simulasi/mocks/` dan `tests/simulasi/harness/` sesuai kebutuhan. Injeksi adapter tiruan hanya dari titik masuk pengujian. Jangan impor bahan uji dari kode produksi atau gunakan fixture sebagai data awal pengguna.
+4. Untuk perubahan aplikasi, bangun artefak produksi lalu jalankan di lingkungan terisolasi dengan akun baru. Periksa isi bundle, daftar rute, provider yang aktif dan UI. Pastikan akun kosong dari data contoh, endpoint mock tidak tersedia, dan tidak ada kontrol pengembangan atau detail internal. Putuskan akses provider dalam uji terkendali. Respons harus menjelaskan kegagalan tanpa beralih ke mock atau jawaban statis. Blokir rilis bila ada kebocoran. Pastikan pendaftaran pengguna produksi tidak menjalankan seed fixture dan tombol yang terlihat benar-benar menjalankan tindakan yang dijanjikan.
+
+## Bedakan lingkup bukti
+
+Catat hasil tiap tingkat secara terpisah. Kelulusan satu tingkat tidak otomatis meluluskan tingkat lain.
+
+| Tingkat | Bukti minimum |
+|---|---|
+| UI verified with fixture | Interaksi pengguna dengan fixture, hasil terlihat, tangkapan layar dan persetujuan UI |
+| System verified with test data | Logika sistem yang diimplementasikan menghasilkan nilai yang diharapkan untuk data uji |
+| Integration verified with real implementation | UI dan komponen nyata berkomunikasi sesuai kontrak, termasuk jalur gagal, tanpa mock pada batas yang diklaim |
+| End-to-end verified | Alur lengkap pengguna dari input hingga hasil akhir pada aplikasi terintegrasi, termasuk persistensi bila relevan |
+
+Issue UI boleh ditutup setelah kriteria UI terpenuhi dengan fixture. Fitur tetap terbuka sampai integrasi nyata berhasil dan seluruh kriteria fitur terbukti. Cantumkan bagian yang masih memakai mock. Jangan mengklaim E2E dari tes komponen.
+
 ## Bukti per kriteria
 
 Gunakan PASS hanya untuk pemeriksaan yang dijalankan dan memenuhi ekspektasi. Gunakan FAIL bila hasil menyimpang dan NOT TESTED bila belum dijalankan. Cantumkan lingkungan, revisi, input sintetis, hasil aktual dan lokasi bukti di PR. Label hijau fondasi tidak meluluskan kriteria produk.
