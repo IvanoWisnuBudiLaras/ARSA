@@ -1,0 +1,11 @@
+name: Perubahan tinjauan
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+permissions: {}
+jobs:
+  signal:
+    if: github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Tinjauan berubah. Periksa ulang keputusan pemilik dari main."
