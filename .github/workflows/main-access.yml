@@ -1,0 +1,61 @@
+name: Akses main
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review, closed]
+  workflow_run:
+    workflows: [Perubahan tinjauan]
+    types: [completed]
+  workflow_dispatch:
+
+# Hanya baca metadata GitHub. Jangan checkout kode PR atau memuat artefak fork.
+permissions:
+  pull-requests: read
+  statuses: write
+
+# Setiap eksekusi membaca ulang seluruh PR terbuka agar sinyal bersamaan tetap tercakup.
+concurrency:
+  group: akses-main
+  cancel-in-progress: false
+
+jobs:
+  access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const {owner, repo} = context.repo
+            const api = github.rest
+            const params = {owner, repo, per_page: 100}
+            const pulls = await github.paginate(api.pulls.list, {...params, base: 'main', state: 'open'})
+            // Status GitHub melekat pada commit. Jangan meloloskan PR luar yang berbagi SHA.
+            const groups = new Map()
+            for (const pr of pulls) {
+              const sha = pr.head.sha
+              if (!groups.has(sha)) groups.set(sha, [])
+              groups.get(sha).push(pr)
+            }
+            for (const [sha, prs] of groups) {
+              const post = (state, description) => api.repos.createCommitStatus({
+                owner, repo, sha, context: 'ARSA / Akses main', state, description
+              })
+              await post('pending', 'Memeriksa hak tulis dan persetujuan pemilik')
+              let allowed = true
+              for (const pr of prs) {
+                const {data} = await api.repos.getCollaboratorPermissionLevel({
+                  owner, repo, username: pr.user.login
+                })
+                if (['admin', 'maintain', 'write'].includes(data.permission)) continue
+                const reviews = await github.paginate(api.pulls.listReviews, {...params, pull_number: pr.number})
+                const last = reviews.filter(r =>
+                  r.user?.login.toLowerCase() === owner.toLowerCase() &&
+                  ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state)
+                ).at(-1)
+                if (last?.state !== 'APPROVED' || last.commit_id !== sha) allowed = false
+              }
+              await post(allowed ? 'success' : 'failure', allowed
+                ? 'Penulis memiliki hak tulis atau pemilik sudah menyetujui revisi ini'
+                : 'PR dari luar tim memerlukan persetujuan pemilik pada revisi ini')
+            }
