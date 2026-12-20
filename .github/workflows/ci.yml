@@ -36,10 +36,19 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
           key: ${{ runner.os }}-${{ runner.arch }}-go-${{ hashFiles('scripts/check-foundation.sh') }}
+      - name: Periksa aturan akses main
+        run: node --test tests/quality/main-access.test.cjs
       - name: Periksa fondasi, fixture, runner dan komponen aktif
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 scripts/quality.py full --base "$BASE_SHA"
+      - name: Simpan bukti alur kas sintetis
+        uses: actions/upload-artifact@v4
+        with:
+          name: alur-kas-${{ github.event.pull_request.head.sha || github.sha }}
+          path: artifacts/quality/public/core-02/
+          if-no-files-found: error
+          retention-days: 7
       - name: Verifikasi rilis
         if: github.event_name == 'release' || inputs.verify_release
         run: python3 scripts/quality.py release

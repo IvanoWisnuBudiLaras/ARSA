@@ -1,0 +1,54 @@
+{
+  "scenarios": [
+    {
+      "id": "warung-kritis-rp30000",
+      "businessId": "warung-nasi-sintetis",
+      "actorId": "pemilik-warung",
+      "state": "ready",
+      "headline": "Uang belanja kurang Rp30.000 dari batas aman",
+      "periodLabel": "7–13 Desember 2026",
+      "projectedCash": 1200000,
+      "reserveLimit": 1230000,
+      "baselineCash": 1300000,
+      "cause": "Harga bahan naik Rp1.000 per porsi pada 100 porsi.",
+      "confidenceLabel": "Keyakinan tinggi (penawaran pemasok bertanggal)",
+      "primaryActionLabel": "Bandingkan pilihan"
+    },
+    {
+      "id": "kopi-stabil",
+      "businessId": "kedai-kopi-sintetis",
+      "actorId": "pemilik-kopi",
+      "state": "ready",
+      "headline": "Uang belanja lebih Rp75.000 dari batas aman",
+      "periodLabel": "7–13 Desember 2026",
+      "projectedCash": 2075000,
+      "reserveLimit": 2000000,
+      "baselineCash": 2075000,
+      "cause": "Tidak ada kenaikan harga bahan minggu ini.",
+      "confidenceLabel": "Keyakinan sedang (catatan minggu lalu)",
+      "primaryActionLabel": "Bandingkan pilihan"
+    },
+    {
+      "id": "warung-kosong",
+      "businessId": "warung-nasi-sintetis",
+      "actorId": "pencatat-warung",
+      "state": "empty",
+      "missingFieldLabel": "Isi saldo awal, biaya tetap, dan harga bahan agar sisa uang bisa dihitung."
+    },
+    {
+      "id": "warung-gagal",
+      "businessId": "warung-nasi-sintetis",
+      "actorId": "pemilik-warung",
+      "state": "error",
+      "errorMessage": "Ringkasan belum bisa dimuat. Draf Anda tetap aman. Silakan coba lagi atau hitung manual."
+    },
+    {
+      "id": "warung-memuat",
+      "businessId": "warung-nasi-sintetis",
+      "actorId": "pemilik-warung",
+      "state": "loading",
+      "projectedCash": 1200000,
+      "reserveLimit": 1230000
+    }
+  ]
+}

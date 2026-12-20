@@ -1,0 +1,108 @@
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	font-size: 16px;
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	background-color: var(--arsa-bg);
+	color: var(--arsa-text);
+	font-family: var(--arsa-font-sans);
+	font-size: var(--arsa-text-body);
+	line-height: var(--arsa-leading-body);
+	text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd {
+	margin: 0;
+}
+
+h1 {
+	font-size: var(--arsa-text-title);
+	line-height: var(--arsa-leading-title);
+	font-weight: 700;
+	letter-spacing: -0.015em;
+}
+
+h2 {
+	font-size: 1.125rem;
+	line-height: 1.35;
+	font-weight: 600;
+}
+
+a {
+	color: var(--arsa-action);
+	text-underline-offset: 0.2em;
+}
+
+button,
+input,
+select,
+textarea {
+	font: inherit;
+	color: inherit;
+}
+
+:focus-visible {
+	outline: 2px solid var(--arsa-action);
+	outline-offset: 2px;
+	box-shadow: var(--arsa-focus-ring);
+}
+
+.tabular-num {
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.skip-link {
+	position: absolute;
+	left: var(--arsa-space-4);
+	top: -100%;
+	z-index: 100;
+	min-height: var(--arsa-touch-min);
+	display: inline-flex;
+	align-items: center;
+	padding: var(--arsa-space-2) var(--arsa-space-4);
+	background-color: var(--arsa-action);
+	color: var(--arsa-action-text);
+	border-radius: var(--arsa-radius-sm);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.skip-link:focus {
+	top: var(--arsa-space-4);
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.arsa-container {
+	width: 100%;
+	max-width: var(--arsa-container-max);
+	margin-inline: auto;
+	padding-inline: var(--arsa-space-4);
+}

@@ -1,0 +1,99 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
+import type { NavSection } from '@/lib/contracts/decision';
+
+const navItems: Array<{ id: NavSection; label: string; href: string }> = [
+	{ id: 'usaha', label: 'Usaha', href: '/' },
+	{ id: 'risiko', label: 'Risiko', href: '/risiko' },
+	{ id: 'rencana', label: 'Rencana', href: '/rencana' }
+];
+
+export function AppShell({ children }: { children: ReactNode }) {
+	const pathname = usePathname() ?? '/';
+
+	const active: NavSection = pathname.startsWith('/risiko')
+		? 'risiko'
+		: pathname.startsWith('/rencana')
+			? 'rencana'
+			: 'usaha';
+
+	return (
+		<>
+			<a className="skip-link" href="#konten-utama">
+				Lompat ke konten utama
+			</a>
+
+			<div className="shell">
+				<header className="shell-header">
+					<div className="arsa-container header-inner">
+						<div className="brand-group">
+							<Link href="/" className="brand" aria-label="ARSA — Beranda Usaha">
+								<svg
+									width="32"
+									height="32"
+									viewBox="0 0 32 32"
+									fill="none"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<rect width="32" height="32" rx="8" fill="#075985" />
+									<path
+										d="M8.5 22.5L16 8.5L23.5 22.5"
+										stroke="#ffffff"
+										strokeWidth="2.5"
+										strokeLinecap="round"
+										strokeLinejoin="round"
+									/>
+									<path
+										d="M11.8 17.5H20.2"
+										stroke="#ffffff"
+										strokeWidth="2.5"
+										strokeLinecap="round"
+									/>
+								</svg>
+								<span className="brand-text">
+									<span className="brand-name">ARSA</span>
+									<span className="brand-tagline">Keputusan kas UMKM</span>
+								</span>
+							</Link>
+						</div>
+
+						<nav aria-label="Navigasi utama" className="main-nav">
+							<ul className="nav-list">
+								{navItems.map((item) => {
+									const isActive = active === item.id;
+									return (
+										<li key={item.id}>
+											<Link
+												href={item.href}
+												className={isActive ? 'nav-link is-active' : 'nav-link'}
+												aria-current={isActive ? 'page' : undefined}
+											>
+												{item.label}
+											</Link>
+										</li>
+									);
+								})}
+							</ul>
+						</nav>
+					</div>
+				</header>
+
+				<main id="konten-utama" className="shell-main arsa-container" tabIndex={-1}>
+					{children}
+				</main>
+
+				<footer className="shell-footer">
+					<div className="arsa-container footer-inner">
+						<p>
+							ARSA membantu pemilik usaha memeriksa sisa uang belanja sebelum mengambil keputusan.
+						</p>
+					</div>
+				</footer>
+			</div>
+		</>
+	);
+}
