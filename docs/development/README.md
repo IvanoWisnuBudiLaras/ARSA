@@ -4,6 +4,8 @@ Gunakan [panduan agen](../../AGENTS.md) saat mengambil tugas. Anggota yang terse
 
 ## Dari issue sampai bukti
 
+Cari nomor tugas di [matriks bukti](../testing/keterlacakan.md) lalu cocokkan prasyarat di [urutan issue](urutan-issue.md).
+
 1. Tulis ID, masalah pengguna, contoh input dan hasil yang diharapkan, batas lingkup, dependensi, pemilik dan area perubahan. Tandai **perlu klarifikasi** jika bukti atau izin kurang.
 2. Pindahkan ke **siap** setelah kriteria dapat diuji dan [fixture atau skenario](../testing/README.md) tersedia. Saat mulai, tandai **dikerjakan** dan umumkan perubahan pada kontrak bersama. Jika terblokir, catat penyebab dan siapa yang bisa menyelesaikannya.
 3. Ajukan **review** dengan satu baris untuk setiap kriteria. Cantumkan ID kriteria, file atau modul, perintah atau langkah uji, hasil, revisi yang diuji, dan risiko tersisa. Jangan salin isi jurnal. Jika SHA berubah, perbarui bukti yang terdampak.
@@ -13,8 +15,8 @@ Gunakan [panduan agen](../../AGENTS.md) saat mengambil tugas. Anggota yang terse
 
 | Keputusan | Pihak yang perlu menyetujui | Bukti yang dibutuhkan |
 |---|---|---|
-| Syarat wajib dan ruang demo | Ketua dan tim produk | [Guidebook resmi](../competition/README.md) serta pemetaan fitur |
-| Pilihan stack, provider, hosting dan anggaran | Tim dan pemilik anggaran | [Evaluasi kandidat](../references/stack.md), biaya, lokasi data dan batas kuota |
+| Bukti pemenuhan syarat dan akses ruang demo | Ketua dan tim produk | [Guidebook resmi](../competition/README.md) serta pemetaan fitur |
+| Penyedia model, kapasitas hosting dan anggaran | Tim dan pemilik anggaran | [Evaluasi kandidat](../references/stack.md), biaya, lokasi data dan batas kuota |
 | Data nyata, batas risiko dan tolok ukur manfaat | Pemilik produk bersama pengguna | Izin, contoh transaksi terverifikasi dan uji pemahaman |
 
 ## Tim dan kompetensi

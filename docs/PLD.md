@@ -166,3 +166,17 @@ Satu usulan harus bisa dijelaskan dengan urutan keadaan, bukti, asumsi, pilihan,
 ## Uji pemahaman sebelum memperluas lingkup
 
 Minta peninjau menjelaskan mengapa G1 tidak menerima Rp1.800.000 tunai, mengapa J2 tidak membaik dengan menambah petugas, dan mengapa M2 tidak boleh menjual resep asli. Ulangi dengan mengubah satu syarat, misalnya pembayaran maju sehari atau bumbu baru datang setelah tenggat. Jawaban perlu berubah hanya pada bagian terdampak. Lihat [data dan cara memeriksa](testing/README.md) serta [aturan sistem](TSD.md).
+
+## Ketika beberapa masalah muncul bersamaan
+
+Terapkan kejadian menurut waktu dan asal. Pisahkan perubahan persediaan, uang yang sudah berpindah, tagihan yang masih menunggu dan pembatalan. Gunakan contoh berikut sebagai perluasan pembanding. Jangan menampilkan kemampuan inventaris lengkap sebelum data lot dan riwayatnya tersedia.
+
+| Contoh | Urutan dan hitungan independen | Kesalahan yang dicegah |
+|---|---|---|
+| Diskon dan potongan kanal | 10 porsi × Rp12.000 = Rp120.000. Diskon 10% ditanggung toko mengurangi Rp12.000. Bila komisi 5% dari Rp108.000, hasil bersih sebelum biaya lain Rp102.600 | Jika laporan pembayaran sudah bersih, jangan kurangi komisi kedua kali. Periksa pihak penanggung promo dan tanggal dana cair |
+| Produksi per kelompok | Satu adonan Rp120.000 menghasilkan 24 buah. Dua rusak, 20 terjual Rp8.000 dan dua masih layak. Penerimaan Rp160.000. Jika bahan dibayar minggu ini, arus bersih sebelum biaya lain Rp40.000 | Jangan membagi biaya dengan 24 lalu mengabaikan dua yang rusak. Biaya bahan per unit layak sekitar Rp5.455 hanya untuk perbandingan, bukan pengeluaran baru |
+| Pembelian minimum dan keterlambatan | Butuh 20 kg sebelum Selasa. A menawarkan 50 kg Rp750.000 tiba Rabu. B menjual 20 kg dengan harga Rp16.000/kg dan ongkir Rp25.000 tiba Senin. B memerlukan Rp345.000 | Harga A per kg lebih rendah tetapi terlambat. Periksa waktu kedatangan dan kas yang harus tersedia sebelum menyarankan |
+| Penjualan kredit dan retur sebagian | Tagihan Rp600.000. Pelanggan membayar Rp200.000 lalu mengembalikan barang senilai Rp120.000 dari bagian yang belum dibayar. Tagihan tersisa Rp280.000, uang masuk Rp200.000 | Retur bagian yang belum lunas tidak sama dengan uang keluar. Pisahkan barang yang perlu pemeriksaan |
+| Bahan naik, volume turun dan ada ongkir | Awal Rp1.000.000, 90 × Rp10.500 diterima, 100 × Rp7.000 dibayar, biaya tetap Rp100.000 dan ongkir tambahan Rp25.000. Kas Rp1.120.000, kurang Rp110.000 dari batas | Jangan menghitung ongkir lagi jika harga sudah termasuk pengiriman. Jangan menjanjikan penghematan dari sepuluh porsi yang sudah dibeli |
+
+Bila satu pilihan melanggar keamanan produk, batas keras itu mengalahkan nilai uang. Jika dua pilihan sama layak, jelaskan sisa uang terendah, biaya tambahan dan syarat waktunya. Bila keduanya sama, minta pemilik menentukan prioritas. Jangan menebak kemungkinan permintaan tanpa riwayat yang relevan.

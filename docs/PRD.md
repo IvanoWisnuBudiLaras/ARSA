@@ -38,7 +38,7 @@ Untuk penggunaan pertama, pemilik dapat menyelesaikan seluruh perjalanan sendiri
 
 ARSA belum mencakup pembukuan lengkap, pembayaran, pemesanan otomatis atau jaminan keuntungan. Menyetujui rencana hanya menyimpan keputusan. Pemilik sendiri yang memutuskan kapan mengubah harga di warung.
 
-Pembagian tahap ini merupakan usulan tim. [Ketentuan resmi kompetisi](competition/README.md) masih menunggu panduan penyelenggara.
+Pembagian tahap ini merupakan usulan tim. [Panduan lomba](competition/README.md) mensyaratkan aplikasi yang dapat dicoba, tindakan asisten yang nyata dan persetujuan manusia sebelum perubahan penting.
 
 ## Masalah yang berbeda, pertanyaan yang sama
 
@@ -196,3 +196,13 @@ Tim menetapkan sasaran setelah pengamatan awal. [Kebutuhan bisnis](BRD.md) menja
 - **Ketua dan tim produk** memastikan bagian yang wajib diperagakan berdasarkan panduan resmi serta menentukan kapan laporan dapat masuk tahap pengerjaan.
 - **Pemilik usaha dan tim produk** menyepakati pembagian izin, kapan perlu diingatkan dan informasi yang boleh disimpan untuk saran berikutnya.
 - **Tim penguji bersama pemilik usaha** memeriksa apakah istilah uang akhir, keuntungan dan batas aman mudah dibedakan. Uang akhir minggu mencakup uang awal sehingga tidak sama dengan keuntungan.
+
+## Syarat agar pemilik bisa menggunakan ARSA dengan percaya diri
+
+- **Sebelum menyimpan.** Pemilik melihat nama usaha dan lokasi, waktu berlakunya angka, bagian yang belum pasti dan apa yang akan berubah. Perubahan harga yang hanya dicoba tidak mengubah catatan resmi.
+- **Ketika jawaban terputus.** Tampilkan perhitungan terakhir yang sudah selesai beserta waktunya. Pemilik dapat melanjutkan sendiri, menghentikan bantuan atau memeriksa apakah pilihan sebelumnya sudah tersimpan.
+- **Saat memakai perangkat bersama.** Setelah keluar, catatan tidak boleh muncul ketika orang berikutnya menekan tombol kembali. Jika akses dicabut, pemilik dapat mengetahui siapa yang perlu dihubungi tanpa melihat isi usaha lain.
+- **Saat berhenti memakai ARSA.** Pemilik dapat meminta penghapusan akun. Bila ia satu-satunya penanggung jawab, jelaskan cara mengalihkan atau menutup usaha terlebih dahulu. Bedakan permintaan yang sedang diproses dari penghapusan selesai.
+- **Saat mencari bantuan.** Pemilik dapat melaporkan halaman, waktu kejadian dan tindakan terakhir tanpa mengirim kata sandi, dokumen pribadi atau seluruh buku penjualan.
+
+Ikuti [perjalanan per layar](ui/perjalanan.md) untuk memeriksa apa yang harus terlihat ketika pemilik masuk, berhenti di tengah pekerjaan, kembali, dan menilai hasil.

@@ -2,11 +2,13 @@
 
 Status usulan · Versi 0.4 · Penanggung jawab Tim ARSA · Diperbarui 20 Desember 2026
 
-Tim pengembang menggunakan rancangan ini untuk membangun satu alur [A–D](PRD.md) setelah persetujuan. Belum ada aplikasi, layanan produksi atau dependensi runtime yang dipasang. [Evaluasi kandidat](references/stack.md) memuat alasan dan syarat adopsi.
+Tim pengembang menggunakan rancangan ini untuk membangun satu alur [A–E](PRD.md) setelah persetujuan. Belum ada aplikasi, layanan produksi atau dependensi runtime yang dipasang. [Evaluasi kandidat](references/stack.md) memuat alasan dan syarat adopsi.
 
 [BRD](BRD.md) menjelaskan tujuan bisnis. [PRD](PRD.md) menentukan perilaku yang dilihat pemilik. [PLD](PLD.md) menentukan rumus dan prioritas. [Pembagian tanggung jawab](architecture/arsip/tanggung-jawab.md) menjelaskan peran agen dan program. Jika hasil hitung berbeda dari PLD, hentikan rilis dan selesaikan perbedaannya bersama pemilik aturan.
 
 Tahap pertama harus dapat ditempuh manual oleh satu pemilik, untuk satu usaha, satu minggu dan pembayaran tunai. Tahap E memerlukan kunjungan kembali. Kontrak tahap E dicantumkan agar keputusan menyimpan acuan yang cukup sejak awal. Impor nota, pemantauan otomatis, banyak peran dan editor laporan dapat menyusul. Jangan mengandalkan fitur tersebut untuk menyelesaikan A–D.
+
+Gunakan [diagram sistem](architecture/sistem.md), [kamus data](architecture/data.md), [kontrak HTTP](api/README.md), [izin dan ancaman](architecture/keamanan.md) serta [spesifikasi agen](architecture/agen.md) bersama [uji penerimaan](testing/penerimaan.md).
 
 ## Batas modul dan proses
 
@@ -346,11 +348,13 @@ Bedakan bukti UI dengan fixture, sistem dengan data uji, integrasi dengan implem
 
 ## Rilis dan pemulihan
 
+Ikuti [prosedur operasi](operations/runbook.md) dan [ketentuan kompetisi](competition/README.md). Pengembalian ke commit sebelumnya hanya berlaku sebelum pembekuan. Selama pembekuan, pulihkan layanan dengan versi yang sama. Jika tidak aman, hentikan akses terdampak dan laporkan gangguan.
+
 Untuk demo dengan penyimpanan dan lingkungan bersama, gunakan PostgreSQL pada penyimpanan persisten dan batasi koneksi. Terapkan kebijakan per baris sebagai lapisan tambahan dengan peran aplikasi tanpa hak bypass. Uji migrasi, backup dan restore pada data sintetis.
 
 Sebelum memilih hosting gratis, ukur waktu mulai dingin, batas eksekusi, memori, koneksi, kuota AI, biaya keluar data dan masa simpan cadangan. Ketersediaan kuota perlu diverifikasi pada paket terpilih. Jangan menjanjikan layanan terus aktif.
 
-Setelah target disetujui, uji build pada SHA yang ditinjau, terapkan migrasi kompatibel, rilis artefak yang sama ke staging, lalu periksa akses, simulasi contoh dan isolasi. Promosikan setelah persetujuan manusia. Jika verifikasi gagal, hentikan promosi, pulihkan artefak sebelumnya dan jalankan prosedur pemulihan data yang telah diuji. [Gate fondasi](testing/README.md) belum melakukan deployment.
+Setelah target disetujui, uji build pada SHA yang ditinjau, terapkan migrasi kompatibel, rilis artefak yang sama ke staging, lalu periksa akses, simulasi contoh dan isolasi. Promosikan setelah persetujuan manusia. Jika verifikasi gagal, hentikan promosi dan ikuti prosedur pemulihan yang berlaku untuk periode tersebut. [Gate fondasi](testing/README.md) belum melakukan deployment.
 
 Pantau kegagalan menurut operasi, waktu respons, penolakan versi lama, kuota model dan permintaan ganda dengan ID korelasi. Pisahkan kegagalan layanan dari penolakan masukan yang benar. Jangan catat isi nota, nominal pribadi atau token. Bila muncul indikasi kebocoran lintas usaha, hentikan jalur terdampak, cabut sesi terkait dan verifikasi isolasi sebelum dibuka kembali.
 

@@ -120,3 +120,16 @@ Pemilik membuka perbandingan dari pesan, memilih **Buat laporan**, lalu menyunti
 | Layanan lambat, harga lama dan satu opsi gagal | Pilihan lain tetap bisa dibaca. Hasil usang tidak dapat disetujui. Ulangi hanya bagian yang gagal |
 
 Ukuran data di atas adalah beban uji, bukan hasil pengukuran. Rekam perangkat, peramban, versi, kondisi jaringan, waktu respons interaksi, jeda gulir dan profil memori. Tetapkan batas setelah pengukuran awal. Bandingkan revisi pada beban yang sama.
+
+## Perilaku komponen yang harus konsisten
+
+| Komponen | Isi dan perilaku | Saat tidak dapat digunakan |
+|---|---|---|
+| Pemilih usaha dan periode | Label selalu terlihat. Tunjukkan lokasi sebelum tanggal. Pindahkan fokus ke judul layar setelah pilihan berubah | Minta keputusan untuk draf yang belum disimpan. Jangan menampilkan angka tempat sebelumnya |
+| Isian rupiah | Tampilkan Rp dan ribuan Indonesia saat selesai menyunting. Pertahankan posisi kursor. Beri contoh format saat kosong, bedakan nol dari kosong | Tuliskan alasan di dekat kolom dan hubungkan ke pembaca layar. Jangan membulatkan diam-diam atau mengganti salah ketik menjadi nol |
+| Ringkasan | Satu kalimat utama, uang akhir, batas, selisih bertanda, periode dan dasar perhitungan | Bila baru ada uang awal dan biaya tetap, tulis “Sisa setelah biaya tetap”. Jangan mengklaim prediksi lengkap |
+| Sumber | Nama penerbit atau pemasok, tanggal harga, lokasi, mutu, satuan, tingkat keyakinan dan tautan bila tersedia | Tampilkan “Harga lama” atau “Belum ada tanggal”. Sediakan masukan manual |
+| Persetujuan | Nama usaha, revisi, angka akhir, biaya dan akibat. Fokus awal pada ringkasan. Pengguna bisa menutup tanpa menyetujui | Saat mengirim, umumkan status. Jika hasil belum pasti, periksa keputusan tersimpan sebelum menerima percobaan berikutnya |
+| Umpan balik | Tampilkan tindakan yang berhasil bersama waktu dan objeknya. Pesan kesalahan bertahan sampai dapat dibaca | Gunakan teks pemulihan yang konkret tanpa kode internal. Kembalikan fokus setelah dialog ditutup |
+
+Uji seluruh komponen pada [perjalanan pengguna](perjalanan.md) dengan nama panjang, angka negatif, nilai besar, data kosong, input papan ketik dan teknologi bantu. Periksa kontras tampilan normal, fokus, kegagalan dan status dipilih. Animasi tidak boleh menjadi satu-satunya petunjuk perubahan.

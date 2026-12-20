@@ -41,6 +41,8 @@ Kerjakan UI tiap kelompok dengan contoh realistis dan minta persetujuan sebelum 
 
 ## Urutan verifikasi dan rilis
 
+Ikuti [matriks per issue](../testing/keterlacakan.md) dan [uji penerimaan](../testing/penerimaan.md). Gunakan [panduan operasi](../operations/runbook.md) untuk rilis. Setelah tenggat [kompetisi](../competition/README.md), pemulihan hanya boleh memakai versi beku yang sama.
+
 - **Di komputer pengembang.** Uji fixture dan penilai lokal tanpa internet atau kunci model. Uji React dengan komponen terisolasi, FastAPI dengan kontrak dan data milik pengujian, lalu PostgreSQL dengan beberapa peran.
 - **Di PR.** Periksa instalasi terkunci, tipe, ekspor statis, tes negatif, hitungan dan isolasi data. Cocokkan status aktual setiap pemeriksaan. Pemeriksaan keluaran HTML saja belum memverifikasi alur pengguna.
 - **Di lingkungan uji.** Sambungkan web ke FastAPI melalui HTTPS dengan konfigurasi khusus uji. Gunakan browser sesungguhnya. Ukur percakapan panjang. Uji model nyata hanya dengan izin biaya, kuota terbatas dan data sintetis. Jangan memberikan kunci model ke preview publik.

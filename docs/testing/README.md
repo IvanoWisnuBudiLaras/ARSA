@@ -1,5 +1,7 @@
 # Verifikasi fondasi dan produk
 
+Mulai dari [matriks kebutuhan dan bukti](keterlacakan.md). Jalankan [uji contoh OpenAPI](../api/README.md) sebelum integrasi. Setelah layanan tersedia, ulangi [skenario penerimaan](penerimaan.md) dengan implementasi nyata dan catat revisi tiap komponen.
+
 Pemilik tugas menjalankan pemeriksaan dari akar checkout Git bersih dengan Bash, Git dan Go. Gunakan `bash scripts/check-foundation.sh` untuk seluruh riwayat yang dapat dijangkau dari HEAD. Untuk perubahan sejak revisi tertentu, tambahkan SHA dasar sebagai argumen. Perintah memerlukan akses modul Go pada pemakaian pertama.
 
 [Workflow CI](../../.github/workflows/ci.yml) menjalankan [skrip fondasi](../../scripts/check-foundation.sh) melalui runner pada PR, push ke main, rilis dan pemicu manual. Skrip mencetak SHA HEAD, memeriksa whitespace dan penanda konflik dengan Git, keberadaan dokumen, sintaks workflow dengan actionlint dan pola rahasia pada riwayat terkait dengan Gitleaks. Versi alat dipatok untuk mengulang pemeriksaan. Keduanya hanya alat pengembangan. Jangan memasukkan rahasia ke riwayat meski pemindai tidak mendeteksinya.

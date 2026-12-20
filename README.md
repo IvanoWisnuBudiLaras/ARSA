@@ -6,6 +6,16 @@ ARSA dirancang untuk membantu pemilik usaha memutuskan apa yang bisa dilakukan k
 
 Tim memilih Next.js dengan TypeScript untuk web dan Python FastAPI untuk layanan. PostgreSQL menjadi target penyimpanan bersama. [Roadmap produk dan AI](docs/development/roadmap.md) membedakan rencana, bukti uji dan kesiapan rilis.
 
+## Untuk siapa dan apa yang bisa diputuskan
+
+Pemilik warung, grosir, usaha jasa dan beberapa cabang perlu tahu apakah mereka bisa memenuhi pesanan sambil menjaga uang untuk kewajiban berikutnya. Lima kemampuan yang dirancang mengikuti keputusan tersebut.
+
+1. Catat kas, kewajiban, bahan, waktu kerja dan batas yang tidak boleh dilanggar.
+2. Periksa perubahan harga atau gangguan pasokan berdasarkan sumber, tanggal dan kondisi usaha.
+3. Bandingkan pilihan saat jumlah pembeli, biaya atau kapasitas berubah.
+4. Minta asisten menjelaskan langkah yang layak. Pemilik bisa mengubah, menolak atau menyetujui rencana.
+5. Bandingkan hasil yang terjadi dengan perkiraan. Pemilik memilih apa yang boleh diingat.
+
 ## Coba pahami satu keputusan
 
 Sebuah warung menaikkan harga jual dari Rp10.000 menjadi Rp10.500. Jika 100 porsi terjual, uang akhir minggu diperkirakan Rp1.250.000. Jika hanya 90 porsi terjual, jawabannya bergantung pada pembelian bahan.
@@ -27,6 +37,16 @@ Pertanyaan berikutnya ialah berapa porsi yang bahannya sudah dibayar. Jika bumbu
 | Memahami sesi, PostgreSQL, batas usaha, pembatalan dan alur AI | [Spesifikasi sistem](docs/TSD.md), [tanggung jawab agen](docs/architecture/arsip/tanggung-jawab.md) dan [pilihan teknologi](docs/references/stack.md) |
 | Memilih pekerjaan yang tidak bertabrakan | [Tim dan cara kerja](docs/development/README.md), [urutan issue](docs/development/urutan-issue.md) dan [daftar keputusan](docs/development/keputusan.csv) |
 | Menilai bukti sebelum review atau demo | [Pengujian](docs/testing/README.md), [evaluasi agen](docs/testing/AGENT-EVALUATION.md) dan [persiapan kompetisi](docs/competition/README.md) |
+
+## Dari layar pertama sampai rilis
+
+| Tahap | Panduan dan hasil yang perlu diperiksa |
+|---|---|
+| Rancang alur | Ikuti [perjalanan layar](docs/ui/perjalanan.md) untuk keadaan kosong, koreksi, pembatalan dan pemulihan. |
+| Hubungkan aplikasi | Cocokkan [diagram sistem](docs/architecture/sistem.md), [model data](docs/architecture/data.md) dan [contoh permintaan serta respons](docs/api/README.md) dengan [OpenAPI](docs/api/openapi.yaml). |
+| Batasi tindakan | Periksa [cara agen memilih alat](docs/architecture/agen.md) dan [izin tiap peran](docs/architecture/keamanan.md), termasuk akses antarusaha dan pencabutan izin. |
+| Buktikan hasil | Temukan issue di [matriks bukti](docs/testing/keterlacakan.md). Ulangi [sepuluh langkah dan dua belas kasus gagal](docs/testing/penerimaan.md). |
+| Siapkan rilis | Gunakan [panduan instalasi, rilis dan pemulihan](docs/operations/runbook.md) untuk mencatat versi, menguji pemulihan dan menilai kesiapan demo. |
 
 ## Tiga identitas untuk simulasi
 
@@ -56,12 +76,45 @@ node --test tests/quality/main-access.test.cjs
 - [main-access.test.cjs](tests/quality/main-access.test.cjs) memeriksa kebijakan PR dengan respons GitHub tiruan. [Kasus agen](tests/fixtures/agent/kasus.json) berisi tujuan dan hasil yang diharapkan. [Warung](tests/fixtures/shared/warung.json) menyediakan angka pembanding. Lihat [daftar seluruh bahan uji](docs/testing/README.md).
 - PASS hanya berlaku untuk pemeriksaan tersebut. NOT TESTED berarti belum dijalankan. Jangan memakai keberhasilan pemeriksaan berkas sebagai bukti bahwa login, model, pembayaran atau integrasi aplikasi berhasil.
 
+
+## Menjalankan web dan layanan
+
+Pada revisi yang sudah menyertakan [web CORE-02](https://github.com/IvanoWisnuBudiLaras/ARSA/pull/78), gunakan Node.js dan npm yang kompatibel dengan paket Next.js. Dari akar repositori, pastikan `web/package-lock.json` tersedia, lalu jalankan perintah berikut. Buka alamat lokal yang dicetak Next.js.
+
+```bash
+cd web
+npm ci
+npm run check
+npm test
+npm run build
+npm run dev
+```
+
+Pemeriksaan dokumen dan data rekaan tidak memerlukan kunci AI. Berikut konfigurasi target ketika layanan sudah tersedia. [Panduan operasi](docs/operations/runbook.md) menjelaskan variabel lain, cara memeriksa instalasi dan kapan rilis harus ditahan.
+
+| Tempat | Variabel usulan | Tujuan |
+|---|---|---|
+| Web di Vercel | `NEXT_PUBLIC_API_BASE_URL` | Alamat publik layanan untuk lingkungan terkait |
+| FastAPI di server pemilik | `APP_ENV`, `ALLOWED_ORIGINS`, `DATABASE_URL`, `SESSION_SECRET` | Pisahkan lingkungan, akses PostgreSQL dan sesi |
+| Layanan AI | `AI_ENABLED`, `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY`, `AI_BUDGET_LIMIT` | Batasi model dan biaya di server. Jangan menaruh kunci di web |
+
+**Akses demo belum tersedia.** Ketiga identitas di atas hanya untuk pengujian lokal. Sebelum pengiriman, lengkapi perintah instalasi FastAPI dan migrasi yang teruji, tautan aplikasi serta cara masuk ke ruang demo terisolasi. Uji dari perangkat tanpa sesi tim, termasuk penggunaan alat oleh agen, penolakan rencana dan pembacaan ulang hasil.
+
 ## Bekerja bersama
+
 
 Ivano mengoordinasikan proyek, review dan refactoring. Rangga, Alfatih dan Choirbas mengembangkan fitur. Ikuti [panduan kerja](AGENTS.md) dan [prosedur jurnal](docs/decisions/README.md). Periksa issue yang sudah ada sebelum membuka pekerjaan baru. Mulai setiap fitur dari tampilan yang dapat diuji dengan data rekaan.
 
 Semua perubahan ke main melalui PR. [Template PR](.github/pull_request_template.md) membantu peninjau melihat tujuan, kriteria, bukti dan batas pengujian. Untuk dokumentasi, tandai bagian aplikasi yang tidak berlaku dan jelaskan alasannya. Kontributor luar memerlukan persetujuan pemilik atas revisi terbaru.
 
+
+## Kompetisi dan kredit
+
+[Ketentuan GDGoC IPB Tech League](docs/competition/README.md) mewajibkan repositori publik. Kirim tiga dokumen dan tiga tautan sebelum **6 Januari 2027 pukul 23.59 WIB**. Bekukan versi saat tenggat dan pertahankan akses sampai **19 Januari 2027 pukul 23.59 WIB**.
+
+Tim ARSA bertanggung jawab atas karya dan verifikasi hasil. Codex membantu penyusunan dokumentasi, contoh dan pemeriksaan. Catat seluruh bantuan AI aktual dalam deklarasi orisinalitas. Lengkapi kredit pustaka, aset dan izin data sesuai versi yang dikirim. [Katalog sumber harga](docs/references/harga.md) membedakan referensi pasar dari transaksi usaha.
+
 ## Hak penggunaan
+
 
 Baca [ketentuan penggunaan terbatas](LICENSE). Penggunaan layanan tidak memberikan izin umum untuk menerbitkan ulang kode. Hak yang pernah diberikan melalui [MIT](LICENSE-MIT-previous.txt) tetap berlaku pada materi terkait. Selama repositori publik, [ketentuan GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) tetap mengizinkan pengguna melihat dan melakukan fork di GitHub. Jangan menyimpan rahasia atau dokumen usaha nyata di sini.
