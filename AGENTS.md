@@ -2,6 +2,14 @@
 
 Empat anggota tim dan semua agen, termasuk Codex, Claude Code, Antigravity dan Gemini CLI, memakai panduan ini. Muat secara eksplisit bila alat tidak membacanya otomatis. Gunakan bahasa Indonesia untuk dokumentasi, diskusi, laporan, dan alasan keputusan. Identitas tugas fondasi ialah `ARSA-FND-01`.
 
+## Inisialisasi sesi dan verifikasi
+
+1. Periksa root, branch, SHA, status Git, remote, issue dan PR terkait. Baca README, dokumen aktif di docs, ADR terkait dan [panduan kualitas](docs/testing/README.md). Di direktori keputusan hanya baca panduan prosedur. Jangan mengindeks entri jurnal. Laporkan konflik sebelum memilih interpretasi.
+2. Baca issue lengkap. Petakan kriteria ke BRD atau PRD, dependensi nyata, kontrak, risiko, [gate A–F](docs/testing/QUALITY-GATES.md), fixture dan alat yang tersedia. Catat keputusan, kegagalan serta hasil secara bertahap di jurnal sesi. Jangan mulai implementasi sebelum skenario tersedia.
+3. Kerjakan UI per grup fitur lebih dulu dengan fixture terisolasi. Tunggu persetujuan UI sebelum sistem terkait. Gunakan kode produksi dan bahasa pemilik UMKM. Pisahkan kalkulasi deterministik dari model. Hanya manusia yang menyetujui efek eksternal.
+4. Jalankan `python3 scripts/quality.py quick` dan pemeriksaan sesuai perubahan. Uji UI dengan browser nyata, integrasi dengan implementasi nyata dan agen dengan [skenario terukur](docs/testing/AGENT-EVALUATION.md). Tambahkan regresi setiap kali bug dapat direproduksi. Ulangi pemeriksaan yang terdampak setelah revisi.
+5. Gunakan satu issue, satu branch dan satu PR. Laporkan hasil aktual, SHA, kondisi working tree, keterbatasan, tugas tersisa dan bukti yang disanitasi. Tutup sesi dengan entri baru. Jangan merge tanpa persetujuan peninjau.
+
 ## Temukan konteks secukupnya
 
 Mulai dari kebutuhan [pemilik UMKM](docs/BRD.md) dan [kriteria produk](docs/PRD.md). Untuk perhitungan baca [aturan produk](docs/PLD.md), untuk integrasi baca [spesifikasi teknis](docs/TSD.md), untuk antarmuka baca [sistem desain](docs/ui/DSD.md). Periksa [status kompetisi](docs/competition/README.md) sebelum menyebut syarat resmi.

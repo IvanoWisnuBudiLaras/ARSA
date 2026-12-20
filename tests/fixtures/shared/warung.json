@@ -1,0 +1,17 @@
+{
+  "usaha": "Warung Nasi Sintetis",
+  "mulai": "2026-12-07",
+  "hari": 7,
+  "mata_uang": "IDR",
+  "kas_awal": 1000000,
+  "biaya_tetap": 100000,
+  "cadangan": 1230000,
+  "skenario": [
+    {"id": "acuan", "porsi": 100, "jual": 10000, "bahan": 6000, "kas_akhir": 1300000},
+    {"id": "naik", "porsi": 100, "jual": 10000, "bahan": 7000, "kas_akhir": 1200000},
+    {"id": "ubah", "porsi": 100, "jual": 10500, "bahan": 7000, "kas_akhir": 1250000},
+    {"id": "sepi", "porsi": 90, "jual": 10500, "bahan": 7000, "kas_akhir": 1215000},
+    {"id": "tutup", "porsi": 0, "jual": 10000, "bahan": 7000, "kas_akhir": 900000}
+  ],
+  "realisasi": {"skenario": "ubah", "kas": 1220000, "selisih": -30000}
+}
