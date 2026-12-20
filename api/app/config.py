@@ -5,12 +5,73 @@ from __future__ import annotations
 from dataclasses import dataclass
 import os
 from typing import Mapping
+from urllib.parse import urlsplit
 
 VALID_ENVS = frozenset({"development", "test", "staging", "production"})
+PROD_DB_SCHEMES = frozenset({"postgresql", "postgres"})
+DEV_DB_SCHEMES = frozenset({"sqlite"})
 
 
 class ConfigurationError(ValueError):
     """Dilempar saat konfigurasi wajib tidak tersedia atau tidak valid."""
+
+
+def _validate_database_url(raw_env: str, database_url: str) -> None:
+    if not database_url:
+        raise ConfigurationError("Konfigurasi ARSA_DATABASE_URL wajib diisi.")
+
+    parsed = urlsplit(database_url)
+    scheme = parsed.scheme.lower()
+    if not scheme:
+        raise ConfigurationError(
+            "Format ARSA_DATABASE_URL tidak valid karena skema database tidak ditemukan."
+        )
+
+    allowed_schemes = (
+        PROD_DB_SCHEMES if raw_env == "production" else (PROD_DB_SCHEMES | DEV_DB_SCHEMES)
+    )
+    if scheme not in allowed_schemes:
+        if raw_env == "production":
+            raise ConfigurationError(
+                "Skema ARSA_DATABASE_URL tidak diizinkan untuk produksi. Gunakan postgresql:// atau postgres://."
+            )
+        raise ConfigurationError(
+            "Skema ARSA_DATABASE_URL tidak dikenali. Gunakan postgresql://, postgres://, atau sqlite://."
+        )
+
+    if scheme in PROD_DB_SCHEMES:
+        if not parsed.hostname or not parsed.path.strip("/"):
+            raise ConfigurationError(
+                "Format ARSA_DATABASE_URL untuk PostgreSQL harus menyertakan host dan nama database."
+            )
+    elif scheme == "sqlite":
+        if not parsed.path:
+            raise ConfigurationError(
+                "Format ARSA_DATABASE_URL untuk SQLite harus menyertakan lokasi berkas atau :memory:."
+            )
+
+
+def _validate_origin(raw_env: str, origin: str) -> str:
+    if origin == "*":
+        raise ConfigurationError(
+            "Origin wildcard (*) pada ARSA_ALLOWED_ORIGINS tidak diizinkan."
+        )
+
+    parsed = urlsplit(origin)
+    scheme = parsed.scheme.lower()
+    if scheme not in {"http", "https"} or not parsed.netloc:
+        raise ConfigurationError(
+            "Format ARSA_ALLOWED_ORIGINS tidak valid. Gunakan origin http:// atau https:// lengkap."
+        )
+    if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
+        raise ConfigurationError(
+            "ARSA_ALLOWED_ORIGINS hanya boleh berisi skema, host, dan port opsional tanpa path."
+        )
+    if raw_env == "production" and scheme != "https":
+        raise ConfigurationError(
+            "ARSA_ALLOWED_ORIGINS pada lingkungan produksi wajib menggunakan https://."
+        )
+    return f"{scheme}://{parsed.netloc}"
 
 
 @dataclass(frozen=True)
@@ -34,34 +95,24 @@ class Settings:
             )
 
         database_url = env_map.get("ARSA_DATABASE_URL", "").strip()
-        if not database_url:
-            raise ConfigurationError("Konfigurasi ARSA_DATABASE_URL wajib diisi.")
-
-        if raw_env == "production" and database_url.startswith("sqlite:"):
-            raise ConfigurationError(
-                "Lingkungan produksi memerlukan database bersama, bukan SQLite lokal."
-            )
+        _validate_database_url(raw_env, database_url)
 
         raw_origins = env_map.get("ARSA_ALLOWED_ORIGINS", "").strip()
         if not raw_origins:
             raise ConfigurationError("Konfigurasi ARSA_ALLOWED_ORIGINS wajib diisi.")
 
-        allowed_origins = tuple(
-            origin.strip().rstrip("/")
+        parsed_origins = [
+            _validate_origin(raw_env, origin.strip())
             for origin in raw_origins.split(",")
             if origin.strip()
-        )
-        if not allowed_origins:
+        ]
+        if not parsed_origins:
             raise ConfigurationError(
                 "ARSA_ALLOWED_ORIGINS harus berisi minimal satu origin yang valid."
-            )
-        if raw_env == "production" and "*" in allowed_origins:
-            raise ConfigurationError(
-                "Origin wildcard (*) tidak diizinkan pada lingkungan produksi."
             )
 
         return cls(
             env=raw_env,
             database_url=database_url,
-            allowed_origins=allowed_origins,
+            allowed_origins=tuple(parsed_origins),
         )

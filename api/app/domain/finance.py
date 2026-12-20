@@ -6,23 +6,49 @@ Modul ini sengaja tidak mengimpor framework HTTP, ORM, atau SDK penyedia AI.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP, localcontext
 
 FORMULA_VERSION = "pld-v1"
+MAX_SAFE_IDR = 9_007_199_254_740_991
+MIN_SAFE_IDR = -9_007_199_254_740_991
 
 
 class DomainValidationError(ValueError):
-    """Dilempar saat nilai masukan melanggar batas aturan produk."""
+    """Dilempar saat nilai masukan atau hasil melanggar batas aturan produk."""
+
+
+def _require_strict_int(name: str, value: object) -> int:
+    if type(value) is not int:
+        raise DomainValidationError(
+            f"Parameter {name} harus berupa bilangan bulat (int), bukan {type(value).__name__}."
+        )
+    return value
+
+
+def _require_safe_range(name: str, value: int, *, allow_negative: bool) -> int:
+    if not allow_negative and value < 0:
+        raise DomainValidationError(f"Parameter {name} tidak boleh negatif.")
+    if value < MIN_SAFE_IDR or value > MAX_SAFE_IDR:
+        raise DomainValidationError(
+            f"Parameter {name} berada di luar batas rentang aman IDR."
+        )
+    return value
 
 
 def round_rupiah(value: Decimal | int) -> int:
     """Bulatkan nominal ke rupiah bulat dengan nilai tepat setengah menjauh dari nol."""
-    if isinstance(value, bool):
-        raise DomainValidationError("Nilai rupiah harus berupa angka, bukan boolean.")
-    decimal_value = Decimal(value)
-    if not decimal_value.is_finite():
+    if isinstance(value, bool) or not isinstance(value, (int, Decimal)):
+        raise DomainValidationError(
+            "Nilai rupiah harus berupa int atau Decimal, bukan boolean, pecahan float, atau teks."
+        )
+    if isinstance(value, int):
+        return _require_safe_range("rupiah", value, allow_negative=True)
+    if not value.is_finite():
         raise DomainValidationError("Nilai rupiah harus berupa angka terbatas.")
-    return int(decimal_value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    with localcontext() as ctx:
+        ctx.prec = 50
+        rounded = int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    return _require_safe_range("rupiah", rounded, allow_negative=True)
 
 
 @dataclass(frozen=True)
@@ -46,41 +72,67 @@ def calculate_cash_flow(
     action_cost: int = 0,
 ) -> CashFlowResult:
     """Hitung penerimaan, pengeluaran, kas akhir, dan selisih batas aman dalam IDR bulat."""
-    if any(
-        isinstance(item, bool)
-        for item in (
-            opening_cash,
-            reserve_limit,
-            volume,
-            sell_price,
-            ingredient_cost_per_unit,
-            fixed_cost,
-            other_variable_cost,
-            action_cost,
-        )
-    ):
-        raise DomainValidationError("Masukan perhitungan harus berupa bilangan bulat.")
-
-    if volume < 0 or sell_price < 0 or ingredient_cost_per_unit < 0:
-        raise DomainValidationError(
-            "Volume, harga jual, dan biaya bahan tidak boleh negatif."
-        )
-    if fixed_cost < 0 or other_variable_cost < 0 or action_cost < 0:
-        raise DomainValidationError("Biaya usaha dan biaya tindakan tidak boleh negatif.")
-    if reserve_limit < 0:
-        raise DomainValidationError("Batas aman kas tidak boleh negatif.")
-
-    revenue = round_rupiah(Decimal(volume) * Decimal(sell_price))
-    expense = round_rupiah(
-        Decimal(volume) * Decimal(ingredient_cost_per_unit)
-        + Decimal(other_variable_cost)
-        + Decimal(fixed_cost)
-        + Decimal(action_cost)
+    opening_cash_i = _require_safe_range(
+        "opening_cash",
+        _require_strict_int("opening_cash", opening_cash),
+        allow_negative=True,
     )
-    closing_cash = round_rupiah(
-        Decimal(opening_cash) + Decimal(revenue) - Decimal(expense)
+    reserve_limit_i = _require_safe_range(
+        "reserve_limit",
+        _require_strict_int("reserve_limit", reserve_limit),
+        allow_negative=False,
     )
-    reserve_delta = round_rupiah(Decimal(closing_cash) - Decimal(reserve_limit))
+    volume_i = _require_safe_range(
+        "volume",
+        _require_strict_int("volume", volume),
+        allow_negative=False,
+    )
+    sell_price_i = _require_safe_range(
+        "sell_price",
+        _require_strict_int("sell_price", sell_price),
+        allow_negative=False,
+    )
+    ingredient_cost_i = _require_safe_range(
+        "ingredient_cost_per_unit",
+        _require_strict_int("ingredient_cost_per_unit", ingredient_cost_per_unit),
+        allow_negative=False,
+    )
+    fixed_cost_i = _require_safe_range(
+        "fixed_cost",
+        _require_strict_int("fixed_cost", fixed_cost),
+        allow_negative=False,
+    )
+    other_variable_i = _require_safe_range(
+        "other_variable_cost",
+        _require_strict_int("other_variable_cost", other_variable_cost),
+        allow_negative=False,
+    )
+    action_cost_i = _require_safe_range(
+        "action_cost",
+        _require_strict_int("action_cost", action_cost),
+        allow_negative=False,
+    )
+
+    with localcontext() as ctx:
+        ctx.prec = 50
+        revenue_dec = Decimal(volume_i) * Decimal(sell_price_i)
+        expense_dec = (
+            Decimal(volume_i) * Decimal(ingredient_cost_i)
+            + Decimal(other_variable_i)
+            + Decimal(fixed_cost_i)
+            + Decimal(action_cost_i)
+        )
+        closing_cash_dec = Decimal(opening_cash_i) + revenue_dec - expense_dec
+        reserve_delta_dec = closing_cash_dec - Decimal(reserve_limit_i)
+
+    revenue = _require_safe_range("revenue", round_rupiah(revenue_dec), allow_negative=False)
+    expense = _require_safe_range("expense", round_rupiah(expense_dec), allow_negative=False)
+    closing_cash = _require_safe_range(
+        "closing_cash", round_rupiah(closing_cash_dec), allow_negative=True
+    )
+    reserve_delta = _require_safe_range(
+        "reserve_delta", round_rupiah(reserve_delta_dec), allow_negative=True
+    )
     return CashFlowResult(
         revenue=revenue,
         expense=expense,

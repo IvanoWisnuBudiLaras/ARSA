@@ -2,15 +2,50 @@
 
 from __future__ import annotations
 
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import Settings
 from app.http.errors import error_payload
+
+
+def _resolve_request_id(request: Request) -> str:
+    existing = getattr(request.state, "request_id", None)
+    if existing:
+        return str(existing)
+    raw = request.headers.get("X-Request-ID", "").strip()
+    if raw:
+        try:
+            return str(UUID(raw))
+        except ValueError:
+            pass
+    request_id = str(uuid4())
+    request.state.request_id = request_id
+    return request_id
+
+
+def _attach_response_headers(
+    response: JSONResponse,
+    request: Request,
+    request_id: str,
+    allowed_origins: tuple[str, ...],
+) -> JSONResponse:
+    response.headers["X-Request-ID"] = request_id
+    origin = request.headers.get("Origin", "").strip().rstrip("/")
+    if origin and origin in allowed_origins:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        existing_vary = response.headers.get("Vary", "")
+        vary_parts = [part.strip() for part in existing_vary.split(",") if part.strip()]
+        if "Origin" not in vary_parts:
+            vary_parts.append("Origin")
+        response.headers["Vary"] = ", ".join(vary_parts)
+    return response
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -33,15 +68,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def attach_request_id(request: Request, call_next):
-        request_id = request.headers.get("X-Request-ID") or str(uuid4())
-        request.state.request_id = request_id
-        response = await call_next(request)
+        request_id = _resolve_request_id(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            error_response = JSONResponse(
+                status_code=503,
+                content=error_payload(
+                    "SERVICE_UNAVAILABLE",
+                    "Layanan sedang tidak dapat memproses permintaan. Coba lagi beberapa saat.",
+                    request_id,
+                ),
+            )
+            return _attach_response_headers(
+                error_response, request, request_id, active_settings.allowed_origins
+            )
         response.headers["X-Request-ID"] = request_id
         return response
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_exception(request: Request, exc: StarletteHTTPException):
-        request_id = getattr(request.state, "request_id", str(uuid4()))
+        request_id = _resolve_request_id(request)
         code = "HTTP_ERROR"
         if exc.status_code == 404:
             code = "NOT_FOUND"
@@ -49,15 +96,42 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             code = "UNAUTHENTICATED"
         elif exc.status_code == 403:
             code = "FORBIDDEN"
-        return JSONResponse(
+        response = JSONResponse(
             status_code=exc.status_code,
             content=error_payload(code, str(exc.detail), request_id),
+        )
+        return _attach_response_headers(
+            response, request, request_id, active_settings.allowed_origins
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_exception(request: Request, exc: RequestValidationError):
+        request_id = _resolve_request_id(request)
+        first_error = exc.errors()[0] if exc.errors() else None
+        field: str | None = None
+        if first_error and first_error.get("loc"):
+            loc_parts = [
+                str(part) for part in first_error["loc"] if part not in {"body", "query", "path", "header"}
+            ]
+            if loc_parts:
+                field = ".".join(loc_parts)
+        response = JSONResponse(
+            status_code=422,
+            content=error_payload(
+                "VALIDATION_ERROR",
+                "Masukan permintaan tidak valid. Periksa kembali data yang dikirim.",
+                request_id,
+                field=field,
+            ),
+        )
+        return _attach_response_headers(
+            response, request, request_id, active_settings.allowed_origins
         )
 
     @app.exception_handler(Exception)
     async def handle_unexpected_exception(request: Request, exc: Exception):
-        request_id = getattr(request.state, "request_id", str(uuid4()))
-        return JSONResponse(
+        request_id = _resolve_request_id(request)
+        response = JSONResponse(
             status_code=503,
             content=error_payload(
                 "SERVICE_UNAVAILABLE",
@@ -65,10 +139,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 request_id,
             ),
         )
+        return _attach_response_headers(
+            response, request, request_id, active_settings.allowed_origins
+        )
 
     @app.get("/v1/readiness")
     def readiness() -> dict[str, str]:
-        """Status kesiapan umum layanan tanpa membocorkan konfigurasi atau data usaha."""
+        """Status kesiapan proses FastAPI dan validitas konfigurasi saat startup.
+
+        Catatan: konektivitas database belum diperiksa pada lingkup #4 (CORE-01)
+        dan akan ditambahkan bersama koneksi PostgreSQL pada #7 (CORE-05).
+        """
         return {"status": "ready"}
 
     return app

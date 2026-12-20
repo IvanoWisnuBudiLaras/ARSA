@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd api
-if command -v uv >/dev/null 2>&1; then
-  uv sync --frozen --group dev
-  uv run pytest -v
-else
-  if [ ! -d .venv ]; then
-    python3 -m venv .venv
-  fi
-  .venv/bin/python -m pip install -q -e . pytest httpx
-  .venv/bin/pytest -v
+if ! command -v uv >/dev/null 2>&1; then
+  echo "Prasyarat hilang: uv wajib terpasang untuk instalasi dependensi terkunci (api/uv.lock)." >&2
+  exit 2
 fi
+
+cd api
+uv sync --frozen --group dev
+uv run pytest -v

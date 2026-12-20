@@ -1,4 +1,4 @@
-"""Format respons kesalahan standar sesuai TSD dan OpenAPI."""
+"""Format respons kesalahan standar sesuai docs/api/openapi.yaml#/components/schemas/Error."""
 
 from __future__ import annotations
 
@@ -9,13 +9,13 @@ def error_payload(
     code: str,
     message: str,
     request_id: str,
-    fields: dict[str, str] | None = None,
+    field: str | None = None,
 ) -> dict[str, Any]:
     body: dict[str, Any] = {
         "code": code,
         "message": message,
         "request_id": request_id,
     }
-    if fields:
-        body["fields"] = fields
+    if field:
+        body["field"] = field
     return body

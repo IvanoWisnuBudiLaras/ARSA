@@ -10,6 +10,7 @@ import pytest
 from app.domain.finance import (
     DomainValidationError,
     FORMULA_VERSION,
+    MAX_SAFE_IDR,
     calculate_cash_flow,
     round_rupiah,
 )
@@ -52,6 +53,7 @@ def test_round_rupiah_half_away_from_zero():
     assert round_rupiah(Decimal("1.4")) == 1
     assert round_rupiah(Decimal("-1.4")) == -1
     assert round_rupiah(Decimal("0")) == 0
+    assert round_rupiah(MAX_SAFE_IDR) == MAX_SAFE_IDR
 
 
 def test_warung_fixture_scenarios_match_pld():
@@ -73,33 +75,54 @@ def test_warung_fixture_scenarios_match_pld():
         assert result.formula_version == FORMULA_VERSION
 
 
-def test_negative_inputs_and_booleans_are_rejected():
-    with pytest.raises(DomainValidationError):
-        calculate_cash_flow(
-            opening_cash=1_000_000,
-            reserve_limit=1_230_000,
-            volume=-1,
-            sell_price=10_000,
-            ingredient_cost_per_unit=6_000,
-            fixed_cost=100_000,
-        )
+def test_zero_and_boundary_safe_range():
+    zero = calculate_cash_flow(
+        opening_cash=0,
+        reserve_limit=0,
+        volume=0,
+        sell_price=0,
+        ingredient_cost_per_unit=0,
+        fixed_cost=0,
+    )
+    assert zero.revenue == 0
+    assert zero.expense == 0
+    assert zero.closing_cash == 0
+    assert zero.reserve_delta == 0
 
-    with pytest.raises(DomainValidationError):
-        calculate_cash_flow(
-            opening_cash=1_000_000,
-            reserve_limit=1_230_000,
-            volume=100,
-            sell_price=10_000,
-            ingredient_cost_per_unit=-1,
-            fixed_cost=100_000,
-        )
+    edge = calculate_cash_flow(
+        opening_cash=MAX_SAFE_IDR,
+        reserve_limit=MAX_SAFE_IDR,
+        volume=0,
+        sell_price=0,
+        ingredient_cost_per_unit=0,
+        fixed_cost=0,
+    )
+    assert edge.closing_cash == MAX_SAFE_IDR
+    assert edge.reserve_delta == 0
 
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"volume": 1.5, "sell_price": 101},
+        {"volume": "100"},
+        {"sell_price": True},
+        {"opening_cash": True},
+        {"volume": -1},
+        {"ingredient_cost_per_unit": -1},
+        {"volume": MAX_SAFE_IDR + 1},
+        {"volume": 10**15, "sell_price": 10**15},
+    ],
+)
+def test_invalid_types_negatives_and_overflow_are_rejected(kwargs: dict):
+    base = {
+        "opening_cash": 0,
+        "reserve_limit": 0,
+        "volume": 0,
+        "sell_price": 0,
+        "ingredient_cost_per_unit": 0,
+        "fixed_cost": 0,
+    }
+    base.update(kwargs)
     with pytest.raises(DomainValidationError):
-        calculate_cash_flow(
-            opening_cash=True,
-            reserve_limit=1_230_000,
-            volume=100,
-            sell_price=10_000,
-            ingredient_cost_per_unit=6_000,
-            fixed_cost=100_000,
-        )
+        calculate_cash_flow(**base)
