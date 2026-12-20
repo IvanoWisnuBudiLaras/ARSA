@@ -87,6 +87,7 @@ class RunnerTests(unittest.TestCase):
         self.verify("unit", 1, "FAIL unit")
 
     def test_activation_and_exit_code(self):
+        shutil.rmtree(self.root / "scripts/quality", ignore_errors=True)
         self.verify("frontend", 2, "NOT TESTED frontend")
         (self.root / "package.json").write_text("{}")
         self.verify("frontend", 1, "FAIL frontend")
