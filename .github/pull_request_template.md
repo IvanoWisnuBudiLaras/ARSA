@@ -1,41 +1,28 @@
-## Issue dan ringkasan
+Closes #<!-- nomor issue aktual -->
 
-Closes #<!-- Isi satu nomor issue. Perbarui PR ini untuk revisi. -->
+## Perubahan dan batasnya
 
-<!-- Jelaskan perubahan, manfaat bagi pengguna, batas lingkup, modul dan acuan BRD, PRD atau ADR. -->
+<!-- Dampak bagi pengguna, alasan, modul atau kontrak yang berubah. Tautkan tambahan lingkup dan issue yang sudah ada. -->
 
-## Fixture, kriteria penerimaan dan bukti
+## Bukti per kriteria
 
-<!-- Tautkan fixture atau tulis kondisi awal, input dan langkah uji. Tambahkan satu baris per kriteria. -->
-
-| Kriteria | Skenario dan ekspektasi | Hasil aktual | Gate, perintah, bukti, lingkungan dan SHA |
+| Kriteria penerimaan | Fixture, langkah dan harapan | Hasil aktual | Perintah, lingkungan, SHA dan bukti |
 |---|---|---|---|
 | | | NOT TESTED | |
 
 ## Status integrasi
 
-<!-- Gunakan PASS atau FAIL untuk tes yang dijalankan, BLOCKED bila terhalang dan NOT APPLICABLE bila di luar lingkup. Tautkan bukti dan sebutkan bagian yang masih memakai mock. -->
+<!-- Gunakan PASS, FAIL, BLOCKED, NOT TESTED atau NOT APPLICABLE beserta alasan. Sebutkan bagian yang masih memakai mock. -->
 
 - UI verified with fixture — NOT TESTED
 - System verified with test data — NOT TESTED
 - Integration verified with real implementation — NOT TESTED
 - End-to-end verified — NOT TESTED
 
-<!-- Issue UI dapat selesai dengan fixture. Fitur lengkap memerlukan integrasi nyata yang berhasil. -->
+## Risiko dan keterbatasan
 
-## Tangkapan layar dan persetujuan UI
+- Perubahan UI — lampirkan tangkapan layar, keadaan gagal dan persetujuan desain bila relevan.
+- Build produksi — cantumkan bukti isolasi data, endpoint dan kontrol uji atau alasan tidak berlaku.
+- Risiko regresi, keterbatasan, pengecualian yang disetujui dan tindak lanjut —
 
-<!-- Wajib untuk perubahan UI. Lampirkan tampilan hasil dan kondisi gagal yang relevan. Untuk integrasi, tautkan persetujuan UI dan jelaskan perubahan alur. -->
-
-## Build produksi dan keterbatasan
-
-- Pemeriksaan artefak produksi — NOT TESTED
-<!-- Cantumkan bukti isolasi fixture, provider dan endpoint mock, serta ketiadaan kontrol debug, data awal sintetis dan jawaban AI palsu. Jelaskan jika tidak relevan. -->
-- Risiko regresi, perubahan kontrak dan persetujuan pengecualian gate —
-- Keterbatasan dan pekerjaan tersisa —
-
-- [ ] Untuk perubahan aplikasi, bukti build menunjukkan tidak ada endpoint, kontrol atau data uji, fallback mock otomatis maupun keluaran AI palsu. Jika tidak relevan, jelaskan alasannya.
-- [ ] Keputusan penting sudah ditambahkan ke jurnal tanpa menyalin isinya ke PR.
-- [ ] Bukti sesuai revisi terakhir dan siap ditinjau.
-
-Minta persetujuan reviewer sebelum merge. Gunakan satu branch dan satu PR untuk issue ini.
+- [ ] Bukti sesuai revisi terakhir dan keputusan penting dicatat dalam jurnal tanpa menyalin isinya.

@@ -4,7 +4,7 @@ Empat anggota tim dan semua agen, termasuk Codex, Claude Code, Antigravity dan G
 
 ## Inisialisasi sesi dan verifikasi
 
-1. Periksa root, branch, SHA, status Git, remote, issue dan PR terkait. Baca README, dokumen aktif di docs, ADR terkait dan [panduan kualitas](docs/testing/README.md). Di direktori keputusan hanya baca panduan prosedur. Jangan mengindeks entri jurnal. Laporkan konflik sebelum memilih interpretasi.
+1. Periksa root, branch, SHA, status Git, remote, issue dan PR terkait. Baca README, dokumen aktif di docs, pembagian tanggung jawab terkait dan [panduan kualitas](docs/testing/README.md). Di direktori keputusan hanya baca panduan prosedur. Jangan mengindeks entri jurnal. Laporkan konflik sebelum memilih interpretasi.
 2. Baca issue lengkap. Petakan kriteria ke BRD atau PRD, dependensi nyata, kontrak, risiko, [gate A–F](docs/testing/QUALITY-GATES.md), fixture dan alat yang tersedia. Catat keputusan, kegagalan serta hasil secara bertahap di jurnal sesi. Jangan mulai implementasi sebelum skenario tersedia.
 3. Kerjakan UI per grup fitur lebih dulu dengan fixture terisolasi. Tunggu persetujuan UI sebelum sistem terkait. Gunakan kode produksi dan bahasa pemilik UMKM. Pisahkan kalkulasi deterministik dari model. Hanya manusia yang menyetujui efek eksternal.
 4. Jalankan `python3 scripts/quality.py quick` dan pemeriksaan sesuai perubahan. Uji UI dengan browser nyata, integrasi dengan implementasi nyata dan agen dengan [skenario terukur](docs/testing/AGENT-EVALUATION.md). Tambahkan regresi setiap kali bug dapat direproduksi. Ulangi pemeriksaan yang terdampak setelah revisi.
@@ -20,7 +20,7 @@ Mulai dari kebutuhan [pemilik UMKM](docs/BRD.md) dan [kriteria produk](docs/PRD.
 2. Periksa pekerjaan aktif, perubahan lokal, kontrak, migrasi, data dan risiko regresi. Koordinasikan file yang tumpang tindih sebelum mengedit. Jangan menimpa atau menghapus pekerjaan anggota lain.
 3. Urutkan dependensi dan pecah bagian yang dapat diuji. Minta klarifikasi untuk ambiguitas yang mengubah hasil, izin atau biaya. Usulkan issue terpisah untuk tambahan lingkup.
 4. Pilih perubahan terkecil yang memenuhi kriteria. Gunakan kemampuan standar dulu. Evaluasi dokumentasi resmi, kompatibilitas, biaya dan deployment sebelum menambah dependensi. Hindari templat AI generik dan penyalinan repo produk lain.
-5. Baca ADR yang relevan di `docs/architecture/adr/`, mulai dari [batas agen](docs/architecture/adr/0001-batas-agen.md). Gunakan branch terpisah untuk setiap issue. Catat informasi substantif sejak muncul sesuai [prosedur jurnal](docs/decisions/README.md).
+5. Baca [tanggung jawab aplikasi](docs/architecture/arsip/tanggung-jawab.md) jika mengubah perilaku agen produk. Gunakan branch terpisah untuk setiap issue. Catat informasi substantif sejak muncul sesuai [prosedur jurnal](docs/decisions/README.md).
 
 ## Production-First untuk semua issue
 
@@ -36,7 +36,9 @@ Pisahkan fixture, adapter tiruan dan alat uji per modul di luar kode bisnis. Bui
 
 BRD menjadi acuan bisnis. Perubahan kebutuhan yang sudah diimplementasikan memerlukan persetujuan ketua. PRD, TSD, PLD dan DSD boleh berkembang selama tetap sesuai BRD. Jangan mengubah kriteria penerimaan untuk menutupi kegagalan implementasi.
 
-Buat ADR untuk setiap perubahan arsitektur signifikan. Cantumkan konteks, keputusan, alternatif, alasan, konsekuensi dan status. Jika keputusan berubah, buat ADR pengganti yang merujuk ADR terdahulu. Pertahankan isi ADR yang telah diterima.
+Fokuskan agen pengembangan pada hasil issue aktif. Baca [peta dependensi](docs/development/urutan-issue.md), lalu periksa isi dan status GitHub terbaru. Sebelum membuat sub-issue, cari issue terbuka dan tertutup, sub-issue, serta PR terkait berdasarkan tujuan, gejala, modul dan kriteria. Jika sudah tercakup, tautkan nomor yang ada dan hindari duplikasi. Jika hanya tambahan kecil satu tujuan, perbarui checklist dan skenario pada issue aktif. Untuk pekerjaan mandiri yang belum tercakup, hubungkan issue baru ke induk, sertakan dependensi dan hasil terukur. Jangan mengerjakan lingkup issue berikutnya tanpa penugasan.
+
+Catat keputusan lintas modul beserta alasan, alternatif, dampak dan status pada [daftar keputusan tim](docs/development/keputusan.csv) dari bukti kerja yang boleh dibaca. Gunakan TSD untuk rancangan sistem. Arsip keputusan yang sudah diterima tetap dapat dirujuk. Tidak perlu membuat ADR baru untuk setiap pekerjaan.
 
 ## Batas akses
 

@@ -1,0 +1,18 @@
+[
+  {"id":"M1","usaha":"dapur","lokasi":"barat","pesanan":100,"satuan":"porsi","wajib":[
+    {"nama":"beras","unit":"g","ada":10000,"dipesan":1000,"rusak":1000,"per_unit":100},
+    {"nama":"bumbu khas","unit":"g","ada":600,"dipesan":0,"rusak":0,"per_unit":10}
+  ],"bisa":60,"kurang":40},
+  {"id":"M2","usaha":"dapur","lokasi":"barat","pesanan":100,"satuan":"porsi","wajib":[
+    {"nama":"beras","unit":"g","ada":8000,"dipesan":0,"rusak":0,"per_unit":100},
+    {"nama":"bumbu khas","unit":"g","ada":0,"dipesan":0,"rusak":0,"per_unit":10}
+  ],"bisa":0,"kurang":100},
+  {"id":"M3","usaha":"dapur","lokasi":"timur","pesanan":50,"satuan":"porsi","wajib":[
+    {"nama":"beras","unit":"g","ada":5000,"dipesan":0,"rusak":0,"per_unit":100},
+    {"nama":"bumbu khas","unit":"g","ada":500,"dipesan":0,"rusak":0,"per_unit":10}
+  ],"bisa":50,"kurang":0},
+  {"id":"J2","usaha":"jasa","lokasi":"studio","pesanan":8,"satuan":"sesi","wajib":[
+    {"nama":"waktu petugas","unit":"menit","ada":480,"dipesan":60,"rusak":0,"per_unit":60},
+    {"nama":"waktu ruang","unit":"menit","ada":360,"dipesan":0,"rusak":0,"per_unit":60}
+  ],"bisa":6,"kurang":2}
+]
