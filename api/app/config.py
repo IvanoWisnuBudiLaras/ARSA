@@ -20,7 +20,12 @@ def _validate_database_url(raw_env: str, database_url: str) -> None:
     if not database_url:
         raise ConfigurationError("Konfigurasi ARSA_DATABASE_URL wajib diisi.")
 
-    parsed = urlsplit(database_url)
+    try:
+        parsed = urlsplit(database_url)
+        _ = parsed.port
+    except ValueError as exc:
+        raise ConfigurationError("Format ARSA_DATABASE_URL tidak valid.") from exc
+
     scheme = parsed.scheme.lower()
     if not scheme:
         raise ConfigurationError(
@@ -57,7 +62,14 @@ def _validate_origin(raw_env: str, origin: str) -> str:
             "Origin wildcard (*) pada ARSA_ALLOWED_ORIGINS tidak diizinkan."
         )
 
-    parsed = urlsplit(origin)
+    try:
+        parsed = urlsplit(origin)
+        _ = parsed.port
+    except ValueError as exc:
+        raise ConfigurationError(
+            "Format ARSA_ALLOWED_ORIGINS tidak valid. Gunakan origin http:// atau https:// lengkap."
+        ) from exc
+
     scheme = parsed.scheme.lower()
     if scheme not in {"http", "https"} or not parsed.netloc:
         raise ConfigurationError(

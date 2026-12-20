@@ -99,6 +99,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response = JSONResponse(
             status_code=exc.status_code,
             content=error_payload(code, str(exc.detail), request_id),
+            headers=exc.headers,
         )
         return _attach_response_headers(
             response, request, request_id, active_settings.allowed_origins

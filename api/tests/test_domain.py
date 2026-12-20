@@ -54,6 +54,8 @@ def test_round_rupiah_half_away_from_zero():
     assert round_rupiah(Decimal("-1.4")) == -1
     assert round_rupiah(Decimal("0")) == 0
     assert round_rupiah(MAX_SAFE_IDR) == MAX_SAFE_IDR
+    with pytest.raises(DomainValidationError):
+        round_rupiah(Decimal("1e60"))
 
 
 def test_warung_fixture_scenarios_match_pld():

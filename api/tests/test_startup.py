@@ -56,6 +56,9 @@ def test_invalid_env_rejected_without_leaking_value():
         "mysql://user@db.example.invalid/arsa",
         "postgresql:///arsa",
         "postgresql://db.example.invalid",
+        "postgresql://db.example.invalid:abc/arsa",
+        "postgresql://db.example.invalid:99999/arsa",
+        "http://[invalid",
     ],
 )
 def test_production_rejects_invalid_or_unsupported_database_urls(bad_url: str):
@@ -98,6 +101,15 @@ def test_production_rejects_wildcard_and_http_origin():
                 "ARSA_ENV": "production",
                 "ARSA_DATABASE_URL": "postgresql://app@db.example.invalid/arsa",
                 "ARSA_ALLOWED_ORIGINS": "http://app.example.invalid",
+            }
+        )
+
+    with pytest.raises(ConfigurationError, match="ARSA_ALLOWED_ORIGINS"):
+        Settings.from_env(
+            {
+                "ARSA_ENV": "production",
+                "ARSA_DATABASE_URL": "postgresql://app@db.example.invalid/arsa",
+                "ARSA_ALLOWED_ORIGINS": "https://app.example.invalid:abc",
             }
         )
 
@@ -157,7 +169,24 @@ def test_error_contracts_422_and_503_preserve_request_id_and_cors():
     def _boom():
         raise RuntimeError("secret-internal-boom")
 
+    @app.get("/__test__/auth-required")
+    def _auth_required():
+        from fastapi import HTTPException
+
+        raise HTTPException(
+            status_code=401,
+            detail="Sesi diperlukan.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     client = TestClient(app, raise_server_exceptions=False)
+
+    res_401 = client.get(
+        "/__test__/auth-required",
+        headers={"Origin": "https://allowed.example.invalid"},
+    )
+    _assert_openapi_error(res_401, 401, "UNAUTHENTICATED")
+    assert res_401.headers.get("www-authenticate") == "Bearer"
 
     res_422 = client.post(
         "/__test__/validate",
