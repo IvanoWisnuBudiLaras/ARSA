@@ -1,0 +1,44 @@
+{
+  "scenarios": [
+    {
+      "id": "daftar-alamat-kosong",
+      "mode": "daftar",
+      "action": "submit",
+      "email": "",
+      "expected": "focus-email",
+      "requests": 0
+    },
+    {
+      "id": "masuk-format-salah",
+      "mode": "masuk",
+      "action": "submit",
+      "email": "alamat-tidak-lengkap",
+      "expected": "focus-email",
+      "requests": 0
+    },
+    {
+      "id": "masuk-kirim-dua-kali",
+      "mode": "masuk",
+      "action": "double-submit",
+      "email": "pemilik@example.invalid",
+      "expected": "one-request",
+      "requests": 1
+    },
+    {
+      "id": "kode-kedaluwarsa",
+      "mode": "masuk",
+      "action": "verify",
+      "email": "pemilik@example.invalid",
+      "code": "sesi-kedaluwarsa",
+      "expected": "redirect-masuk",
+      "requests": 1
+    },
+    {
+      "id": "keluar-sesi",
+      "mode": "keluar",
+      "action": "sign-out",
+      "expected": "redirect-masuk",
+      "requests": 1
+    }
+  ]
+}
