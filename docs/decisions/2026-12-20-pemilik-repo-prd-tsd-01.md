@@ -13,3 +13,11 @@ PRD memakai satu contoh warung dari A sampai E. Pembelian yang mengikuti penjual
 ## 01.30.12 UTC
 
 TSD merinci kontrak, isolasi usaha, persetujuan satu kali, perhitungan dan pemulihan. Pemeriksaan lokal mencocokkan 10 kriteria, 13 tautan, 6 perhitungan dan 2 contoh JSON. Pemeriksaan fondasi acuan serta diff dokumen lulus. Pemeriksaan commit baru dilakukan sesudah commit. Pengujian aplikasi belum dijalankan karena perubahan hanya dokumentasi.
+
+## 01.32.06 UTC
+
+Tambahan dalam lingkup bukti harga B1 dan B2. Tautan tabel PIHPS pasar tradisional dan pedagang besar serta portal pemerintah merespons HTTP 200. Halaman yang terbuka belum membuktikan harga terkini atau izin pengambilan otomatis. Skenario uji membedakan harga pasar, penawaran dan transaksi.
+
+## 01.32.13 UTC
+
+Kedua dokumen memuat enam tautan harga identik dan membedakan tingkat perdagangan. Konversi Rp750.000 per 50 kg menjadi Rp15.000 per kg dan pemeriksaan diff lulus. Pilihan framework tetap terbuka.

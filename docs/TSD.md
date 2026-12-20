@@ -142,6 +142,23 @@ Simpan izin penggunaan pengalaman terpisah dari bukti keputusan. Periksa izin sa
 4. Beri keyakinan tinggi untuk bukti langsung yang sesuai dan berlaku, sedang untuk sumber tidak langsung yang saling menguatkan, rendah untuk konflik atau bukti tak terverifikasi. Simpan rentang dan minta pilihan eksplisit saat konflik. Tanpa paparan, simpan sebagai informasi umum. Jangan menciptakan persentase keyakinan.
 5. Tentukan urgensi secara terpisah. Data penting kosong menghasilkan **belum cukup data**. Kas di bawah cadangan berarti **kritis**. Jika cadangan terpenuhi tetapi kas turun dari acuan, hasilnya **waspada**. Selain itu **stabil**. Tampilkan kasus kritis sebelum waspada beserta status buktinya.
 
+#### Panduan memilih sumber harga Indonesia
+
+| Sumber resmi | Kapan digunakan | Batas penggunaan |
+|---|---|---|
+| PIHPS Bank Indonesia, [pasar tradisional](https://www.bi.go.id/hargapangan/TabelHarga/PasarTradisionalDaerah) dan [pedagang besar](https://www.bi.go.id/hargapangan/TabelHarga/PedagangBesarDaerah) | Pilih tingkat perdagangan sesuai cara usaha membeli. Cari wilayah, jenis bahan dan tanggal yang sama | Jangan mencampur harga grosir dengan eceran atau menyimpulkan harga toko dari rata-rata daerah |
+| [Panel Harga Pangan Bapanas](https://panelharga.badanpangan.go.id/) | Bandingkan komoditas pangan dan wilayah yang tersedia. Catat tingkat harga yang dipilih | Harga produsen tidak otomatis mencakup pengiriman dan biaya perantara |
+| [SP2KP Kemendag](https://sp2kp.kemendag.go.id/) | Periksa pembanding barang kebutuhan pokok dan periode pemantauan yang tersedia | Periksa asal data sebelum menganggap dua publikasi sebagai bukti terpisah |
+| [Info Pangan Jakarta](https://infopangan.jakarta.go.id/) dan [Siskaperbapo Jawa Timur](https://siskaperbapo.jatimprov.go.id/) | Cari pembanding lokal di provinsi sesuai profil. Pilih pasar atau kabupaten/kota bila tersedia | Jangan memperluas cakupan ke provinsi lain atau menyamakan kualitas berbeda |
+
+**Urutan pencarian.** Tentukan lebih dulu apakah pertanyaan menyangkut transaksi lampau, penawaran mendatang atau tren pasar. Gunakan nota untuk transaksi dan penawaran aktif untuk biaya pemasok. Untuk konteks pasar, pilih sumber sesuai wilayah dan tingkat perdagangan. Cari komoditas beserta varietas atau mutu, satuan dan tanggal. Jika cakupan diperluas dari kota ke provinsi, tampilkan perubahan cakupan dan minta persetujuan sebelum simulasi.
+
+**Jejak bukti.** Untuk sumber web, sertakan publisher, source_url, retrieved_at, observed_at, region, market, trade_level, commodity, grade, unit dan unit_cost. Catat filter yang dipakai bila tautan tidak menyimpan pilihan. Bedakan tanggal akses dari tanggal harga. Biarkan valid_until kosong jika penerbit tidak memberi masa berlaku. Jangan mengubah harga historis menjadi penawaran aktif. Tampilkan tautan ke halaman asal di samping angka.
+
+**Batas akses.** Pada 20 Desember 2026 keenam tautan merespons HTTP 200. Pemeriksaan ini hanya menguji alamat halaman. Nilai harga, kelengkapan wilayah, API dan izin penggunaan otomatis belum diverifikasi. Mulai dengan pencatatan manual beserta sumber. Sebelum membuat konektor, periksa ketentuan penerbit, lisensi, batas akses dan cara resmi memperoleh data. Batasi akses server ke tujuan yang disetujui. Jangan melewati pembatasan situs atau mengirim identitas usaha dalam pencarian.
+
+**Uji B1 dan B2.** Gunakan penawaran sintetis Rp750.000 untuk 50 kg beras premium di Surabaya dan pembanding eceran Rp14.000/kg untuk mutu berbeda di Jakarta. Harga penawaran menjadi Rp15.000/kg. Tolak pembanding sebagai pengganti. Saat halaman kosong, data tak bertanggal atau akses gagal, simpan status tidak tersedia dan tawarkan masukan manual. Jangan menebak angka, mengisi nol atau menyatakan contoh ini sebagai harga pasar hari ini.
+
 ### C dan D · Menghitung dan menyaring pilihan
 
 Hitung setiap skenario dari salinan profil yang sama. Gunakan desimal presisi tetap untuk pecahan dengan konversi eksak. Jumlahkan sebelum membulatkan kas akhir ke rupiah terdekat. Nilai setengah menjauh dari nol, jadi 2,5 menjadi 3 dan −2,5 menjadi −3. Hitung selisih dari total yang ditampilkan. Jangan menghitung persentase dengan acuan nol.

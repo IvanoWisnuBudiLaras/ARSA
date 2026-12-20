@@ -88,6 +88,16 @@ Kabar yang dampaknya besar belum tentu dapat dipercaya. Bila dua sumber berbeda,
 
 **B2.** Kabar tentang bahan yang tidak dipakai tidak menimbulkan peringatan khusus. Penawaran yang sudah berakhir ditandai dan tidak dipakai sebagai harga terkini.
 
+#### Dari mana harga bisa diperiksa?
+
+Untuk mengetahui berapa yang sudah dibayar, pemilik melihat nota. Untuk belanja berikutnya, ia memeriksa penawaran pemasok yang masih berlaku. Jika ia ingin tahu apakah kenaikan juga terjadi di pasar sekitar, ia dapat membandingkan beberapa sumber berikut.
+
+- [Bank Indonesia, harga pasar tradisional](https://www.bi.go.id/hargapangan/TabelHarga/PasarTradisionalDaerah) untuk pembelian eceran dan [harga pedagang besar](https://www.bi.go.id/hargapangan/TabelHarga/PedagangBesarDaerah) untuk pembelian grosir.
+- [Panel Harga Pangan Badan Pangan Nasional](https://panelharga.badanpangan.go.id/) dan [pantauan harga Kementerian Perdagangan](https://sp2kp.kemendag.go.id/) untuk membandingkan harga bahan pokok menurut wilayah dan tanggal yang tersedia.
+- [Info Pangan Jakarta](https://infopangan.jakarta.go.id/) dan [pantauan harga Jawa Timur](https://siskaperbapo.jatimprov.go.id/) untuk usaha di wilayah tersebut.
+
+Misalnya, pemilik membeli beras premium satu karung di Surabaya. ARSA perlu menunjukkan jenis beras, lokasi, tanggal dan harga per kilogram yang dibandingkan. Harga beras biasa di Jakarta tidak bisa menggantikan harga itu. Jika pasar sekitar lebih murah, pemilik bisa meminta penawaran baru sebelum mengganti perkiraan belanjanya.
+
 ### C · Coba pilihan sebelum mengubah usaha
 
 “Kalau saya menaikkan harga Rp500, masih cukupkah uang saya bila pembeli berkurang?”
