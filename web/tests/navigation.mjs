@@ -186,6 +186,9 @@ try {
 		await page.getByRole('link', { name: 'Buka Risiko' }).focus();
 		await page.keyboard.press('Enter');
 		await page.waitForURL('**/risiko');
+		await page.getByRole('heading', { name: 'Peringatan dini', exact: true }).waitFor();
+		await page.getByRole('heading', { name: 'Belum ada peringatan' }).waitFor();
+		await page.getByRole('link', { name: 'Buka draf simulasi' }).waitFor();
 		await page.getByRole('link', { name: 'Buka draf simulasi' }).focus();
 		await page.keyboard.press('Enter');
 		await page.waitForURL('**/simulasi');
