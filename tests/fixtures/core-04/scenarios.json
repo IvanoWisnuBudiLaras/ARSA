@@ -1,4 +1,5 @@
 {
+  "fixedClock": "2026-12-07T08:15:00+07:00",
   "scenarios": [
     {
       "id": "daftar-alamat-kosong",
@@ -21,24 +22,157 @@
       "mode": "masuk",
       "action": "double-submit",
       "email": "pemilik@example.invalid",
+      "response": {
+        "status": 202,
+        "body": {
+          "challenge_id": "00000000-0000-4000-8000-000000000010",
+          "expires_at": "2026-12-07T08:25:00+07:00"
+        }
+      },
       "expected": "one-request",
       "requests": 1
     },
     {
+      "id": "ubah-alamat-setelah-challenge",
+      "mode": "masuk",
+      "action": "change-email-after-challenge",
+      "initialEmail": "pemilik@example.invalid",
+      "nextEmail": "pencatat@example.invalid",
+      "initialChallenge": {
+        "challenge_id": "00000000-0000-4000-8000-000000000012",
+        "expires_at": "2026-12-07T08:25:00+07:00"
+      },
+      "nextChallenge": {
+        "challenge_id": "00000000-0000-4000-8000-000000000013",
+        "expires_at": "2026-12-07T08:26:00+07:00"
+      },
+      "expected": "clear-previous-challenge"
+    },
+    {
       "id": "kode-kedaluwarsa",
       "mode": "masuk",
-      "action": "verify",
+      "action": "verify-expired-code",
+      "now": "2026-12-07T08:15:00+07:00",
       "email": "pemilik@example.invalid",
-      "code": "sesi-kedaluwarsa",
-      "expected": "redirect-masuk",
+      "initialChallenge": {
+        "challenge_id": "00000000-0000-4000-8000-000000000011",
+        "expires_at": "2026-12-07T08:10:00+07:00"
+      },
+      "code": "123456",
+      "response": {
+        "status": 422,
+        "body": {
+          "code": "CODE_EXPIRED",
+          "message": "Kode sudah kedaluwarsa.",
+          "request_id": "00000000-0000-4000-8000-000000000091"
+        }
+      },
+      "expected": "reset-to-challenge-request",
       "requests": 1
+    },
+    {
+      "id": "kode-salah",
+      "mode": "masuk",
+      "action": "verify-invalid-code",
+      "now": "2026-12-07T08:15:00+07:00",
+      "email": "pemilik@example.invalid",
+      "initialChallenge": {
+        "challenge_id": "00000000-0000-4000-8000-000000000014",
+        "expires_at": "2026-12-07T08:25:00+07:00"
+      },
+      "code": "000000",
+      "response": {
+        "status": 422,
+        "body": {
+          "code": "CODE_INVALID",
+          "message": "Kode tidak cocok.",
+          "request_id": "00000000-0000-4000-8000-000000000092"
+        }
+      },
+      "expected": "keep-challenge-focus-code",
+      "requests": 1
+    },
+    {
+      "id": "payload-verifikasi-tidak-valid",
+      "mode": "masuk",
+      "action": "verify-invalid-payload",
+      "email": "pemilik@example.invalid",
+      "initialChallenge": {
+        "challenge_id": "00000000-0000-4000-8000-000000000015",
+        "expires_at": "2026-12-07T08:25:00+07:00"
+      },
+      "code": "123456",
+      "response": {
+        "status": 200,
+        "contentType": "text/html",
+        "body": "<html><body>Fallback</body></html>"
+      },
+      "expected": "stay-on-auth-error"
+    },
+    {
+      "id": "jaringan-gagal",
+      "mode": "masuk",
+      "action": "network-failure",
+      "email": "pemilik@example.invalid",
+      "expected": "safe-indonesian-error-retryable"
+    },
+    {
+      "id": "sesi-berakhir-get",
+      "mode": "keluar",
+      "action": "get-session-401",
+      "response": {
+        "status": 401,
+        "body": {
+          "code": "UNAUTHENTICATED",
+          "message": "Sesi diperlukan.",
+          "request_id": "00000000-0000-4000-8000-000000000093"
+        }
+      },
+      "expected": "redirect-masuk"
+    },
+    {
+      "id": "sesi-berakhir-delete",
+      "mode": "keluar",
+      "action": "delete-session-401",
+      "session": {
+        "user_id": "00000000-0000-4000-8000-000000000001",
+        "expires_at": "2026-12-07T09:15:00+07:00",
+        "csrf_token": "csrf-sintetis-session-awal"
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "code": "UNAUTHENTICATED",
+          "message": "Sesi berakhir.",
+          "request_id": "00000000-0000-4000-8000-000000000094"
+        }
+      },
+      "expected": "redirect-masuk"
     },
     {
       "id": "keluar-sesi",
       "mode": "keluar",
-      "action": "sign-out",
-      "expected": "redirect-masuk",
-      "requests": 1
+      "action": "explicit-sign-out",
+      "session": {
+        "user_id": "00000000-0000-4000-8000-000000000001",
+        "expires_at": "2026-12-07T09:15:00+07:00",
+        "csrf_token": "csrf-sintetis-session-aktif"
+      },
+      "response": {
+        "status": 204
+      },
+      "expected": "redirect-masuk"
+    },
+    {
+      "id": "keluar-gagal-jaringan",
+      "mode": "keluar",
+      "action": "sign-out-network-failure-then-retry",
+      "session": {
+        "user_id": "00000000-0000-4000-8000-000000000001",
+        "expires_at": "2026-12-07T09:15:00+07:00",
+        "csrf_token": "csrf-sintetis-session-retry"
+      },
+      "expected": "show-retry-keep-original-csrf"
     }
   ]
 }

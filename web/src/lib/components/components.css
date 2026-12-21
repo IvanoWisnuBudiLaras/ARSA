@@ -26,9 +26,11 @@
 
 .brand-group {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: var(--arsa-space-3);
+	gap: var(--arsa-space-2) var(--arsa-space-3);
+	min-width: 0;
 }
 
 .brand {
@@ -63,21 +65,43 @@
 
 .auth-links {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--arsa-space-2);
+	min-width: 0;
+}
+
+.auth-session-loading {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--arsa-touch-min);
+	font-size: var(--arsa-text-small);
+	color: var(--arsa-text-muted);
 }
 
 .auth-link {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	min-width: var(--arsa-touch-min);
 	min-height: var(--arsa-touch-min);
 	padding: var(--arsa-space-2) var(--arsa-space-3);
 	border-radius: var(--arsa-radius-sm);
+	border: 1px solid transparent;
 	color: var(--arsa-action);
 	font-size: var(--arsa-text-small);
 	font-weight: 600;
 	text-decoration: none;
+}
+
+.auth-link:hover {
+	background-color: var(--arsa-surface-strong);
+}
+
+.auth-link.is-active {
+	background-color: var(--arsa-action-soft);
+	border-color: var(--arsa-action);
+	color: var(--arsa-action);
 }
 
 .auth-link-primary {
@@ -169,6 +193,11 @@
 	gap: var(--arsa-space-2);
 }
 
+.auth-header h1,
+.auth-header p {
+	overflow-wrap: anywhere;
+}
+
 .auth-kicker {
 	color: var(--arsa-action);
 	font-size: var(--arsa-text-small);
@@ -187,6 +216,12 @@
 	border-top: 1px solid var(--arsa-border);
 }
 
+.auth-target-email {
+	font-size: var(--arsa-text-small);
+	color: var(--arsa-text-muted);
+	overflow-wrap: anywhere;
+}
+
 .auth-input {
 	width: 100%;
 	min-width: 0;
@@ -195,6 +230,8 @@
 	background: var(--arsa-bg);
 	border: 0;
 	border-radius: var(--arsa-radius-md);
+	outline: none;
+	box-shadow: none;
 }
 
 .auth-status {
@@ -203,6 +240,13 @@
 	border-radius: var(--arsa-radius-md);
 	background: var(--arsa-action-soft);
 	color: var(--arsa-text);
+	overflow-wrap: anywhere;
+}
+
+.auth-actions {
+	display: flex;
+	flex-direction: column;
+	gap: var(--arsa-space-3);
 }
 
 /* StatusBadge */
@@ -400,12 +444,14 @@
 	font-size: 0.8125rem;
 	line-height: 1.4;
 	color: var(--arsa-text-muted);
+	overflow-wrap: anywhere;
 }
 
 .field-error {
 	font-size: var(--arsa-text-small);
 	font-weight: 600;
 	color: var(--arsa-critical);
+	overflow-wrap: anywhere;
 }
 
 /* DecisionSummary */
@@ -722,6 +768,7 @@
 @media (min-width: 768px) {
 	.header-inner {
 		flex-direction: row;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 	}
