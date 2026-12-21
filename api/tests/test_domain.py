@@ -29,9 +29,31 @@ FORBIDDEN_DOMAIN_IMPORTS = {
 }
 
 
+def _resolve_internal_module(app_root: Path, module_name: str) -> Path | None:
+    if not module_name.startswith("app.") and module_name != "app":
+        return None
+    rel_parts = module_name.split(".")[1:]
+    if not rel_parts:
+        candidate = app_root / "__init__.py"
+        return candidate if candidate.exists() else None
+    file_path = app_root.joinpath(*rel_parts).with_suffix(".py")
+    if file_path.exists():
+        return file_path
+    pkg_init = app_root.joinpath(*rel_parts, "__init__.py")
+    return pkg_init if pkg_init.exists() else None
+
+
 def test_domain_has_no_http_orm_or_sdk_imports():
-    domain_dir = Path(__file__).resolve().parents[1] / "app" / "domain"
-    for path in domain_dir.glob("*.py"):
+    app_root = Path(__file__).resolve().parents[1] / "app"
+    domain_dir = app_root / "domain"
+    queue = list(domain_dir.rglob("*.py"))
+    visited: set[Path] = set()
+
+    while queue:
+        path = queue.pop(0).resolve()
+        if path in visited:
+            continue
+        visited.add(path)
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
@@ -40,11 +62,17 @@ def test_domain_has_no_http_orm_or_sdk_imports():
                     assert root not in FORBIDDEN_DOMAIN_IMPORTS, (
                         f"Impor terlarang '{alias.name}' di {path.name}"
                     )
+                    target = _resolve_internal_module(app_root, alias.name)
+                    if target is not None:
+                        queue.append(target)
             elif isinstance(node, ast.ImportFrom) and node.module:
                 root = node.module.split(".")[0]
                 assert root not in FORBIDDEN_DOMAIN_IMPORTS, (
                     f"Impor terlarang '{node.module}' di {path.name}"
                 )
+                target = _resolve_internal_module(app_root, node.module)
+                if target is not None:
+                    queue.append(target)
 
 
 def test_round_rupiah_half_away_from_zero():

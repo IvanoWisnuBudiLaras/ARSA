@@ -58,6 +58,9 @@ def test_invalid_env_rejected_without_leaking_value():
         "postgresql://db.example.invalid",
         "postgresql://db.example.invalid:abc/arsa",
         "postgresql://db.example.invalid:99999/arsa",
+        "postgresql://db.example.invalid:0/arsa",
+        "postgresql://db example.invalid/arsa",
+        "postgresql://*.example.invalid/arsa",
         "http://[invalid",
     ],
 )
@@ -83,6 +86,8 @@ def test_production_accepts_valid_postgresql_and_https_origin():
     )
     assert settings.env == "production"
     assert settings.allowed_origins == ("https://app.example.invalid",)
+    assert "db.example.invalid" not in repr(settings)
+    assert "postgresql://" not in repr(settings)
 
 
 def test_production_rejects_wildcard_and_http_origin():
@@ -125,7 +130,8 @@ def test_production_rejects_wildcard_and_http_origin():
         ("https://[2001:DB8::1]:8443", "https://[2001:db8::1]:8443"),
         ("https://[0:0:0:0:0:0:0:1]:443", "https://[::1]"),
         ("https://[0:0:0:0:0:0:0:1]:8443", "https://[::1]:8443"),
-        ("https://bücher.example", "https://xn--bcher-kva.example"),
+        ("https://xn--fa-hia.example", "https://xn--fa-hia.example"),
+        ("https://xn--bcher-kva.example", "https://xn--bcher-kva.example"),
     ],
 )
 def test_origin_normalization_preserves_nonstandard_port_and_ipv6(
@@ -161,6 +167,10 @@ def test_http_default_port_normalized_in_test_env():
         "https://user@app.example.invalid",
         "https://@app.example.invalid",
         "https://app.example.invalid:0",
+        "https://*.example.invalid",
+        "https://app example.invalid",
+        "https://faß.example",
+        "https://bücher.example",
     ],
 )
 def test_origin_rejects_empty_host_userinfo_and_port_zero(bad_origin: str):
@@ -213,6 +223,36 @@ def test_cors_preflight_matches_normalized_origin_and_nonstandard_port(
         assert "access-control-allow-origin" not in response.headers
 
 
+def test_cors_punycode_allows_exact_origin_and_denies_confusable():
+    settings = Settings.from_env(
+        {
+            "ARSA_ENV": "production",
+            "ARSA_DATABASE_URL": "postgresql://app@db.example.invalid/arsa",
+            "ARSA_ALLOWED_ORIGINS": "https://xn--fa-hia.example",
+        }
+    )
+    client = TestClient(create_app(settings))
+
+    for method in ("OPTIONS", "GET"):
+        headers_ok = {"Origin": "https://xn--fa-hia.example"}
+        headers_bad = {"Origin": "https://fass.example"}
+        if method == "OPTIONS":
+            headers_ok["Access-Control-Request-Method"] = "GET"
+            headers_bad["Access-Control-Request-Method"] = "GET"
+
+        res_ok = client.request(method, "/v1/health/ready", headers=headers_ok)
+        assert res_ok.status_code == 200
+        assert res_ok.headers.get("access-control-allow-origin") == "https://xn--fa-hia.example"
+        assert res_ok.headers.get("access-control-allow-credentials") == "true"
+
+        res_bad = client.request(method, "/v1/health/ready", headers=headers_bad)
+        assert "access-control-allow-origin" not in res_bad.headers
+        if method == "OPTIONS":
+            assert res_bad.status_code == 400
+        else:
+            assert "X-Request-ID" in res_ok.headers.get("access-control-expose-headers", "")
+
+
 def test_create_app_fails_fast_when_env_is_invalid(monkeypatch):
     monkeypatch.setenv("ARSA_ENV", "production")
     monkeypatch.setenv("ARSA_DATABASE_URL", "invalid")
@@ -241,14 +281,16 @@ def test_production_hides_docs_and_has_no_test_endpoints():
     app = create_app(settings)
     client = TestClient(app)
 
-    for path in ("/docs", "/mock", "/debug", "/seed", "/api/test"):
+    for path in ("/docs", "/openapi.json", "/mock", "/debug", "/seed", "/api/test"):
         response = client.get(path)
         _assert_openapi_error(response, 404, "NOT_FOUND")
 
 
-def test_error_contracts_422_and_503_preserve_request_id_and_cors():
+def test_fastapi_matches_lockfile_version():
     assert fastapi.__version__ == "0.168.3"
 
+
+def test_error_contracts_422_500_and_503_preserve_request_id_and_cors(caplog):
     settings = Settings(
         env="test",
         database_url="sqlite:///:memory:",
@@ -268,6 +310,16 @@ def test_error_contracts_422_and_503_preserve_request_id_and_cors():
     def _boom():
         raise RuntimeError("secret-internal-boom")
 
+    @app.get("/__test__/unavailable")
+    def _unavailable():
+        from fastapi import HTTPException
+
+        raise HTTPException(
+            status_code=503,
+            detail="internal-demo-only",
+            headers={"Retry-After": "30"},
+        )
+
     @app.get("/__test__/auth-required")
     def _auth_required():
         from fastapi import HTTPException
@@ -286,6 +338,7 @@ def test_error_contracts_422_and_503_preserve_request_id_and_cors():
     )
     _assert_openapi_error(res_401, 401, "UNAUTHENTICATED")
     assert res_401.headers.get("www-authenticate") == "Bearer"
+    assert "X-Request-ID" in res_401.headers.get("access-control-expose-headers", "")
 
     res_422 = client.post(
         "/__test__/validate",
@@ -298,22 +351,54 @@ def test_error_contracts_422_and_503_preserve_request_id_and_cors():
     body_422 = _assert_openapi_error(res_422, 422, "VALIDATION_ERROR")
     assert body_422["field"] == "amount"
     assert res_422.headers.get("access-control-allow-origin") == "https://allowed.example.invalid"
+    assert "X-Request-ID" in res_422.headers.get("access-control-expose-headers", "")
 
-    res_503 = client.get(
-        "/__test__/boom",
-        headers={
-            "Origin": "https://allowed.example.invalid",
-            "X-Request-ID": "11111111-1111-4111-8111-111111111111",
-        },
-    )
+    caplog.clear()
+    with caplog.at_level("ERROR", logger="arsa.api"):
+        res_503 = client.get(
+            "/__test__/unavailable",
+            headers={
+                "Origin": "https://allowed.example.invalid",
+                "X-Request-ID": "22222222-2222-4222-8222-222222222222",
+            },
+        )
     body_503 = _assert_openapi_error(res_503, 503, "SERVICE_UNAVAILABLE")
-    assert body_503["request_id"] == "11111111-1111-4111-8111-111111111111"
-    assert "secret-internal-boom" not in res_503.text
+    assert body_503["request_id"] == "22222222-2222-4222-8222-222222222222"
+    assert "internal-demo-only" not in res_503.text
+    assert res_503.headers.get("retry-after") == "30"
     assert res_503.headers.get("access-control-allow-origin") == "https://allowed.example.invalid"
+    assert "X-Request-ID" in res_503.headers.get("access-control-expose-headers", "")
+    assert len(caplog.records) == 1
+    assert "22222222-2222-4222-8222-222222222222" in caplog.records[0].getMessage()
+    assert "GET" in caplog.records[0].getMessage()
+    assert "/__test__/unavailable" in caplog.records[0].getMessage()
 
-    res_503_denied = client.get(
+    caplog.clear()
+    with caplog.at_level("ERROR", logger="arsa.api"):
+        res_500 = client.get(
+            "/__test__/boom?token=rahasia-query",
+            headers={
+                "Origin": "https://allowed.example.invalid",
+                "X-Request-ID": "11111111-1111-4111-8111-111111111111",
+            },
+        )
+    body_500 = _assert_openapi_error(res_500, 500, "INTERNAL_ERROR")
+    assert body_500["request_id"] == "11111111-1111-4111-8111-111111111111"
+    assert "secret-internal-boom" not in res_500.text
+    assert res_500.headers.get("access-control-allow-origin") == "https://allowed.example.invalid"
+    assert "X-Request-ID" in res_500.headers.get("access-control-expose-headers", "")
+    assert len(caplog.records) == 1
+    log_msg = caplog.records[0].getMessage()
+    assert "11111111-1111-4111-8111-111111111111" in log_msg
+    assert "GET" in log_msg
+    assert "/__test__/boom" in log_msg
+    assert "rahasia-query" not in log_msg
+    assert "secret-internal-boom" not in log_msg
+
+    res_500_denied = client.get(
         "/__test__/boom",
         headers={"Origin": "https://evil.example.invalid"},
     )
-    _assert_openapi_error(res_503_denied, 503, "SERVICE_UNAVAILABLE")
-    assert "access-control-allow-origin" not in res_503_denied.headers
+    _assert_openapi_error(res_500_denied, 500, "INTERNAL_ERROR")
+    assert "access-control-allow-origin" not in res_500_denied.headers
+    assert "access-control-expose-headers" not in res_500_denied.headers

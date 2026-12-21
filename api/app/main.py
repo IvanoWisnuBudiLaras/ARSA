@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Request
@@ -12,6 +13,11 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import Settings
 from app.http.errors import error_payload
+
+logger = logging.getLogger("arsa.api")
+
+_SAFE_500_MESSAGE = "Terjadi kesalahan pada layanan. Coba lagi beberapa saat."
+_SAFE_503_MESSAGE = "Layanan sedang tidak dapat memproses permintaan. Coba lagi beberapa saat."
 
 
 def _resolve_request_id(request: Request) -> str:
@@ -40,6 +46,11 @@ def _attach_response_headers(
     if origin and origin in allowed_origins:
         response.headers["Access-Control-Allow-Origin"] = origin
         response.headers["Access-Control-Allow-Credentials"] = "true"
+        existing_expose = response.headers.get("Access-Control-Expose-Headers", "")
+        expose_parts = [part.strip() for part in existing_expose.split(",") if part.strip()]
+        if "X-Request-ID" not in expose_parts:
+            expose_parts.append("X-Request-ID")
+        response.headers["Access-Control-Expose-Headers"] = ", ".join(expose_parts)
         existing_vary = response.headers.get("Vary", "")
         vary_parts = [part.strip() for part in existing_vary.split(",") if part.strip()]
         if "Origin" not in vary_parts:
@@ -55,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="ARSA API",
         version="0.1.0",
         docs_url="/docs" if active_settings.env == "development" else None,
+        openapi_url="/openapi.json" if active_settings.env == "development" else None,
         redoc_url=None,
     )
 
@@ -64,25 +76,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "Idempotency-Key", "X-CSRF-Token", "X-Request-ID"],
+        expose_headers=["X-Request-ID"],
     )
 
     @app.middleware("http")
     async def attach_request_id(request: Request, call_next):
         request_id = _resolve_request_id(request)
-        try:
-            response = await call_next(request)
-        except Exception:
-            error_response = JSONResponse(
-                status_code=503,
-                content=error_payload(
-                    "SERVICE_UNAVAILABLE",
-                    "Layanan sedang tidak dapat memproses permintaan. Coba lagi beberapa saat.",
-                    request_id,
-                ),
-            )
-            return _attach_response_headers(
-                error_response, request, request_id, active_settings.allowed_origins
-            )
+        response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
         return response
 
@@ -90,15 +90,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def handle_http_exception(request: Request, exc: StarletteHTTPException):
         request_id = _resolve_request_id(request)
         code = "HTTP_ERROR"
+        message = str(exc.detail)
         if exc.status_code == 404:
             code = "NOT_FOUND"
         elif exc.status_code == 401:
             code = "UNAUTHENTICATED"
         elif exc.status_code == 403:
             code = "FORBIDDEN"
+        elif exc.status_code == 503:
+            code = "SERVICE_UNAVAILABLE"
+            message = _SAFE_503_MESSAGE
+        elif exc.status_code >= 500:
+            code = "INTERNAL_ERROR"
+            message = _SAFE_500_MESSAGE
+        if exc.status_code >= 500:
+            route = request.scope.get("route")
+            route_pattern = getattr(route, "path", "<unmatched>")
+            logger.error(
+                "http_error status=%s request_id=%s method=%s route=%s",
+                exc.status_code,
+                request_id,
+                request.method,
+                route_pattern,
+            )
         response = JSONResponse(
             status_code=exc.status_code,
-            content=error_payload(code, str(exc.detail), request_id),
+            content=error_payload(code, message, request_id),
             headers=exc.headers,
         )
         return _attach_response_headers(
@@ -132,11 +149,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(Exception)
     async def handle_unexpected_exception(request: Request, exc: Exception):
         request_id = _resolve_request_id(request)
+        route = request.scope.get("route")
+        route_pattern = getattr(route, "path", "<unmatched>")
+        logger.error(
+            "unhandled_exception request_id=%s method=%s route=%s error_type=%s",
+            request_id,
+            request.method,
+            route_pattern,
+            type(exc).__name__,
+        )
         response = JSONResponse(
-            status_code=503,
+            status_code=500,
             content=error_payload(
-                "SERVICE_UNAVAILABLE",
-                "Layanan sedang tidak dapat memproses permintaan. Coba lagi beberapa saat.",
+                "INTERNAL_ERROR",
+                _SAFE_500_MESSAGE,
                 request_id,
             ),
         )

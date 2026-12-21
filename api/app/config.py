@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import ipaddress
 import os
 from typing import Mapping
@@ -50,6 +50,14 @@ def _validate_database_url(raw_env: str, database_url: str) -> None:
             raise ConfigurationError(
                 "Format ARSA_DATABASE_URL untuk PostgreSQL harus menyertakan host dan nama database."
             )
+        if any(ch.isspace() for ch in parsed.hostname) or "*" in parsed.hostname:
+            raise ConfigurationError(
+                "Format ARSA_DATABASE_URL tidak valid karena host tidak boleh memuat spasi atau wildcard."
+            )
+        if parsed.port is not None and parsed.port == 0:
+            raise ConfigurationError(
+                "Format ARSA_DATABASE_URL tidak valid. Gunakan port 1-65535."
+            )
     elif scheme == "sqlite":
         if not parsed.path:
             raise ConfigurationError(
@@ -85,6 +93,14 @@ def _validate_origin(raw_env: str, origin: str) -> str:
         raise ConfigurationError(
             "Format ARSA_ALLOWED_ORIGINS tidak valid karena host tidak ditemukan."
         )
+    if any(ch.isspace() for ch in hostname) or "*" in hostname:
+        raise ConfigurationError(
+            "ARSA_ALLOWED_ORIGINS tidak boleh memuat spasi atau wildcard."
+        )
+    if any(ord(ch) > 127 for ch in hostname):
+        raise ConfigurationError(
+            "ARSA_ALLOWED_ORIGINS wajib menggunakan host ASCII/punycode (sesuai header Origin browser)."
+        )
     if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
         raise ConfigurationError(
             "ARSA_ALLOWED_ORIGINS hanya boleh berisi skema, host, dan port opsional tanpa path."
@@ -103,7 +119,7 @@ def _validate_origin(raw_env: str, origin: str) -> str:
         if ":" in hostname:
             host_part = f"[{ipaddress.ip_address(hostname).compressed}]"
         else:
-            host_part = hostname.encode("idna").decode("ascii")
+            host_part = hostname.lower()
     except ValueError:
         raise ConfigurationError(
             "Format ARSA_ALLOWED_ORIGINS tidak valid. Gunakan origin http:// atau https:// lengkap."
@@ -116,7 +132,7 @@ def _validate_origin(raw_env: str, origin: str) -> str:
 @dataclass(frozen=True)
 class Settings:
     env: str
-    database_url: str
+    database_url: str = field(repr=False)
     allowed_origins: tuple[str, ...]
 
     @classmethod

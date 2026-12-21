@@ -17,4 +17,10 @@ assert max_safe_idr == (2**53 - 1), f"Batas MAX_SAFE_IDR ({max_safe_idr}) tidak 
 fixture = json.loads(Path("tests/fixtures/shared/warung.json").read_text(encoding="utf-8"))
 assert fixture["mata_uang"] == "IDR"
 assert len(fixture["skenario"]) >= 5
+
+openapi_text = Path("docs/api/openapi.yaml").read_text(encoding="utf-8")
+assert "/health/ready:" in openapi_text, "Kontrak /health/ready tidak ditemukan di openapi.yaml"
+assert "ready:" in openapi_text, "Properti ready tidak ditemukan di openapi.yaml"
+for key in ("code:", "message:", "request_id:"):
+    assert key in openapi_text, f"Properti Error {key} tidak ditemukan di openapi.yaml"
 PY
