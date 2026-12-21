@@ -18,9 +18,20 @@ fixture = json.loads(Path("tests/fixtures/shared/warung.json").read_text(encodin
 assert fixture["mata_uang"] == "IDR"
 assert len(fixture["skenario"]) >= 5
 
-openapi_text = Path("docs/api/openapi.yaml").read_text(encoding="utf-8")
-assert "/health/ready:" in openapi_text, "Kontrak /health/ready tidak ditemukan di openapi.yaml"
-assert "ready:" in openapi_text, "Properti ready tidak ditemukan di openapi.yaml"
-for key in ("code:", "message:", "request_id:"):
-    assert key in openapi_text, f"Properti Error {key} tidak ditemukan di openapi.yaml"
+import yaml
+
+spec = yaml.safe_load(Path("docs/api/openapi.yaml").read_text(encoding="utf-8"))
+ready_schema = (
+    spec["paths"]["/health/ready"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]
+)
+assert "ready" in ready_schema.get("properties", {}), "Properti ready hilang dari skema /health/ready"
+assert "ready" in ready_schema.get("required", []), "ready wajib ada di required /health/ready"
+assert ready_schema["properties"]["ready"].get("type") == "boolean", "ready harus bertipe boolean"
+
+error_schema = spec["components"]["schemas"]["Error"]
+error_props = error_schema.get("properties", {})
+error_required = set(error_schema.get("required", []))
+for key in ("code", "message", "request_id"):
+    assert key in error_props, f"Properti {key} hilang dari components.schemas.Error"
+    assert key in error_required, f"{key} wajib ada di required components.schemas.Error"
 PY

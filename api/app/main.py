@@ -79,10 +79,36 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         expose_headers=["X-Request-ID"],
     )
 
+    def _unexpected_error_response(request: Request, exc: Exception) -> JSONResponse:
+        request_id = _resolve_request_id(request)
+        route = request.scope.get("route")
+        route_pattern = getattr(route, "path", "<unmatched>")
+        logger.error(
+            "unhandled_exception request_id=%s method=%s route=%s error_type=%s",
+            request_id,
+            request.method,
+            route_pattern,
+            type(exc).__name__,
+        )
+        response = JSONResponse(
+            status_code=500,
+            content=error_payload(
+                "INTERNAL_ERROR",
+                _SAFE_500_MESSAGE,
+                request_id,
+            ),
+        )
+        return _attach_response_headers(
+            response, request, request_id, active_settings.allowed_origins
+        )
+
     @app.middleware("http")
     async def attach_request_id(request: Request, call_next):
         request_id = _resolve_request_id(request)
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            return _unexpected_error_response(request, exc)
         response.headers["X-Request-ID"] = request_id
         return response
 
@@ -148,27 +174,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(Exception)
     async def handle_unexpected_exception(request: Request, exc: Exception):
-        request_id = _resolve_request_id(request)
-        route = request.scope.get("route")
-        route_pattern = getattr(route, "path", "<unmatched>")
-        logger.error(
-            "unhandled_exception request_id=%s method=%s route=%s error_type=%s",
-            request_id,
-            request.method,
-            route_pattern,
-            type(exc).__name__,
-        )
-        response = JSONResponse(
-            status_code=500,
-            content=error_payload(
-                "INTERNAL_ERROR",
-                _SAFE_500_MESSAGE,
-                request_id,
-            ),
-        )
-        return _attach_response_headers(
-            response, request, request_id, active_settings.allowed_origins
-        )
+        return _unexpected_error_response(request, exc)
 
     @app.get("/v1/health/ready")
     def readiness() -> dict[str, bool]:
