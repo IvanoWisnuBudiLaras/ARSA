@@ -1,4 +1,13 @@
 /* AppShell */
+html {
+	scroll-padding-top: 9rem;
+}
+
+#konten-utama,
+#mulai-usaha {
+	scroll-margin-top: 9rem;
+}
+
 .shell {
 	min-height: 100vh;
 	display: flex;
@@ -72,12 +81,16 @@
 	border-radius: var(--arsa-radius-md);
 }
 
+.nav-list > li {
+	min-width: 0;
+}
+
 .nav-link {
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	min-height: var(--arsa-touch-min);
-	padding: var(--arsa-space-2) var(--arsa-space-3);
+	padding: var(--arsa-space-2) var(--arsa-space-1);
 	border-radius: var(--arsa-radius-sm);
 	border: 1px solid transparent;
 	color: var(--arsa-text-muted);
@@ -85,6 +98,7 @@
 	font-weight: 600;
 	text-decoration: none;
 	text-align: center;
+	overflow-wrap: break-word;
 	transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
@@ -252,6 +266,7 @@
 
 .field-reset {
 	min-height: var(--arsa-touch-min);
+	min-width: var(--arsa-touch-min);
 	padding: 0 var(--arsa-space-2);
 	background: transparent;
 	border: 0;
@@ -637,6 +652,15 @@
 }
 
 @media (min-width: 768px) {
+	html {
+		scroll-padding-top: 5.5rem;
+	}
+
+	#konten-utama,
+	#mulai-usaha {
+		scroll-margin-top: 5.5rem;
+	}
+
 	.header-inner {
 		flex-direction: row;
 		align-items: center;
@@ -701,6 +725,10 @@
 	.form-error,
 	.form-actions {
 		grid-column: 1 / -1;
+	}
+
+	.simulation-panel .field {
+		max-width: 24rem;
 	}
 
 	.footer-inner {

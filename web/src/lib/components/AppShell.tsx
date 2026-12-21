@@ -23,13 +23,26 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function AppShellLayout({ children }: { children: ReactNode }) {
 	const pathname = usePathname() ?? '/';
-	const active: NavSection = getActiveNavigation(pathname);
+	const active: NavSection | null = getActiveNavigation(pathname);
 	const previousPath = useRef(pathname);
 
 	useEffect(() => {
 		if (previousPath.current !== pathname) {
 			previousPath.current = pathname;
-			document.getElementById('konten-utama')?.focus();
+			const rawHash = window.location.hash.slice(1);
+			let hashTarget: HTMLElement | null = null;
+			if (rawHash) {
+				try {
+					hashTarget = document.getElementById(decodeURIComponent(rawHash));
+				} catch {
+					hashTarget = null;
+				}
+			}
+			const main = document.getElementById('konten-utama');
+			if (hashTarget && main?.contains(hashTarget)) {
+				return;
+			}
+			main?.focus();
 		}
 	}, [pathname]);
 

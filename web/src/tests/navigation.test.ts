@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { getActiveNavigation } from '$lib/utils/navigation';
+import {
+	getActiveNavigation,
+	sanitizeInternalHref,
+	validateDraftPortions
+} from '$lib/utils/navigation';
 
 interface BusinessFixture {
 	id: string;
@@ -54,15 +58,79 @@ describe('Navigasi CORE-03', () => {
 		expect(getActiveNavigation('/risiko')).toBe('risiko');
 	});
 
-	it('menandai bagian navigasi aktif di semua rute utama', () => {
+	it('menandai bagian navigasi aktif secara akurat di rute utama, trailing slash, dan query/hash', () => {
 		expect(getActiveNavigation('/')).toBe('usaha');
 		expect(getActiveNavigation('/risiko')).toBe('risiko');
+		expect(getActiveNavigation('/risiko/')).toBe('risiko');
+		expect(getActiveNavigation('/simulasi')).toBe('risiko');
+		expect(getActiveNavigation('/simulasi/')).toBe('risiko');
+		expect(getActiveNavigation('/simulasi?porsi=100#jumlah-porsi')).toBe('risiko');
 		expect(getActiveNavigation('/rencana')).toBe('rencana');
+		expect(getActiveNavigation('/rencana/')).toBe('rencana');
+	});
+
+	it('tidak menandai tautan aktif pada rute tidak tersedia atau prefiks palsu', () => {
+		expect(getActiveNavigation('/halaman-tidak-tersedia')).toBeNull();
+		expect(getActiveNavigation('/_not-found')).toBeNull();
+		expect(getActiveNavigation('/risiko-lain')).toBeNull();
+		expect(getActiveNavigation('/risiko/tidak-ada')).toBeNull();
+		expect(getActiveNavigation('/simulasi-lain')).toBeNull();
+		expect(getActiveNavigation('/rencana-baru')).toBeNull();
+		expect(getActiveNavigation('//evil.com')).toBeNull();
+		expect(getActiveNavigation('///')).toBeNull();
+		expect(getActiveNavigation('')).toBeNull();
+		expect(getActiveNavigation('risiko')).toBeNull();
+		expect(getActiveNavigation('https://evil.com/risiko')).toBeNull();
+	});
+
+	it('menjaga sanitasi tautan internal dari skema berbahaya dan open redirect', () => {
+		expect(sanitizeInternalHref('/')).toBe('/');
+		expect(sanitizeInternalHref('/risiko')).toBe('/risiko');
+		expect(sanitizeInternalHref('/simulasi?porsi=100#jumlah-porsi')).toBe(
+			'/simulasi?porsi=100#jumlah-porsi'
+		);
+		expect(sanitizeInternalHref('#mulai-usaha')).toBe('#mulai-usaha');
+
+		for (const unsafe of [
+			undefined,
+			'',
+			'   ',
+			'#',
+			'#ada spasi',
+			'javascript:alert(1)',
+			' javascript:alert(1)',
+			'java\tscript:alert(1)',
+			'data:text/html,<script>alert(1)</script>',
+			'vbscript:msgbox(1)',
+			'//evil.com',
+			'//evil.com/risiko',
+			'/\\evil.com',
+			'\\evil.com',
+			'https://evil.com',
+			'risiko',
+			'/risiko\nfoo'
+		]) {
+			expect(sanitizeInternalHref(unsafe), `harus menolak ${String(unsafe)}`).toBeNull();
+		}
+	});
+
+	it('memvalidasi draf jumlah porsi tanpa mengubah kosong menjadi nol', () => {
+		expect(validateDraftPortions('')).toEqual({ valid: true, value: null, error: null });
+		expect(validateDraftPortions('0')).toEqual({ valid: true, value: 0, error: null });
+		expect(validateDraftPortions('100')).toEqual({ valid: true, value: 100, error: null });
+
+		for (const invalid of ['-1', '1.5', '1e3', '9007199254740992', 'abc', ' 100 ']) {
+			const result = validateDraftPortions(invalid);
+			expect(result.valid, `harus menolak ${invalid}`).toBe(false);
+			expect(result.value).toBeNull();
+			expect(result.error).toBeTruthy();
+		}
 	});
 
 	it('memberi rute pemulihan untuk alamat yang tidak tersedia', () => {
 		const scenario = scenarios.find((item) => item.id === 'alamat-tidak-tersedia');
 		expect(scenario?.expectedHeading).toBe('Halaman ini tidak tersedia');
 		expect(scenario?.recoveryHref).toBe('/');
+		expect(sanitizeInternalHref(scenario?.recoveryHref)).toBe('/');
 	});
 });

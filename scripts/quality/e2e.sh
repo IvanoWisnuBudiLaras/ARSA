@@ -13,6 +13,8 @@ npm run build
 test -f out/index.html
 test -f out/risiko.html
 test -f out/rencana.html
+test -f out/simulasi.html
+test -f out/404.html
 grep -q 'lang="id"' out/index.html
 grep -q "Usaha" out/index.html
 grep -q "Risiko" out/index.html
