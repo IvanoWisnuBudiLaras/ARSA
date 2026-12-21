@@ -124,12 +124,24 @@ try {
 		assert(focused, `Fokus keyboard tidak mencapai #nama-usaha dengan :focus-visible pada ${width}px`);
 		await shot('awal-kosong');
 
-		// Tahap 1: Isi profil acuan
+		// Tahap 1: Periode > 1 minggu harus ditolak, lalu error hilang otomatis saat tanggal mulai diperbaiki
 		await namaUsaha.fill(profile.businessName);
 		await page.locator('#jenis-usaha').fill(profile.businessType);
 		await page.locator('#label-periode').fill(profile.periodLabel);
-		await page.locator('#periode-mulai').fill(profile.periodStart);
+		await page.locator('#periode-mulai').fill('2026-12-01');
 		await page.locator('#periode-selesai').fill(profile.periodEnd);
+		await page.getByRole('button', { name: 'Lanjut ke Kas & Batas Aman' }).click();
+		await page.locator('.onboarding-error-summary').waitFor();
+		assert(
+			(await page.locator('.onboarding-error-summary').innerText()).includes('satu minggu'),
+			'Periode lebih dari satu minggu harus ditolak'
+		);
+		await page.locator('#periode-mulai').fill(profile.periodStart);
+		assert.equal(
+			await page.locator('.onboarding-error-summary').count(),
+			0,
+			'Error periode lama harus hilang saat tanggal mulai diperbaiki menjadi satu minggu'
+		);
 		await page.getByRole('button', { name: 'Lanjut ke Kas & Batas Aman' }).click();
 
 		// Tahap 2: Kas & Batas Aman
@@ -142,11 +154,10 @@ try {
 
 		// Tahap 3: Produk & Bahan
 		await page.getByRole('heading', { name: 'Produk & Bahan', exact: true }).waitFor();
-		await page.getByRole('button', { name: 'Tambah produk' }).click();
+		await page.locator('#tambah-produk-btn').click();
 		await checkLayout(page, `${width}px tahap-3`);
 
-		const pName = page.getByLabel('Nama produk (wajib)');
-		await pName.fill(product.name);
+		await page.getByLabel('Nama produk (wajib)').fill(product.name);
 		await page.getByLabel('Satuan produk (wajib)').fill(product.unit);
 		await page.getByLabel('Jumlah terjual (wajib)').fill(String(product.volume));
 		await page.getByLabel('Harga jual per satuan (wajib)').fill(String(product.sellingPrice));
@@ -161,7 +172,7 @@ try {
 
 		// Tahap 4: Pemasok + tautkan bahan ke pemasok
 		await page.getByRole('heading', { name: 'Pemasok', exact: true }).waitFor();
-		await page.getByRole('button', { name: 'Tambah pemasok' }).click();
+		await page.locator('#tambah-pemasok-btn').click();
 		await page.getByLabel('Nama pemasok (wajib)').fill(supplier.name);
 		await page.getByLabel('Wilayah atau lokasi (opsional)').fill(supplier.location);
 		await page.getByLabel('Catatan kontak atau jadwal (opsional)').fill(supplier.contactNote);
@@ -172,6 +183,12 @@ try {
 		// Tahap 5: Tinjauan Draf awal
 		await page.getByRole('heading', { name: 'Tinjauan Draf', exact: true }).waitFor();
 		await checkLayout(page, `${width}px tahap-5-tinjauan`);
+		assert(
+			await page
+				.locator('.table-scroll')
+				.evaluateAll((els) => els.length >= 2 && els.every((el) => el.getAttribute('tabindex') === '0')),
+			'Semua wadah gulir tabel harus dapat difokuskan dengan keyboard (tabIndex="0")'
+		);
 		const metricOverflow = await page.evaluate(() => {
 			const card = document.querySelector('.onboarding-review .summary-card');
 			const grid = document.querySelector('.onboarding-review .metrics-grid');
@@ -246,7 +263,7 @@ try {
 		);
 		await shot('tinjauan-belum-lengkap');
 
-		// Cek biaya tetap kosong tetap kosong (bukan Rp0)
+		// Cek biaya tetap kosong tetap kosong (bukan Rp0) dan tombol "Perbaiki di ..." mengembalikan fokus ke field terkait
 		await page.locator('.stepper-btn', { hasText: 'Kas' }).click();
 		await page.getByRole('heading', { name: 'Kas & Batas Aman', exact: true }).waitFor();
 		await page.locator('#onboarding-biaya-tetap').fill('');
@@ -254,7 +271,14 @@ try {
 		await page.locator('.stepper-btn', { hasText: 'Tinjauan' }).click();
 		const fixedEmptyText = await page.locator('.onboarding-review').innerText();
 		assert(fixedEmptyText.includes('Belum diisi'), 'Biaya tetap kosong harus ditampilkan sebagai Belum diisi');
-		await page.locator('.stepper-btn', { hasText: 'Kas' }).click();
+		await page.getByRole('button', { name: 'Perbaiki di Kas & Batas Aman' }).click();
+		await page.getByRole('heading', { name: 'Kas & Batas Aman', exact: true }).waitFor();
+		await page.waitForFunction(() => document.activeElement?.id === 'onboarding-biaya-tetap');
+		assert.equal(
+			await page.evaluate(() => document.activeElement?.id),
+			'onboarding-biaya-tetap',
+			'Tombol Perbaiki harus memindahkan fokus ke kolom biaya tetap'
+		);
 		await page.locator('#onboarding-biaya-tetap').fill(String(profile.fixedCost));
 
 		// Pemulihan: perbaiki harga bahan dan volume lalu konfirmasi draf
@@ -274,6 +298,73 @@ try {
 		await page.locator('.onboarding-confirmed').waitFor();
 		await checkLayout(page, `${width}px tahap-5-pulih`);
 		await shot('pulih-konfirmasi');
+
+		// Tambah layanan tanpa bahan -> pastikan bisa dikonfirmasi & hapus item memulihkan fokus
+		await page.locator('.stepper-btn', { hasText: 'Produk' }).click();
+		await page.getByRole('heading', { name: 'Produk & Bahan', exact: true }).waitFor();
+		await page.locator('#tambah-produk-btn').click();
+		const serviceCard = page.locator('fieldset.onboarding-card').nth(1);
+		await serviceCard.locator('select').first().selectOption('layanan');
+		await serviceCard.getByLabel('Nama layanan (wajib)').fill('Jasa Antar');
+		await serviceCard.getByLabel('Satuan layanan (wajib)').fill('kali');
+		await serviceCard.getByLabel('Jumlah terjual (wajib)').fill('10');
+		await serviceCard.getByLabel('Harga jual per satuan (wajib)').fill('5000');
+		await checkLayout(page, `${width}px tahap-3-layanan`);
+		await page.locator('.stepper-btn', { hasText: 'Tinjauan' }).click();
+		const withServiceText = await page.locator('.onboarding-review').innerText();
+		assert(withServiceText.includes('Jasa Antar'), 'Layanan tanpa bahan harus tampil di tinjauan');
+		assert(withServiceText.includes('Rp1.350.000'), 'Kas akhir dengan layanan Rp50.000 harus Rp1.350.000');
+		assert(
+			await page.getByRole('button', { name: 'Konfirmasi draf' }).isEnabled(),
+			'Layanan tanpa bahan harus tetap dapat dikonfirmasi'
+		);
+
+		// Hapus layanan -> fokus kembali ke tombol tambah produk, bukan body
+		await page.locator('.stepper-btn', { hasText: 'Produk' }).click();
+		await page.locator('fieldset.onboarding-card').nth(1).getByRole('button', { name: 'Hapus layanan' }).click();
+		await page.waitForFunction(() => document.activeElement?.id === 'tambah-produk-btn');
+		assert.equal(
+			await page.evaluate(() => document.activeElement?.id),
+			'tambah-produk-btn',
+			'Fokus harus kembali ke tombol tambah produk setelah menghapus item'
+		);
+
+		// Uji hapus pemasok melepaskan tautan bahan dan tidak menyisakan nilai select usang
+		await page.locator('.stepper-btn', { hasText: 'Pemasok' }).click();
+		await page.getByRole('button', { name: 'Hapus pemasok' }).click();
+		await page.waitForFunction(() => document.activeElement?.id === 'tambah-pemasok-btn');
+		assert.equal(
+			await page.evaluate(() => document.activeElement?.id),
+			'tambah-pemasok-btn',
+			'Fokus harus kembali ke tombol tambah pemasok setelah menghapus pemasok'
+		);
+		await page.locator('.stepper-btn', { hasText: 'Produk' }).click();
+		assert.equal(
+			await page.locator('fieldset.onboarding-card').first().locator('.onboarding-ingredient-card select').inputValue(),
+			'',
+			'Pilihan pemasok pada bahan harus kembali kosong setelah pemasok dihapus'
+		);
+
+		// Uji overflow akumulasi totalRevenue lintas dua produk valid -> konfirmasi wajib nonaktif
+		await page.getByLabel('Jumlah terjual (wajib)').fill('1');
+		await page.getByLabel('Harga jual per satuan (wajib)').fill('6000000000000000');
+		await page.locator('#tambah-produk-btn').click();
+		const overflowCard = page.locator('fieldset.onboarding-card').nth(1);
+		await overflowCard.locator('select').first().selectOption('layanan');
+		await overflowCard.getByLabel('Nama layanan (wajib)').fill('Layanan Besar');
+		await overflowCard.getByLabel('Satuan layanan (wajib)').fill('sesi');
+		await overflowCard.getByLabel('Jumlah terjual (wajib)').fill('1');
+		await overflowCard.getByLabel('Harga jual per satuan (wajib)').fill('6000000000000000');
+		await page.locator('.stepper-btn', { hasText: 'Tinjauan' }).click();
+		const overflowReview = await page.locator('.onboarding-review').innerText();
+		assert(
+			overflowReview.includes('batas hitung aman'),
+			'Overflow total penerimaan harus menampilkan pesan batas hitung aman'
+		);
+		assert(
+			await page.getByRole('button', { name: 'Konfirmasi draf' }).isDisabled(),
+			'Tombol konfirmasi harus nonaktif saat total penerimaan melampaui batas integer aman'
+		);
 
 		await context.close();
 		console.log(`Onboarding A-01 lulus pada lebar ${width} px`);
