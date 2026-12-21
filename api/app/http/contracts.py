@@ -6,6 +6,7 @@ dan mewajibkan stempel waktu UTC ISO 8601.
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime, timezone
 from typing import Annotated, Any, ClassVar, Literal
 from uuid import UUID
@@ -43,12 +44,24 @@ def _require_strict_bool(value: Any) -> bool:
 def _require_iso_date(value: Any) -> date:
     if type(value) is date:
         return value
-    if isinstance(value, str):
+    if isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
         try:
             return date.fromisoformat(value)
         except ValueError:
             raise ValueError("Tanggal harus berupa string ISO YYYY-MM-DD.") from None
     raise ValueError("Tanggal harus berupa string ISO YYYY-MM-DD.")
+
+
+def _require_datetime_format(value: Any) -> str | datetime:
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, str) and re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}"
+        r"(?:[.][0-9]+)?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})",
+        value,
+    ):
+        return value
+    raise ValueError("Waktu harus berupa string tanggal dan waktu RFC 3339.")
 
 
 def _require_utc_datetime(value: datetime) -> datetime:
@@ -89,6 +102,7 @@ NonEmptyStr = Annotated[str, Field(min_length=1, max_length=2000)]
 PositiveDecimalStr = Annotated[str, Field(pattern=POSITIVE_DECIMAL_PATTERN)]
 UtcDateTime = Annotated[
     datetime,
+    BeforeValidator(_require_datetime_format),
     AfterValidator(_require_utc_datetime),
     PlainSerializer(_format_utc_datetime, return_type=str, when_used="json"),
 ]

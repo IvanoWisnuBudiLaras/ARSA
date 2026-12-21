@@ -265,3 +265,35 @@ def test_draft_profile_rejects_int_date_and_explicit_null_via_http():
     )
     assert res_zero.status_code == 200
     assert res_zero.json()["opening_cash"] == 0
+
+
+@pytest.mark.parametrize(
+    "field,value,status",
+    [
+        ("valid_until", "20261207", 422),
+        ("valid_until", "2026-W50-1", 422),
+        ("valid_until", "2026-02-29", 422),
+        ("valid_until", "2028-02-29", 200),
+        ("valid_until", None, 200),
+        ("observed_at", 0, 422),
+        ("observed_at", "0", 422),
+        ("observed_at", "2026-12-07T01:00:00+07:00", 422),
+        ("observed_at", "2026-12-07T01:00:00Z", 200),
+        ("observed_at", "2026-12-07T01:00:00.123+00:00", 200),
+    ],
+)
+def test_observation_iso_format_via_http(field, value, status):
+    app = create_app(Settings.from_env(VALID_TEST_ENV))
+
+    @app.post("/__test__/observations")
+    def echo(payload: ObservationContract):
+        return payload
+
+    observation = WARUNG_FIXTURE["client_requests"]["risk_input"]["observations"][0]
+    with TestClient(app) as client:
+        response = client.post("/__test__/observations", json={**observation, field: value})
+    assert response.status_code == status
+    if status == 422:
+        error = ErrorContract.model_validate(response.json())
+        assert error.code == "VALIDATION_ERROR"
+        assert error.field == field
