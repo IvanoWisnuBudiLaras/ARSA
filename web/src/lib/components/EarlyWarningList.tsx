@@ -8,12 +8,13 @@ import type {
 	RiskDetailSummary
 } from '@/lib/contracts/alerts';
 import {
+	applyAlertReadOverrides,
 	countUnreadActiveAlerts,
 	deduplicateAlerts,
 	mapAlertBadge,
 	sanitizeRiskHref
 } from '@/lib/utils/alerts';
-import { formatRupiah } from '@/lib/utils/format';
+import { formatRupiah, formatRupiahDelta } from '@/lib/utils/format';
 import { Button } from './Button';
 import { StatusBadge } from './StatusBadge';
 
@@ -21,8 +22,22 @@ interface EarlyWarningListProps {
 	data: EarlyWarningViewData;
 	initialRiskId?: string;
 	onRetry?: () => void;
-	onToggleRead?: (alert: EarlyWarningItem, nextRead: boolean) => void;
+	onToggleRead?: (alert: EarlyWarningItem, nextRead: boolean, memberIds: string[]) => void;
 	onOpenRisk?: (alert: EarlyWarningItem) => void;
+	onCloseRisk?: () => void;
+}
+
+function mapRiskStatusLabel(status: RiskDetailSummary['status']): string {
+	switch (status) {
+		case 'kritis':
+			return 'Risiko aktif';
+		case 'waspada':
+			return 'Perlu ditinjau';
+		case 'stabil':
+			return 'Risiko stabil';
+		case 'belum-lengkap':
+			return 'Data risiko belum lengkap';
+	}
 }
 
 export function EarlyWarningList({
@@ -30,21 +45,19 @@ export function EarlyWarningList({
 	initialRiskId,
 	onRetry,
 	onToggleRead,
-	onOpenRisk
+	onOpenRisk,
+	onCloseRisk
 }: EarlyWarningListProps) {
 	const [readOverrides, setReadOverrides] = useState<Record<string, boolean>>({});
 	const [activeRiskId, setActiveRiskId] = useState<string | null>(initialRiskId ?? null);
 	const [announcement, setAnnouncement] = useState('');
+	const headingRef = useRef<HTMLHeadingElement | null>(null);
 	const detailRef = useRef<HTMLElement | null>(null);
 	const lastTriggerIdRef = useRef<string | null>(null);
+	const shouldRestoreFocusRef = useRef(false);
 
 	const mergedAlerts = useMemo<EarlyWarningItem[]>(() => {
-		return data.alerts.map((alert) => {
-			if (Object.prototype.hasOwnProperty.call(readOverrides, alert.id)) {
-				return { ...alert, read: readOverrides[alert.id] };
-			}
-			return alert;
-		});
+		return applyAlertReadOverrides(data.alerts, readOverrides);
 	}, [data.alerts, readOverrides]);
 
 	const items = useMemo<DeduplicatedEarlyWarning[]>(() => {
@@ -52,6 +65,10 @@ export function EarlyWarningList({
 	}, [mergedAlerts]);
 
 	const unreadActiveCount = useMemo(() => countUnreadActiveAlerts(items), [items]);
+	const unreadOtherCount = useMemo(
+		() => items.filter((item) => item.alert.status !== 'aktif' && !item.alert.read).length,
+		[items]
+	);
 
 	const riskById = useMemo(() => {
 		const map = new Map<string, RiskDetailSummary>();
@@ -62,24 +79,37 @@ export function EarlyWarningList({
 	}, [data.risks]);
 
 	useEffect(() => {
+		setActiveRiskId(initialRiskId ?? null);
+	}, [initialRiskId]);
+
+	useEffect(() => {
 		if (activeRiskId && detailRef.current) {
 			detailRef.current.focus();
+			return;
+		}
+		if (!activeRiskId && shouldRestoreFocusRef.current) {
+			shouldRestoreFocusRef.current = false;
+			const returnId = lastTriggerIdRef.current;
+			lastTriggerIdRef.current = null;
+			const trigger = returnId ? document.getElementById(`warning-action-${returnId}`) : null;
+			(trigger ?? headingRef.current)?.focus();
 		}
 	}, [activeRiskId]);
 
-	const handleToggleRead = (alert: EarlyWarningItem) => {
-		const nextRead = !alert.read;
-		setReadOverrides((prev) => ({ ...prev, [alert.id]: nextRead }));
+	const handleToggleRead = (item: DeduplicatedEarlyWarning) => {
+		const nextRead = !item.alert.read;
+		setReadOverrides((prev) => ({ ...prev, [item.key]: nextRead }));
 		setAnnouncement(
 			nextRead
-				? `Peringatan "${alert.title}" ditandai sudah dibaca.`
-				: `Peringatan "${alert.title}" ditandai belum dibaca.`
+				? `Peringatan "${item.alert.title}" ditandai sudah dibaca.`
+				: `Peringatan "${item.alert.title}" ditandai belum dibaca.`
 		);
-		onToggleRead?.(alert, nextRead);
+		onToggleRead?.(item.alert, nextRead, item.memberIds);
 	};
 
 	const handleOpenRisk = (alert: EarlyWarningItem) => {
 		lastTriggerIdRef.current = alert.id;
+		shouldRestoreFocusRef.current = false;
 		setActiveRiskId(alert.riskId);
 		if (riskById.has(alert.riskId)) {
 			setAnnouncement(`Membuka risiko: ${riskById.get(alert.riskId)?.title ?? alert.title}.`);
@@ -90,16 +120,104 @@ export function EarlyWarningList({
 	};
 
 	const handleCloseRisk = () => {
-		const returnId = lastTriggerIdRef.current;
+		shouldRestoreFocusRef.current = true;
 		setActiveRiskId(null);
 		setAnnouncement('Kembali ke daftar peringatan dini.');
-		if (returnId) {
-			requestAnimationFrame(() => {
-				const trigger = document.getElementById(`warning-action-${returnId}`);
-				trigger?.focus();
-			});
-		}
+		onCloseRisk?.();
 	};
+
+	const renderRiskDetail = (selectedRisk: RiskDetailSummary | null) => (
+		<article
+			ref={detailRef}
+			tabIndex={-1}
+			className={
+				selectedRisk
+					? `warning-detail warning-detail-${selectedRisk.status}`
+					: 'warning-detail warning-detail-belum-lengkap'
+			}
+			aria-labelledby="risiko-terpilih-heading"
+		>
+			{selectedRisk ? (
+				<>
+					<div className="warning-item-top">
+						<StatusBadge
+							status={selectedRisk.status}
+							label={mapRiskStatusLabel(selectedRisk.status)}
+						/>
+						<span className="period-pill">{selectedRisk.periodLabel}</span>
+					</div>
+					<h3 id="risiko-terpilih-heading" className="warning-detail-title">
+						{selectedRisk.title}
+					</h3>
+					<dl className="warning-detail-metrics">
+						<div>
+							<dt>Perkiraan kas akhir</dt>
+							<dd className="tabular-num">
+								{Number.isFinite(selectedRisk.projectedCash)
+									? formatRupiah(selectedRisk.projectedCash)
+									: 'Belum tersedia'}
+							</dd>
+						</div>
+						<div>
+							<dt>Batas aman kas</dt>
+							<dd className="tabular-num">
+								{Number.isFinite(selectedRisk.reserveLimit)
+									? formatRupiah(selectedRisk.reserveLimit)
+									: 'Belum tersedia'}
+							</dd>
+						</div>
+						{selectedRisk.shortfallAmount !== null &&
+							Number.isFinite(selectedRisk.shortfallAmount) && (
+								<div>
+									<dt>
+										{selectedRisk.shortfallAmount < 0
+											? 'Kekurangan dari batas aman'
+											: 'Selisih dari batas aman'}
+									</dt>
+									<dd
+										className={
+											selectedRisk.shortfallAmount < 0
+												? 'tabular-num text-critical'
+												: selectedRisk.shortfallAmount > 0
+													? 'tabular-num text-stable'
+													: 'tabular-num'
+										}
+									>
+										{selectedRisk.shortfallAmount < 0
+											? formatRupiah(Math.abs(selectedRisk.shortfallAmount))
+											: formatRupiahDelta(selectedRisk.shortfallAmount)}
+									</dd>
+								</div>
+							)}
+					</dl>
+					<p className="warning-summary">{selectedRisk.cause}</p>
+					{selectedRisk.nextStepLabel && (
+						<p className="warning-note">{selectedRisk.nextStepLabel}</p>
+					)}
+					{selectedRisk.sourceLabel && (
+						<p className="warning-meta">Sumber: {selectedRisk.sourceLabel}</p>
+					)}
+				</>
+			) : (
+				<>
+					<div className="warning-item-top">
+						<StatusBadge status="belum-lengkap" label="Risiko tidak tersedia" />
+					</div>
+					<h3 id="risiko-terpilih-heading" className="warning-detail-title">
+						Catatan risiko tidak ditemukan
+					</h3>
+					<p className="warning-summary">
+						Risiko yang dituju sudah dipindahkan, selesai, atau tidak lagi tersedia. Anda dapat kembali memeriksa daftar peringatan lain.
+					</p>
+				</>
+			)}
+			<div className="warning-actions">
+				<Button variant="secondary" onClick={handleCloseRisk}>
+					Kembali ke peringatan
+				</Button>
+			</div>
+		</article>
+	);
 
 	if (data.state === 'loading') {
 		return (
@@ -110,7 +228,9 @@ export function EarlyWarningList({
 			>
 				<div className="panel-head">
 					<div className="warning-head-row">
-						<h2 id="peringatan-dini-heading">Peringatan dini</h2>
+						<h2 id="peringatan-dini-heading" ref={headingRef} tabIndex={-1}>
+							Peringatan dini
+						</h2>
 						<StatusBadge status="belum-lengkap" label="Memuat peringatan" />
 					</div>
 					<p className="panel-desc" role="status" aria-live="polite">
@@ -130,7 +250,9 @@ export function EarlyWarningList({
 			>
 				<div className="panel-head">
 					<div className="warning-head-row">
-						<h2 id="peringatan-dini-heading">Peringatan dini</h2>
+						<h2 id="peringatan-dini-heading" ref={headingRef} tabIndex={-1}>
+							Peringatan dini
+						</h2>
 						<StatusBadge status="kritis" label="Gagal memuat" />
 					</div>
 					<p className="panel-desc" role="alert">
@@ -152,6 +274,8 @@ export function EarlyWarningList({
 		);
 	}
 
+	const selectedRisk = activeRiskId ? riskById.get(activeRiskId) ?? null : null;
+
 	if (data.state === 'empty' || items.length === 0) {
 		return (
 			<section
@@ -159,9 +283,14 @@ export function EarlyWarningList({
 				aria-labelledby="peringatan-dini-heading"
 				aria-busy="false"
 			>
+				<p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+					{announcement}
+				</p>
 				<div className="panel-head">
 					<div className="warning-head-row">
-						<h2 id="peringatan-dini-heading">Peringatan dini</h2>
+						<h2 id="peringatan-dini-heading" ref={headingRef} tabIndex={-1}>
+							Peringatan dini
+						</h2>
 						<StatusBadge status="belum-lengkap" label="Belum ada peringatan" />
 					</div>
 					<p className="panel-desc">
@@ -169,6 +298,7 @@ export function EarlyWarningList({
 							'Belum ada peringatan dini untuk usaha ini. Lengkapi data usaha agar ARSA dapat memantau perubahan yang mengancam uang belanja.'}
 					</p>
 				</div>
+				{activeRiskId !== null && renderRiskDetail(selectedRisk)}
 				<div className="warning-actions">
 					<Button variant="secondary" href={data.emptyActionHref ?? '/'}>
 						{data.emptyActionLabel ?? 'Lengkapi data usaha'}
@@ -177,8 +307,6 @@ export function EarlyWarningList({
 			</section>
 		);
 	}
-
-	const selectedRisk = activeRiskId ? riskById.get(activeRiskId) ?? null : null;
 
 	return (
 		<section
@@ -192,13 +320,23 @@ export function EarlyWarningList({
 
 			<div className="panel-head">
 				<div className="warning-head-row">
-					<h2 id="peringatan-dini-heading">Peringatan dini</h2>
+					<h2 id="peringatan-dini-heading" ref={headingRef} tabIndex={-1}>
+						Peringatan dini
+					</h2>
 					<StatusBadge
-						status={unreadActiveCount > 0 ? 'kritis' : 'stabil'}
+						status={
+							unreadActiveCount > 0
+								? 'kritis'
+								: unreadOtherCount > 0
+									? 'belum-lengkap'
+									: 'stabil'
+						}
 						label={
 							unreadActiveCount > 0
 								? `${unreadActiveCount} belum dibaca`
-								: 'Semua sudah dibaca'
+								: unreadOtherCount > 0
+									? 'Tidak ada peringatan aktif baru'
+									: 'Semua sudah dibaca'
 						}
 					/>
 				</div>
@@ -207,75 +345,11 @@ export function EarlyWarningList({
 				</p>
 			</div>
 
-			{activeRiskId !== null && (
-				<article
-					ref={detailRef}
-					tabIndex={-1}
-					className={
-						selectedRisk
-							? `warning-detail warning-detail-${selectedRisk.status}`
-							: 'warning-detail warning-detail-belum-lengkap'
-					}
-					aria-labelledby="risiko-terpilih-heading"
-				>
-					{selectedRisk ? (
-						<>
-							<div className="warning-item-top">
-								<StatusBadge status={selectedRisk.status} label="Risiko aktif" />
-								<span className="period-pill">{selectedRisk.periodLabel}</span>
-							</div>
-							<h3 id="risiko-terpilih-heading" className="warning-detail-title">
-								{selectedRisk.title}
-							</h3>
-							<dl className="warning-detail-metrics">
-								<div>
-									<dt>Perkiraan kas akhir</dt>
-									<dd className="tabular-num">{formatRupiah(selectedRisk.projectedCash)}</dd>
-								</div>
-								<div>
-									<dt>Batas aman kas</dt>
-									<dd className="tabular-num">{formatRupiah(selectedRisk.reserveLimit)}</dd>
-								</div>
-								{selectedRisk.shortfallAmount !== null && (
-									<div>
-										<dt>Kekurangan dari batas aman</dt>
-										<dd className="tabular-num text-critical">
-											{formatRupiah(Math.abs(selectedRisk.shortfallAmount))}
-										</dd>
-									</div>
-								)}
-							</dl>
-							<p className="warning-summary">{selectedRisk.cause}</p>
-							{selectedRisk.nextStepLabel && (
-								<p className="warning-note">{selectedRisk.nextStepLabel}</p>
-							)}
-							{selectedRisk.sourceLabel && (
-								<p className="warning-meta">Sumber: {selectedRisk.sourceLabel}</p>
-							)}
-						</>
-					) : (
-						<>
-							<div className="warning-item-top">
-								<StatusBadge status="belum-lengkap" label="Risiko tidak tersedia" />
-							</div>
-							<h3 id="risiko-terpilih-heading" className="warning-detail-title">
-								Catatan risiko tidak ditemukan
-							</h3>
-							<p className="warning-summary">
-								Risiko yang dituju sudah dipindahkan, selesai, atau tidak lagi tersedia. Anda dapat kembali memeriksa daftar peringatan lain.
-							</p>
-						</>
-					)}
-					<div className="warning-actions">
-						<Button variant="secondary" onClick={handleCloseRisk}>
-							Kembali ke peringatan
-						</Button>
-					</div>
-				</article>
-			)}
+			{activeRiskId !== null && renderRiskDetail(selectedRisk)}
 
 			<ul className="warning-list" aria-label="Daftar peringatan dini">
-				{items.map(({ key, alert, occurrences }) => {
+				{items.map((item) => {
+					const { key, alert, occurrences } = item;
 					const badge = mapAlertBadge(alert);
 					const safeHref = alert.riskAvailable ? sanitizeRiskHref(alert.riskHref) : null;
 					const hasShortfall =
@@ -353,12 +427,12 @@ export function EarlyWarningList({
 									<Button variant="primary" href={safeHref}>
 										Buka risiko
 									</Button>
+								) : activeRiskId !== null ? (
+									<Button variant="secondary" onClick={handleCloseRisk}>
+										Kembali ke daftar risiko
+									</Button>
 								) : (
-									<Button
-										variant="secondary"
-										href="/risiko"
-										onClick={activeRiskId ? handleCloseRisk : undefined}
-									>
+									<Button variant="secondary" href="/risiko">
 										Kembali ke daftar risiko
 									</Button>
 								)}
@@ -367,7 +441,7 @@ export function EarlyWarningList({
 									type="button"
 									className="arsa-btn arsa-btn-ghost"
 									aria-pressed={alert.read}
-									onClick={() => handleToggleRead(alert)}
+									onClick={() => handleToggleRead(item)}
 								>
 									{alert.read ? 'Tandai belum dibaca' : 'Tandai sudah dibaca'}
 								</button>

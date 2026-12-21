@@ -47,4 +47,5 @@ export interface DeduplicatedEarlyWarning {
 	key: string;
 	alert: EarlyWarningItem;
 	occurrences: number;
+	memberIds: string[];
 }
