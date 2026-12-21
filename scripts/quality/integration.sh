@@ -3,7 +3,13 @@ set -euo pipefail
 
 # Pemeriksaan kompatibilitas lintas modul (web & api) tanpa menduplikasi gate backend.
 # Catatan: integrasi nyata web-API dan PostgreSQL berstatus NOT TESTED sampai #7/#8.
-python3 - <<'PY'
+if ! command -v uv >/dev/null 2>&1; then
+  echo "Prasyarat hilang: uv wajib terpasang untuk instalasi dependensi terkunci (api/uv.lock)." >&2
+  exit 2
+fi
+
+uv sync --project api --frozen --group dev
+uv run --project api --frozen --group dev python - <<'PY'
 import json
 from pathlib import Path
 import re
