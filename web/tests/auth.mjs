@@ -20,6 +20,7 @@ const SESSION_ACTIVE = {
 	expires_at: '2026-12-07T09:15:00+07:00',
 	csrf_token: 'csrf-sintetis-browser'
 };
+const FIXED_NOW = Date.parse('2026-12-07T08:15:00+07:00');
 
 function serveStatic(pathname) {
 	if (pathname === '/') return resolve(root, 'index.html');
@@ -76,6 +77,19 @@ try {
 		await context.tracing.start({ screenshots: true, snapshots: true });
 		const page = await context.newPage();
 		page.setDefaultTimeout(10000);
+		await page.addInitScript((fixedNow) => {
+			const RealDate = Date;
+			class FixedDate extends RealDate {
+				constructor(...args) {
+					super(...(args.length > 0 ? args : [fixedNow]));
+				}
+
+				static now() {
+					return fixedNow;
+				}
+			}
+			window.Date = FixedDate;
+		}, FIXED_NOW);
 
 		let sessionState = null;
 		let challengeHandler = null;
