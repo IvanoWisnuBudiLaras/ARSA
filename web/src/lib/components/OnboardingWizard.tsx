@@ -10,6 +10,7 @@ import type {
 	OnboardingFieldErrors,
 	OnboardingIngredientDraft,
 	OnboardingProductDraft,
+	OnboardingProductKind,
 	OnboardingStepId,
 	OnboardingSupplierDraft
 } from '@/lib/contracts/onboarding';
@@ -20,12 +21,15 @@ import {
 	createEmptyIngredient,
 	createEmptyProduct,
 	createEmptySupplier,
+	getProductKind,
 	validateOnboardingStep
 } from '@/lib/utils/onboarding';
 
 interface OnboardingWizardProps {
 	initialDraft: OnboardingDraft;
 }
+
+type FocusRequest = { id?: string; kind?: 'error-summary' | 'heading' };
 
 const STEP_IDS: OnboardingStepId[] = ONBOARDING_STEPS.map((s) => s.id);
 
@@ -34,6 +38,7 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 	const seqRef = useRef(1);
 	const headingRef = useRef<HTMLHeadingElement>(null);
 	const errorSummaryRef = useRef<HTMLDivElement>(null);
+	const pendingFocusRef = useRef<FocusRequest | null>(null);
 	const hasMountedRef = useRef(false);
 
 	const [draft, setDraft] = useState<OnboardingDraft>(() => initialDraft);
@@ -41,13 +46,33 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 	const [submittedSteps, setSubmittedSteps] = useState<Partial<Record<OnboardingStepId, boolean>>>(
 		{}
 	);
-	const [stepErrors, setStepErrors] = useState<OnboardingFieldErrors>({});
+	const [focusTick, setFocusTick] = useState(0);
 	const [announcement, setAnnouncement] = useState('');
 	const [confirmed, setConfirmed] = useState<ConfirmedOnboardingSnapshot | null>(null);
 
 	const currentIndex = STEP_IDS.indexOf(currentStep);
 	const currentMeta = ONBOARDING_STEPS[currentIndex];
 	const review = useMemo(() => buildOnboardingReview(draft), [draft]);
+
+	const currentStepValidation = useMemo<OnboardingFieldErrors>(
+		() => (currentStep === 'tinjauan' ? {} : validateOnboardingStep(currentStep, draft)),
+		[currentStep, draft]
+	);
+
+	const extraStepBlockingMessages = useMemo(() => {
+		if (currentStep === 'tinjauan' || !submittedSteps[currentStep]) return [];
+		return review.blockingIssues
+			.filter(
+				(issue) =>
+					issue.step === currentStep &&
+					!(issue.fieldKey && issue.fieldKey in currentStepValidation)
+			)
+			.map((issue) => issue.message);
+	}, [currentStep, currentStepValidation, review.blockingIssues, submittedSteps]);
+
+	const activeErrorList = submittedSteps[currentStep]
+		? [...Object.values(currentStepValidation), ...extraStepBlockingMessages]
+		: [];
 
 	const allIngredients = useMemo(() => {
 		const list: Array<{
@@ -56,7 +81,8 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 			ingredient: OnboardingIngredientDraft;
 		}> = [];
 		draft.products.forEach((product, pIndex) => {
-			const pName = product.name.trim() || `Produk ${pIndex + 1}`;
+			const kind = getProductKind(product);
+			const pName = product.name.trim() || `${kind === 'layanan' ? 'Layanan' : 'Produk'} ${pIndex + 1}`;
 			product.ingredients.forEach((ingredient) => {
 				list.push({ productId: product.id, productName: pName, ingredient });
 			});
@@ -69,8 +95,28 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 			hasMountedRef.current = true;
 			return;
 		}
+		const req = pendingFocusRef.current;
+		pendingFocusRef.current = null;
+		if (req?.kind === 'error-summary') {
+			if (errorSummaryRef.current) {
+				errorSummaryRef.current.focus();
+				return;
+			}
+		}
+		if (req?.id) {
+			const target = document.getElementById(req.id);
+			if (target instanceof HTMLElement) {
+				target.focus();
+				return;
+			}
+		}
 		headingRef.current?.focus();
-	}, [currentStep]);
+	}, [currentStep, focusTick]);
+
+	function requestFocus(req: FocusRequest) {
+		pendingFocusRef.current = req;
+		setFocusTick((tick) => tick + 1);
+	}
 
 	function nextLocalId(prefix: string): string {
 		const n = seqRef.current++;
@@ -84,15 +130,66 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 		}
 	}
 
-	function goToStep(target: OnboardingStepId, message?: string) {
-		setStepErrors({});
+	function resolveFieldElementId(fieldKey?: string): string | undefined {
+		if (!fieldKey) return undefined;
+		if (fieldKey === 'businessName') return 'nama-usaha';
+		if (fieldKey === 'periodStart') return 'periode-mulai';
+		if (fieldKey === 'periodEnd') return 'periode-selesai';
+		if (fieldKey === 'openingCash') return 'onboarding-saldo-awal';
+		if (fieldKey === 'reserveLimit') return 'onboarding-batas-aman';
+		if (fieldKey === 'fixedCost') return 'onboarding-biaya-tetap';
+		if (fieldKey === 'products') return 'tambah-produk-btn';
+		if (fieldKey === 'products.revenueOverflow' || fieldKey === 'products.costOverflow') {
+			return draft.products[0] ? `${draft.products[0].id}-volume` : 'tambah-produk-btn';
+		}
+		const productMatch = /^product\.(.+)\.(name|unit|volume|sellingPrice|ingredients)$/.exec(
+			fieldKey
+		);
+		if (productMatch) {
+			const [, pid, prop] = productMatch;
+			if (prop === 'name') return `${pid}-nama`;
+			if (prop === 'unit') return `${pid}-satuan`;
+			if (prop === 'volume') return `${pid}-volume`;
+			if (prop === 'sellingPrice') return `${pid}-harga-jual`;
+			if (prop === 'ingredients') return `${pid}-tambah-bahan`;
+		}
+		const ingredientMatch = /^ingredient\.(.+)\.(name|unit|quantityPerUnit|unitPrice)$/.exec(
+			fieldKey
+		);
+		if (ingredientMatch) {
+			const [, iid, prop] = ingredientMatch;
+			if (prop === 'name') return `${iid}-nama`;
+			if (prop === 'unit') return `${iid}-satuan`;
+			if (prop === 'quantityPerUnit') return `${iid}-jumlah`;
+			if (prop === 'unitPrice') return `${iid}-harga`;
+		}
+		const supplierMatch = /^supplier\.(.+)\.name$/.exec(fieldKey);
+		if (supplierMatch) {
+			return `${supplierMatch[1]}-nama`;
+		}
+		return undefined;
+	}
+
+	function goToStep(target: OnboardingStepId, message?: string, focusTargetId?: string) {
 		setCurrentStep(target);
+		requestFocus(focusTargetId ? { id: focusTargetId } : { kind: 'heading' });
 		const targetMeta = ONBOARDING_STEPS.find((s) => s.id === target);
 		setAnnouncement(
 			message ??
 				(targetMeta
 					? `Tahap ${targetMeta.number} dari ${ONBOARDING_STEPS.length}: ${targetMeta.label}`
 					: '')
+		);
+	}
+
+	function handleFixIssue(step: Exclude<OnboardingStepId, 'tinjauan'>, fieldKey?: string) {
+		setSubmittedSteps((prev) => ({ ...prev, [step]: true }));
+		const focusTargetId = resolveFieldElementId(fieldKey);
+		const targetMeta = ONBOARDING_STEPS.find((s) => s.id === step);
+		goToStep(
+			step,
+			targetMeta ? `Beralih ke tahap ${targetMeta.label} untuk memperbaiki isian.` : undefined,
+			focusTargetId
 		);
 	}
 
@@ -111,14 +208,11 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 		const errors = validateOnboardingStep(currentStep, draft);
 		setSubmittedSteps((prev) => ({ ...prev, [currentStep]: true }));
 		if (Object.keys(errors).length > 0) {
-			setStepErrors(errors);
 			const count = Object.keys(errors).length;
 			setAnnouncement(
 				`Ada ${count} isian pada tahap ${currentMeta.label} yang perlu diperbaiki.`
 			);
-			requestAnimationFrame(() => {
-				errorSummaryRef.current?.focus();
-			});
+			requestFocus({ kind: 'error-summary' });
 			return;
 		}
 		const nextStep = STEP_IDS[currentIndex + 1];
@@ -129,7 +223,10 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 
 	function handleConfirm() {
 		if (!review.canConfirm) {
-			setAnnouncement('Draf belum dapat dikonfirmasi. Perbaiki isian yang ditandai terlebih dahulu.');
+			setConfirmed(null);
+			setAnnouncement(
+				'Draf belum dapat dikonfirmasi. Perbaiki isian yang ditandai terlebih dahulu.'
+			);
 			return;
 		}
 		const snapshot: ConfirmedOnboardingSnapshot = {
@@ -147,35 +244,22 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 	}
 
 	function fieldError(key: string): string | undefined {
-		if (stepErrors[key]) return stepErrors[key];
 		if (submittedSteps[currentStep]) {
-			const live = validateOnboardingStep(currentStep, draft);
-			return live[key];
+			return currentStepValidation[key];
 		}
 		// Tampilkan penolakan segera untuk volume negatif walaupun belum klik Lanjut.
-		if (key.endsWith('.volume')) {
-			const live = validateOnboardingStep('produk-resep', draft);
-			const msg = live[key];
+		if (currentStep === 'produk-resep' && key.endsWith('.volume')) {
+			const msg = currentStepValidation[key];
 			if (msg && msg.includes('negatif')) return msg;
 		}
 		return undefined;
 	}
 
-	function clearSingleError(key: string) {
-		if (stepErrors[key]) {
-			setStepErrors((prev) => {
-				const copy = { ...prev };
-				delete copy[key];
-				return copy;
-			});
-		}
-	}
-
 	function handleAddProduct() {
 		const product = createEmptyProduct(nextLocalId('produk'));
 		updateDraft((prev) => ({ ...prev, products: [...prev.products, product] }));
-		clearSingleError('products');
-		setAnnouncement('Satu baris produk baru ditambahkan.');
+		setAnnouncement('Satu baris produk atau layanan baru ditambahkan.');
+		requestFocus({ id: `${product.id}-jenis` });
 	}
 
 	function handleRemoveProduct(productId: string) {
@@ -183,7 +267,8 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 			...prev,
 			products: prev.products.filter((p) => p.id !== productId)
 		}));
-		setAnnouncement('Produk dihapus dari draf.');
+		setAnnouncement('Produk atau layanan dihapus dari draf.');
+		requestFocus({ id: 'tambah-produk-btn' });
 	}
 
 	function handleUpdateProduct(
@@ -194,7 +279,6 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 			...prev,
 			products: prev.products.map((p) => (p.id === productId ? { ...p, ...patch } : p))
 		}));
-		Object.keys(patch).forEach((k) => clearSingleError(`product.${productId}.${k}`));
 	}
 
 	function handleAddIngredient(productId: string) {
@@ -205,8 +289,8 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 				p.id === productId ? { ...p, ingredients: [...p.ingredients, ingredient] } : p
 			)
 		}));
-		clearSingleError(`product.${productId}.ingredients`);
 		setAnnouncement('Satu baris bahan baru ditambahkan.');
+		requestFocus({ id: `${ingredient.id}-nama` });
 	}
 
 	function handleRemoveIngredient(productId: string, ingredientId: string) {
@@ -218,7 +302,8 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 					: p
 			)
 		}));
-		setAnnouncement('Bahan dihapus dari produk.');
+		setAnnouncement('Bahan dihapus dari item.');
+		requestFocus({ id: `${productId}-tambah-bahan` });
 	}
 
 	function handleUpdateIngredient(
@@ -239,13 +324,13 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 					: p
 			)
 		}));
-		Object.keys(patch).forEach((k) => clearSingleError(`ingredient.${ingredientId}.${k}`));
 	}
 
 	function handleAddSupplier() {
 		const supplier = createEmptySupplier(nextLocalId('pemasok'));
 		updateDraft((prev) => ({ ...prev, suppliers: [...prev.suppliers, supplier] }));
 		setAnnouncement('Satu baris pemasok baru ditambahkan.');
+		requestFocus({ id: `${supplier.id}-nama` });
 	}
 
 	function handleRemoveSupplier(supplierId: string) {
@@ -260,6 +345,7 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 			}))
 		}));
 		setAnnouncement('Pemasok dihapus dari draf.');
+		requestFocus({ id: 'tambah-pemasok-btn' });
 	}
 
 	function handleUpdateSupplier(
@@ -270,7 +356,6 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 			...prev,
 			suppliers: prev.suppliers.map((s) => (s.id === supplierId ? { ...s, ...patch } : s))
 		}));
-		Object.keys(patch).forEach((k) => clearSingleError(`supplier.${supplierId}.${k}`));
 	}
 
 	function handleToggleSupplierIngredient(
@@ -283,8 +368,6 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 			supplierId: checked ? supplierId : ''
 		});
 	}
-
-	const activeErrorList = Object.values(stepErrors);
 
 	return (
 		<div className="onboarding-root">
@@ -375,10 +458,9 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 										id="nama-usaha"
 										type="text"
 										value={draft.businessName}
-										onChange={(e) => {
-											updateDraft((prev) => ({ ...prev, businessName: e.target.value }));
-											clearSingleError('businessName');
-										}}
+										onChange={(e) =>
+											updateDraft((prev) => ({ ...prev, businessName: e.target.value }))
+										}
 										aria-invalid={Boolean(fieldError('businessName'))}
 										aria-describedby={fieldError('businessName') ? 'nama-usaha-error' : undefined}
 										className="field-input"
@@ -407,7 +489,7 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 										className="field-input"
 									/>
 								</div>
-								<p className="field-helper">Misalnya bidang makanan, minuman, atau perdagangan.</p>
+								<p className="field-helper">Misalnya bidang makanan, minuman, jasa, atau perdagangan.</p>
 							</div>
 
 							<div className="field">
@@ -441,10 +523,9 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 										id="periode-mulai"
 										type="date"
 										value={draft.periodStart}
-										onChange={(e) => {
-											updateDraft((prev) => ({ ...prev, periodStart: e.target.value }));
-											clearSingleError('periodStart');
-										}}
+										onChange={(e) =>
+											updateDraft((prev) => ({ ...prev, periodStart: e.target.value }))
+										}
 										aria-invalid={Boolean(fieldError('periodStart'))}
 										aria-describedby={fieldError('periodStart') ? 'periode-mulai-error' : undefined}
 										className="field-input"
@@ -470,17 +551,21 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 										id="periode-selesai"
 										type="date"
 										value={draft.periodEnd}
-										onChange={(e) => {
-											updateDraft((prev) => ({ ...prev, periodEnd: e.target.value }));
-											clearSingleError('periodEnd');
-										}}
+										onChange={(e) =>
+											updateDraft((prev) => ({ ...prev, periodEnd: e.target.value }))
+										}
 										aria-invalid={Boolean(fieldError('periodEnd'))}
 										aria-describedby={
-											fieldError('periodEnd') ? 'periode-selesai-error' : undefined
+											fieldError('periodEnd')
+												? 'periode-selesai-helper periode-selesai-error'
+												: 'periode-selesai-helper'
 										}
 										className="field-input"
 									/>
 								</div>
+								<p id="periode-selesai-helper" className="field-helper">
+									Termasuk tanggal mulai dan selesai, tepat 7 hari kalender.
+								</p>
 								{fieldError('periodEnd') && (
 									<p id="periode-selesai-error" className="field-error" role="alert">
 										{fieldError('periodEnd')}
@@ -492,8 +577,8 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 						<div className="onboarding-note">
 							<strong>Cara hitung transaksi</strong>
 							<p>
-								Tahap awal ini mencatat transaksi tunai dalam rupiah utuh selama periode yang Anda
-								pilih.
+								Tahap awal ini mencatat transaksi tunai dalam rupiah utuh selama satu minggu
+								(7 hari kalender) yang Anda pilih.
 							</p>
 						</div>
 
@@ -515,14 +600,10 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 								id="onboarding-saldo-awal"
 								label="Saldo awal"
 								unitPrefix="Rp"
-								min={0}
 								required
 								value={draft.openingCash}
-								onChange={(value) => {
-									updateDraft((prev) => ({ ...prev, openingCash: value }));
-									clearSingleError('openingCash');
-								}}
-								helper="Uang tunai yang tersedia di awal periode."
+								onChange={(value) => updateDraft((prev) => ({ ...prev, openingCash: value }))}
+								helper="Uang tunai yang tersedia di awal minggu; saldo defisit boleh dicatat."
 								error={fieldError('openingCash')}
 							/>
 
@@ -533,10 +614,7 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 								min={0}
 								required
 								value={draft.reserveLimit}
-								onChange={(value) => {
-									updateDraft((prev) => ({ ...prev, reserveLimit: value }));
-									clearSingleError('reserveLimit');
-								}}
+								onChange={(value) => updateDraft((prev) => ({ ...prev, reserveLimit: value }))}
 								helper="Uang minimal yang harus tersisa untuk belanja berikutnya."
 								error={fieldError('reserveLimit')}
 							/>
@@ -548,10 +626,7 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 								min={0}
 								required
 								value={draft.fixedCost}
-								onChange={(value) => {
-									updateDraft((prev) => ({ ...prev, fixedCost: value }));
-									clearSingleError('fixedCost');
-								}}
+								onChange={(value) => updateDraft((prev) => ({ ...prev, fixedCost: value }))}
 								helper="Sewa, listrik, atau gaji tetap. Kosong tidak dianggap nol."
 								error={fieldError('fixedCost')}
 							/>
@@ -579,18 +654,26 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 						{draft.products.length === 0 ? (
 							<div className="onboarding-empty-box">
 								<p>
-									Belum ada produk atau layanan yang dicatat. Tambahkan minimal satu produk agar
-									perkiraan penerimaan dan kebutuhan bahan dapat dihitung.
+									Belum ada produk atau layanan yang dicatat. Tambahkan minimal satu produk atau
+									layanan agar perkiraan penerimaan dan biaya dapat dihitung.
 								</p>
-								<Button type="button" variant="secondary" onClick={handleAddProduct}>
-									Tambah produk
+								<Button
+									id="tambah-produk-btn"
+									type="button"
+									variant="secondary"
+									onClick={handleAddProduct}
+								>
+									Tambah produk atau layanan
 								</Button>
 							</div>
 						) : (
 							<div className="onboarding-stack">
 								{draft.products.map((product, pIdx) => {
 									const pPrefix = `product.${product.id}`;
-									const productLabel = product.name.trim() || `Produk ${pIdx + 1}`;
+									const productKind = getProductKind(product);
+									const isService = productKind === 'layanan';
+									const productLabel =
+										product.name.trim() || `${isService ? 'Layanan' : 'Produk'} ${pIdx + 1}`;
 									return (
 										<fieldset key={product.id} className="onboarding-card">
 											<legend className="onboarding-card-legend">{productLabel}</legend>
@@ -602,14 +685,39 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 													variant="ghost"
 													onClick={() => handleRemoveProduct(product.id)}
 												>
-													Hapus produk
+													{isService ? 'Hapus layanan' : 'Hapus produk'}
 												</Button>
 											</div>
 
 											<div className="onboarding-grid-2">
+												<div className="field onboarding-span-2">
+													<label htmlFor={`${product.id}-jenis`} className="field-label">
+														Jenis <span className="field-required">(wajib)</span>
+													</label>
+													<div className="field-control">
+														<select
+															id={`${product.id}-jenis`}
+															value={productKind}
+															onChange={(e) =>
+																handleUpdateProduct(product.id, {
+																	kind: e.target.value as OnboardingProductKind
+																})
+															}
+															className="field-input"
+														>
+															<option value="produk">Produk (memakai bahan)</option>
+															<option value="layanan">Layanan (bahan opsional)</option>
+														</select>
+													</div>
+													<p className="field-helper">
+														Pilih Layanan bila tidak menggunakan bahan resep.
+													</p>
+												</div>
+
 												<div className="field">
 													<label htmlFor={`${product.id}-nama`} className="field-label">
-														Nama produk <span className="field-required">(wajib)</span>
+														{isService ? 'Nama layanan' : 'Nama produk'}{' '}
+														<span className="field-required">(wajib)</span>
 													</label>
 													<div
 														className={
@@ -647,7 +755,8 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 
 												<div className="field">
 													<label htmlFor={`${product.id}-satuan`} className="field-label">
-														Satuan produk <span className="field-required">(wajib)</span>
+														{isService ? 'Satuan layanan' : 'Satuan produk'}{' '}
+														<span className="field-required">(wajib)</span>
 													</label>
 													<div
 														className={
@@ -672,7 +781,9 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 															className="field-input"
 														/>
 													</div>
-													<p className="field-helper">Satuan jual, misalnya porsi, bungkus, atau unit.</p>
+													<p className="field-helper">
+														Satuan jual, misalnya porsi, bungkus, sesi, atau unit.
+													</p>
 													{fieldError(`${pPrefix}.unit`) && (
 														<p
 															id={`${product.id}-satuan-error`}
@@ -714,8 +825,12 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 
 											<div className="onboarding-sublist">
 												<div className="onboarding-sublist-head">
-													<h4>Bahan untuk {productLabel}</h4>
+													<h4>
+														Bahan untuk {productLabel}
+														{isService ? ' (opsional)' : ''}
+													</h4>
 													<Button
+														id={`${product.id}-tambah-bahan`}
 														type="button"
 														variant="secondary"
 														onClick={() => handleAddIngredient(product.id)}
@@ -732,14 +847,20 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 
 												{product.ingredients.length === 0 ? (
 													<p className="field-helper">
-														Belum ada bahan untuk produk ini. Tambahkan bahan agar tautan biaya
-														terlihat di tinjauan.
+														{isService
+															? 'Belum ada bahan untuk layanan ini. Bahan bersifat opsional dan hanya perlu diisi bila ada bahan habis pakai.'
+															: 'Belum ada bahan untuk produk ini. Tambahkan minimal satu bahan, atau ubah jenis menjadi Layanan bila tidak memakai bahan.'}
 													</p>
 												) : (
 													<div className="onboarding-stack">
 														{product.ingredients.map((ing, iIdx) => {
 															const iPrefix = `ingredient.${ing.id}`;
 															const ingLabel = ing.name.trim() || `Bahan ${iIdx + 1}`;
+															const effectiveSupplierId = draft.suppliers.some(
+																(s) => s.id === ing.supplierId
+															)
+																? ing.supplierId
+																: '';
 															return (
 																<div key={ing.id} className="onboarding-ingredient-card">
 																	<div className="onboarding-card-head">
@@ -841,6 +962,7 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 																			label={`Jumlah per ${product.unit.trim() || 'satuan'}`}
 																			unitSuffix={ing.unit.trim() || 'satuan'}
 																			step={0.01}
+																			inputMode="decimal"
 																			required
 																			value={ing.quantityPerUnit}
 																			onChange={(value) =>
@@ -875,7 +997,7 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 																			<div className="field-control">
 																				<select
 																					id={`${ing.id}-pemasok`}
-																					value={ing.supplierId}
+																					value={effectiveSupplierId}
 																					onChange={(e) =>
 																						handleUpdateIngredient(product.id, ing.id, {
 																							supplierId: e.target.value
@@ -909,8 +1031,13 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 								})}
 
 								<div>
-									<Button type="button" variant="secondary" onClick={handleAddProduct}>
-										Tambah produk lain
+									<Button
+										id="tambah-produk-btn"
+										type="button"
+										variant="secondary"
+										onClick={handleAddProduct}
+									>
+										Tambah produk atau layanan lain
 									</Button>
 								</div>
 							</div>
@@ -935,7 +1062,12 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 									Belum ada pemasok yang dicatat. Pemasok membantu menelusuri asal kenaikan harga
 									bahan ke produk yang terdampak.
 								</p>
-								<Button type="button" variant="secondary" onClick={handleAddSupplier}>
+								<Button
+									id="tambah-pemasok-btn"
+									type="button"
+									variant="secondary"
+									onClick={handleAddSupplier}
+								>
 									Tambah pemasok
 								</Button>
 							</div>
@@ -1037,6 +1169,9 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 											{allIngredients.length > 0 && (
 												<div className="onboarding-sublist">
 													<h4>Bahan yang dibeli dari {supLabel}</h4>
+													<p className="field-helper">
+														Setiap bahan saat ini terhubung ke satu pemasok utama.
+													</p>
 													<ul className="checkbox-list">
 														{allIngredients.map(({ productId, productName, ingredient }) => {
 															const checked = ingredient.supplierId === supplier.id;
@@ -1073,7 +1208,12 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 								})}
 
 								<div>
-									<Button type="button" variant="secondary" onClick={handleAddSupplier}>
+									<Button
+										id="tambah-pemasok-btn"
+										type="button"
+										variant="secondary"
+										onClick={handleAddSupplier}
+									>
 										Tambah pemasok lain
 									</Button>
 								</div>
@@ -1158,7 +1298,7 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 							</dl>
 						</div>
 
-						{confirmed && (
+						{confirmed && review.canConfirm && (
 							<div className="onboarding-confirmed" role="status" aria-live="polite">
 								<strong>Draf usaha siap ditinjau ({confirmed.confirmedAt})</strong>
 								<p>
@@ -1176,12 +1316,15 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 									{review.blockingIssues.map((issue, idx) => {
 										const meta = ONBOARDING_STEPS.find((s) => s.id === issue.step);
 										return (
-											<li key={`${issue.step}-${idx}`} className="issue-item">
+											<li
+												key={`${issue.step}-${issue.fieldKey ?? idx}-${idx}`}
+												className="issue-item"
+											>
 												<span>{issue.message}</span>
 												<button
 													type="button"
 													className="inline-fix-btn"
-													onClick={() => goToStep(issue.step)}
+													onClick={() => handleFixIssue(issue.step, issue.fieldKey)}
 												>
 													Perbaiki di {meta?.label ?? issue.step}
 												</button>
@@ -1236,7 +1379,7 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 								</div>
 								<div className="meta-row">
 									<dt>Dasar transaksi</dt>
-									<dd>Tunai dalam rupiah utuh</dd>
+									<dd>Tunai dalam rupiah utuh (satu minggu)</dd>
 								</div>
 								<div className="meta-row">
 									<dt>Saldo awal</dt>
@@ -1281,6 +1424,73 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 							</dl>
 						</section>
 
+						{review.products.length > 0 && (
+							<section className="review-section" aria-labelledby="review-produk-heading">
+								<div className="review-section-head">
+									<h3 id="review-produk-heading">Ringkasan produk dan layanan</h3>
+									<div className="review-edit-links">
+										<Button
+											type="button"
+											variant="ghost"
+											onClick={() => goToStep('produk-resep')}
+										>
+											Ubah produk &amp; layanan
+										</Button>
+									</div>
+								</div>
+								<p className="field-helper table-scroll-hint">
+									Geser tabel ke samping untuk melihat seluruh kolom penerimaan dan biaya.
+								</p>
+								<div
+									className="table-scroll"
+									tabIndex={0}
+									role="region"
+									aria-label="Tabel ringkasan produk dan layanan"
+								>
+									<table className="review-table">
+										<thead>
+											<tr>
+												<th scope="col">Nama</th>
+												<th scope="col">Jenis</th>
+												<th scope="col">Volume</th>
+												<th scope="col">Harga jual</th>
+												<th scope="col">Penerimaan</th>
+												<th scope="col">Total bahan</th>
+											</tr>
+										</thead>
+										<tbody>
+											{review.products.map((item) => (
+												<tr key={item.productId}>
+													<td>{item.name}</td>
+													<td>{item.kind === 'layanan' ? 'Layanan' : 'Produk'}</td>
+													<td className="tabular-num">
+														{item.volume !== null
+															? `${item.volume} ${item.unit}`
+															: 'Belum valid'}
+													</td>
+													<td className="tabular-num">
+														{item.sellingPrice !== null
+															? formatRupiah(item.sellingPrice)
+															: 'Belum diisi'}
+													</td>
+													<td className="tabular-num">
+														{item.revenue !== null
+															? formatRupiah(item.revenue)
+															: 'Belum lengkap'}
+													</td>
+													<td className="tabular-num">
+														{item.totalIngredientCost !== null
+															? formatRupiah(item.totalIngredientCost)
+															: 'Belum lengkap'}
+													</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</div>
+							</section>
+						)}
+
 						<section className="review-section" aria-labelledby="review-tautan-heading">
 							<div className="review-section-head">
 								<h3 id="review-tautan-heading">Tautan bahan ke produk dan pemasok</h3>
@@ -1300,57 +1510,64 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 
 							{review.ingredientLinks.length === 0 ? (
 								<p className="field-helper">
-									Belum ada tautan bahan ke produk yang dapat ditampilkan.
+									{review.products.some((p) => p.kind === 'layanan')
+										? 'Tidak ada bahan tercatat. Layanan tanpa bahan tidak menambah biaya bahan.'
+										: 'Belum ada tautan bahan ke produk yang dapat ditampilkan.'}
 								</p>
 							) : (
 								<>
 									<p className="field-helper table-scroll-hint">
 										Geser tabel ke samping untuk melihat seluruh kolom harga dan pemasok.
 									</p>
-									<div className="table-scroll" role="region" aria-label="Tabel tautan bahan ke produk">
-									<table className="review-table">
-										<thead>
-											<tr>
-												<th scope="col">Produk</th>
-												<th scope="col">Volume</th>
-												<th scope="col">Bahan</th>
-												<th scope="col">Pemakaian</th>
-												<th scope="col">Harga bahan</th>
-												<th scope="col">Total bahan</th>
-												<th scope="col">Pemasok</th>
-											</tr>
-										</thead>
-										<tbody>
-											{review.ingredientLinks.map((link) => (
-												<tr key={`${link.productId}-${link.ingredientId}`}>
-													<td>{link.productName}</td>
-													<td className="tabular-num">
-														{link.productVolume !== null
-															? `${link.productVolume} ${link.productUnit}`
-															: 'Belum valid'}
-													</td>
-													<td>{link.ingredientName}</td>
-													<td className="tabular-num">
-														{link.quantityPerUnit !== null
-															? `${link.quantityPerUnit} ${link.unit}`
-															: 'Belum diisi'}
-													</td>
-													<td className="tabular-num">
-														{link.unitPrice !== null
-															? formatRupiah(link.unitPrice)
-															: 'Belum diisi'}
-													</td>
-													<td className="tabular-num">
-														{link.totalCostForVolume !== null
-															? formatRupiah(link.totalCostForVolume)
-															: 'Belum lengkap'}
-													</td>
-													<td>{link.supplierName ?? 'Belum terhubung'}</td>
+									<div
+										className="table-scroll"
+										tabIndex={0}
+										role="region"
+										aria-label="Tabel tautan bahan ke produk"
+									>
+										<table className="review-table">
+											<thead>
+												<tr>
+													<th scope="col">Produk</th>
+													<th scope="col">Volume</th>
+													<th scope="col">Bahan</th>
+													<th scope="col">Pemakaian</th>
+													<th scope="col">Harga bahan</th>
+													<th scope="col">Total bahan</th>
+													<th scope="col">Pemasok</th>
 												</tr>
-											))}
-										</tbody>
-									</table>
-								</div>
+											</thead>
+											<tbody>
+												{review.ingredientLinks.map((link) => (
+													<tr key={`${link.productId}-${link.ingredientId}`}>
+														<td>{link.productName}</td>
+														<td className="tabular-num">
+															{link.productVolume !== null
+																? `${link.productVolume} ${link.productUnit}`
+																: 'Belum valid'}
+														</td>
+														<td>{link.ingredientName}</td>
+														<td className="tabular-num">
+															{link.quantityPerUnit !== null
+																? `${link.quantityPerUnit} ${link.unit}`
+																: 'Belum diisi'}
+														</td>
+														<td className="tabular-num">
+															{link.unitPrice !== null
+																? formatRupiah(link.unitPrice)
+																: 'Belum diisi'}
+														</td>
+														<td className="tabular-num">
+															{link.totalCostForVolume !== null
+																? formatRupiah(link.totalCostForVolume)
+																: 'Belum lengkap'}
+														</td>
+														<td>{link.supplierName ?? 'Belum terhubung'}</td>
+													</tr>
+												))}
+											</tbody>
+										</table>
+									</div>
 								</>
 							)}
 						</section>
@@ -1359,7 +1576,7 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 							<Button type="button" variant="secondary" onClick={handleBack}>
 								Kembali
 							</Button>
-							{confirmed ? (
+							{confirmed && review.canConfirm ? (
 								<Button
 									type="button"
 									variant="primary"

@@ -31,8 +31,11 @@ export interface OnboardingIngredientDraft {
 	supplierId: string;
 }
 
+export type OnboardingProductKind = 'produk' | 'layanan';
+
 export interface OnboardingProductDraft {
 	id: string;
+	kind?: OnboardingProductKind;
 	name: string;
 	unit: string;
 	volume: string;
@@ -83,6 +86,7 @@ export interface IngredientProductLink {
 
 export interface ProductReviewItem {
 	productId: string;
+	kind: OnboardingProductKind;
 	name: string;
 	unit: string;
 	volume: number | null;
@@ -109,7 +113,11 @@ export interface OnboardingReviewSummary {
 	headline: string;
 	products: ProductReviewItem[];
 	ingredientLinks: IngredientProductLink[];
-	blockingIssues: Array<{ step: Exclude<OnboardingStepId, 'tinjauan'>; message: string }>;
+	blockingIssues: Array<{
+		step: Exclude<OnboardingStepId, 'tinjauan'>;
+		fieldKey?: string;
+		message: string;
+	}>;
 	advisories: string[];
 	canConfirm: boolean;
 }

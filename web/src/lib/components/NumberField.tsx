@@ -12,6 +12,7 @@ interface NumberFieldProps {
 	min?: number;
 	max?: number;
 	step?: number;
+	inputMode?: 'numeric' | 'decimal';
 	helper?: string;
 	error?: string;
 	required?: boolean;
@@ -29,6 +30,7 @@ export function NumberField({
 	min,
 	max,
 	step = 1,
+	inputMode = 'numeric',
 	helper,
 	error,
 	required = false,
@@ -66,7 +68,7 @@ export function NumberField({
 				<input
 					id={id}
 					type="number"
-					inputMode="numeric"
+					inputMode={inputMode}
 					min={min}
 					max={max}
 					step={step}
