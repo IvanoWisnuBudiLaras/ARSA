@@ -114,6 +114,102 @@ def test_production_rejects_wildcard_and_http_origin():
         )
 
 
+@pytest.mark.parametrize(
+    ("raw_origin", "expected_origin"),
+    [
+        ("https://app.example.invalid", "https://app.example.invalid"),
+        ("https://app.example.invalid:443", "https://app.example.invalid"),
+        ("https://APP.EXAMPLE.INVALID:443", "https://app.example.invalid"),
+        ("https://APP.EXAMPLE.INVALID:8443", "https://app.example.invalid:8443"),
+        ("https://[2001:DB8::1]:443", "https://[2001:db8::1]"),
+        ("https://[2001:DB8::1]:8443", "https://[2001:db8::1]:8443"),
+    ],
+)
+def test_origin_normalization_preserves_nonstandard_port_and_ipv6(
+    raw_origin: str, expected_origin: str
+):
+    settings = Settings.from_env(
+        {
+            "ARSA_ENV": "production",
+            "ARSA_DATABASE_URL": "postgresql://app@db.example.invalid/arsa",
+            "ARSA_ALLOWED_ORIGINS": raw_origin,
+        }
+    )
+    assert settings.allowed_origins == (expected_origin,)
+
+
+def test_http_default_port_normalized_in_test_env():
+    settings = Settings.from_env(
+        {
+            "ARSA_ENV": "test",
+            "ARSA_DATABASE_URL": "sqlite:///:memory:",
+            "ARSA_ALLOWED_ORIGINS": "http://LOCALHOST:80,http://[::1]:3000",
+        }
+    )
+    assert settings.allowed_origins == ("http://localhost", "http://[::1]:3000")
+
+
+@pytest.mark.parametrize(
+    "bad_origin",
+    [
+        "https://:443",
+        "https://",
+        "https://user:pass@app.example.invalid",
+        "https://user@app.example.invalid",
+        "https://@app.example.invalid",
+        "https://app.example.invalid:0",
+    ],
+)
+def test_origin_rejects_empty_host_userinfo_and_port_zero(bad_origin: str):
+    with pytest.raises(ConfigurationError, match="ARSA_ALLOWED_ORIGINS") as exc_info:
+        Settings.from_env(
+            {
+                "ARSA_ENV": "production",
+                "ARSA_DATABASE_URL": "postgresql://app@db.example.invalid/arsa",
+                "ARSA_ALLOWED_ORIGINS": bad_origin,
+            }
+        )
+    assert bad_origin not in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    ("configured_origin", "request_origin", "expected_status"),
+    [
+        ("https://app.example.invalid", "https://app.example.invalid", 200),
+        ("https://app.example.invalid:443", "https://app.example.invalid", 200),
+        ("https://APP.EXAMPLE.INVALID:443", "https://app.example.invalid", 200),
+        ("https://app.example.invalid:8443", "https://app.example.invalid:8443", 200),
+        ("https://app.example.invalid:8443", "https://app.example.invalid", 400),
+        ("https://app.example.invalid:8443", "https://other.example.invalid:8443", 400),
+    ],
+)
+def test_cors_preflight_matches_normalized_origin_and_nonstandard_port(
+    configured_origin: str, request_origin: str, expected_status: int
+):
+    settings = Settings.from_env(
+        {
+            "ARSA_ENV": "production",
+            "ARSA_DATABASE_URL": "postgresql://app@db.example.invalid/arsa",
+            "ARSA_ALLOWED_ORIGINS": configured_origin,
+        }
+    )
+    app = create_app(settings)
+    client = TestClient(app)
+
+    response = client.options(
+        "/v1/health/ready",
+        headers={
+            "Origin": request_origin,
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert response.status_code == expected_status
+    if expected_status == 200:
+        assert response.headers.get("access-control-allow-origin") == request_origin
+    else:
+        assert "access-control-allow-origin" not in response.headers
+
+
 def test_create_app_fails_fast_when_env_is_invalid(monkeypatch):
     monkeypatch.setenv("ARSA_ENV", "production")
     monkeypatch.setenv("ARSA_DATABASE_URL", "invalid")

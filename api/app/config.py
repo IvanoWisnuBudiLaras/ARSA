@@ -64,16 +64,25 @@ def _validate_origin(raw_env: str, origin: str) -> str:
 
     try:
         parsed = urlsplit(origin)
-        _ = parsed.port
+        port = parsed.port
     except ValueError:
         raise ConfigurationError(
             "Format ARSA_ALLOWED_ORIGINS tidak valid. Gunakan origin http:// atau https:// lengkap."
         ) from None
 
     scheme = parsed.scheme.lower()
-    if scheme not in {"http", "https"} or not parsed.netloc:
+    if scheme not in {"http", "https"}:
         raise ConfigurationError(
             "Format ARSA_ALLOWED_ORIGINS tidak valid. Gunakan origin http:// atau https:// lengkap."
+        )
+    if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc:
+        raise ConfigurationError(
+            "ARSA_ALLOWED_ORIGINS tidak boleh memuat informasi pengguna."
+        )
+    hostname = parsed.hostname
+    if not hostname:
+        raise ConfigurationError(
+            "Format ARSA_ALLOWED_ORIGINS tidak valid karena host tidak ditemukan."
         )
     if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
         raise ConfigurationError(
@@ -83,7 +92,16 @@ def _validate_origin(raw_env: str, origin: str) -> str:
         raise ConfigurationError(
             "ARSA_ALLOWED_ORIGINS pada lingkungan produksi wajib menggunakan https://."
         )
-    return f"{scheme}://{parsed.netloc}"
+    if port is not None and port == 0:
+        raise ConfigurationError(
+            "Format ARSA_ALLOWED_ORIGINS tidak valid. Gunakan port 1-65535."
+        )
+
+    default_port = 443 if scheme == "https" else 80
+    host_part = f"[{hostname}]" if ":" in hostname else hostname
+    if port is not None and port != default_port:
+        return f"{scheme}://{host_part}:{port}"
+    return f"{scheme}://{host_part}"
 
 
 @dataclass(frozen=True)
