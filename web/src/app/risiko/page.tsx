@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import { getInitialEarlyWarnings } from '@/lib/adapters/runtime';
 import { DecisionSummary } from '@/lib/components/DecisionSummary';
+import { EarlyWarningList } from '@/lib/components/EarlyWarningList';
 import type { DecisionSummaryData } from '@/lib/contracts/decision';
 
 export const metadata: Metadata = {
@@ -14,5 +16,12 @@ const riskEmpty: DecisionSummaryData = {
 };
 
 export default function RisikoPage() {
-	return <DecisionSummary data={riskEmpty} />;
+	const warnings = getInitialEarlyWarnings();
+
+	return (
+		<>
+			<DecisionSummary data={riskEmpty} />
+			<EarlyWarningList data={warnings} />
+		</>
+	);
 }
