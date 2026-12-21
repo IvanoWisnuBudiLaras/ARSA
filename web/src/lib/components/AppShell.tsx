@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { NavSection } from '@/lib/contracts/decision';
+import { NavigationStateProvider } from './NavigationState';
+import { getActiveNavigation } from '@/lib/utils/navigation';
 
 const navItems: Array<{ id: NavSection; label: string; href: string }> = [
 	{ id: 'usaha', label: 'Usaha', href: '/' },
@@ -12,13 +14,24 @@ const navItems: Array<{ id: NavSection; label: string; href: string }> = [
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
-	const pathname = usePathname() ?? '/';
+	return (
+		<NavigationStateProvider>
+			<AppShellLayout>{children}</AppShellLayout>
+		</NavigationStateProvider>
+	);
+}
 
-	const active: NavSection = pathname.startsWith('/risiko')
-		? 'risiko'
-		: pathname.startsWith('/rencana')
-			? 'rencana'
-			: 'usaha';
+function AppShellLayout({ children }: { children: ReactNode }) {
+	const pathname = usePathname() ?? '/';
+	const active: NavSection = getActiveNavigation(pathname);
+	const previousPath = useRef(pathname);
+
+	useEffect(() => {
+		if (previousPath.current !== pathname) {
+			previousPath.current = pathname;
+			document.getElementById('konten-utama')?.focus();
+		}
+	}, [pathname]);
 
 	return (
 		<>
