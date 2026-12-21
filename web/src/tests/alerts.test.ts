@@ -7,10 +7,12 @@ import { getInitialEarlyWarnings } from '@/lib/adapters/runtime';
 import { EarlyWarningList } from '@/lib/components/EarlyWarningList';
 import type { EarlyWarningItem, RiskDetailSummary } from '@/lib/contracts/alerts';
 import {
+	applyAlertReadOverrides,
 	buildAlertDedupeKey,
 	countUnreadActiveAlerts,
 	deduplicateAlerts,
 	mapAlertBadge,
+	parseRiskIdParam,
 	sanitizeRiskHref
 } from '@/lib/utils/alerts';
 
@@ -72,16 +74,53 @@ describe('Fixture B-03 (#22) sesuai angka Warung Nasi sintetis', () => {
 });
 
 describe('Logika deduplikasi, status, dan validasi tautan peringatan dini', () => {
-	it('mempertahankan status sudah dibaca bila salah satu duplikat sudah dibaca', () => {
+	it('mempertahankan status sudah dibaca bila salah satu duplikat sudah dibaca dan melacak semua memberIds', () => {
 		const [first, second] = fixture.alerts;
 		const merged = deduplicateAlerts([{ ...first, read: true }, { ...second, read: false }]);
 		expect(merged).toHaveLength(1);
 		expect(merged[0].occurrences).toBe(2);
+		expect(merged[0].memberIds).toEqual([first.id, second.id]);
 		expect(merged[0].alert.read).toBe(true);
 		expect(countUnreadActiveAlerts(merged)).toBe(0);
 	});
 
-	it('membuat kunci deduplikasi fallback ketika dedupeKey kosong', () => {
+	it('mengizinkan grup duplikat kembali ditandai belum dibaca lewat override tingkat grup', () => {
+		const [first, second] = fixture.alerts;
+		const mixed = [{ ...first, read: true }, { ...second, read: false }];
+		const initial = deduplicateAlerts(mixed);
+		expect(initial[0].alert.read).toBe(true);
+		expect(countUnreadActiveAlerts(initial)).toBe(0);
+
+		const markedUnread = deduplicateAlerts(
+			applyAlertReadOverrides(mixed, { [initial[0].key]: false })
+		);
+		expect(markedUnread).toHaveLength(1);
+		expect(markedUnread[0].alert.read).toBe(false);
+		expect(markedUnread[0].memberIds).toEqual([first.id, second.id]);
+		expect(countUnreadActiveAlerts(markedUnread)).toBe(1);
+
+		const markedReadAgain = deduplicateAlerts(
+			applyAlertReadOverrides(mixed, { [initial[0].key]: true })
+		);
+		expect(markedReadAgain[0].alert.read).toBe(true);
+		expect(countUnreadActiveAlerts(markedReadAgain)).toBe(0);
+	});
+
+	it('mencegah duplikasi memberIds bila id sama muncul berulang dan mengurutkan timestamp sama secara stabil', () => {
+		const [first, second] = fixture.alerts;
+		const sameId = deduplicateAlerts([first, { ...first, updatedAt: 'invalid-date' }]);
+		expect(sameId).toHaveLength(1);
+		expect(sameId[0].occurrences).toBe(2);
+		expect(sameId[0].memberIds).toEqual([first.id]);
+
+		const tied = deduplicateAlerts([
+			{ ...second, id: 'alert-z', dedupeKey: 'k-z', updatedAt: '2026-12-07T08:00:00Z' },
+			{ ...first, id: 'alert-a', dedupeKey: 'k-a', updatedAt: '2026-12-07T08:00:00Z' }
+		]);
+		expect(tied.map((item) => item.alert.id)).toEqual(['alert-a', 'alert-z']);
+	});
+
+	it('membuat kunci deduplikasi fallback ketika dedupeKey kosong dan memisahkan lintas usaha', () => {
 		const base: EarlyWarningItem = {
 			...fixture.alerts[0],
 			dedupeKey: undefined
@@ -89,26 +128,112 @@ describe('Logika deduplikasi, status, dan validasi tautan peringatan dini', () =
 		expect(buildAlertDedupeKey(base)).toBe(
 			'warung-nasi-sintetis:risiko-bahan-naik:7–13 Desember 2026:-30000'
 		);
+		expect(buildAlertDedupeKey({ ...base, dedupeKey: '   ', shortfallAmount: -0 })).toBe(
+			'warung-nasi-sintetis:risiko-bahan-naik:7–13 Desember 2026:0'
+		);
+		expect(buildAlertDedupeKey({ ...base, dedupeKey: '   ', shortfallAmount: Number.NaN })).toBe(
+			'warung-nasi-sintetis:risiko-bahan-naik:7–13 Desember 2026:none'
+		);
+
+		const usahaA = buildAlertDedupeKey({
+			...base,
+			businessId: 'usaha-a',
+			dedupeKey: 'risiko-sama:2026-12-07'
+		});
+		const usahaB = buildAlertDedupeKey({
+			...base,
+			businessId: 'usaha-b',
+			dedupeKey: 'risiko-sama:2026-12-07'
+		});
+		expect(usahaA).not.toBe(usahaB);
+		expect(usahaA).toBe('usaha-a:risiko-sama:2026-12-07');
+		expect(usahaB).toBe('usaha-b:risiko-sama:2026-12-07');
 	});
 
-	it('mengurutkan peringatan aktif belum dibaca di paling atas', () => {
-		const deduped = deduplicateAlerts(fixture.alerts);
-		expect(deduped.map((item) => item.alert.status)).toEqual([
-			'aktif',
-			'tidak-tersedia',
-			'selesai'
+	it('memisahkan duplikat dengan dedupeKey sama lintas usaha dalam dua urutan input', () => {
+		const [first, second] = fixture.alerts;
+		const usahaA: EarlyWarningItem = {
+			...first,
+			id: 'alert-usaha-a',
+			businessId: 'usaha-a',
+			dedupeKey: 'risiko-sama:2026-12-07',
+			read: false
+		};
+		const usahaB: EarlyWarningItem = {
+			...second,
+			id: 'alert-usaha-b',
+			businessId: 'usaha-b',
+			dedupeKey: 'risiko-sama:2026-12-07',
+			read: false
+		};
+
+		for (const ordered of [
+			[usahaA, usahaB],
+			[usahaB, usahaA]
+		]) {
+			const deduped = deduplicateAlerts(ordered);
+			expect(deduped).toHaveLength(2);
+			expect(deduped.every((item) => item.occurrences === 1)).toBe(true);
+			expect(deduped.map((item) => item.alert.businessId).sort()).toEqual(['usaha-a', 'usaha-b']);
+			expect(countUnreadActiveAlerts(deduped)).toBe(2);
+		}
+
+		const markedARead = deduplicateAlerts(
+			applyAlertReadOverrides([usahaA, usahaB], {
+				[buildAlertDedupeKey(usahaA)]: true
+			})
+		);
+		expect(markedARead.find((item) => item.alert.businessId === 'usaha-a')?.alert.read).toBe(true);
+		expect(markedARead.find((item) => item.alert.businessId === 'usaha-b')?.alert.read).toBe(false);
+		expect(countUnreadActiveAlerts(markedARead)).toBe(1);
+	});
+
+	it('mengurutkan peringatan aktif belum dibaca di paling atas lalu aktif sudah dibaca', () => {
+		const [first, second, resolved, missing] = fixture.alerts;
+		const deduped = deduplicateAlerts([
+			resolved,
+			missing,
+			{ ...first, read: true },
+			{ ...second, read: true },
+			{
+				...first,
+				id: 'alert-aktif-baru',
+				dedupeKey: 'warung-nasi-sintetis:risiko-aktif-baru:2026-12-07',
+				read: false,
+				updatedAt: '2026-12-07T07:00:00Z'
+			}
+		]);
+		expect(deduped.map((item) => item.alert.id)).toEqual([
+			'alert-aktif-baru',
+			'alert-bahan-naik-2',
+			'alert-tautan-hilang',
+			'alert-gas-selesai'
 		]);
 		expect(countUnreadActiveAlerts(deduped)).toBe(1);
 	});
 
-	it('memvalidasi tautan risiko dan menolak URL asing atau berbahaya', () => {
+	it('membaca parameter query risiko dengan aman tanpa menerima string kosong', () => {
+		expect(parseRiskIdParam(null)).toBeUndefined();
+		expect(parseRiskIdParam(undefined)).toBeUndefined();
+		expect(parseRiskIdParam('')).toBeUndefined();
+		expect(parseRiskIdParam('   ')).toBeUndefined();
+		expect(parseRiskIdParam('  risiko-bahan-naik  ')).toBe('risiko-bahan-naik');
+	});
+
+	it('memvalidasi tautan risiko dan menolak URL asing, berbahaya, atau query rusak', () => {
+		expect(sanitizeRiskHref('/risiko')).toBe('/risiko');
 		expect(sanitizeRiskHref('/risiko?risiko=risiko-bahan-naik')).toBe('/risiko?risiko=risiko-bahan-naik');
+		expect(sanitizeRiskHref('/risiko?risiko=a&tab=bukti')).toBe('/risiko?risiko=a&tab=bukti');
 		expect(sanitizeRiskHref('/risiko#risiko-bahan-naik')).toBe('/risiko#risiko-bahan-naik');
 		expect(sanitizeRiskHref('/risiko/bahan-naik')).toBe('/risiko/bahan-naik');
 		expect(sanitizeRiskHref('https://contoh.invalid/risiko')).toBeNull();
 		expect(sanitizeRiskHref('javascript:alert(1)')).toBeNull();
 		expect(sanitizeRiskHref('//contoh.invalid/risiko')).toBeNull();
 		expect(sanitizeRiskHref('/risiko/../rahasia')).toBeNull();
+		expect(sanitizeRiskHref('/risiko?risiko=')).toBeNull();
+		expect(sanitizeRiskHref('/risiko?&&=')).toBeNull();
+		expect(sanitizeRiskHref('/risiko?risiko=a%2Fb')).toBeNull();
+		expect(sanitizeRiskHref('/risiko?redirect=https://contoh.invalid')).toBeNull();
 		expect(sanitizeRiskHref('/')).toBeNull();
 	});
 
@@ -189,5 +314,108 @@ describe('Adapter produksi dan render SSR EarlyWarningList', () => {
 		);
 		expect(missingRiskHtml).toContain('Catatan risiko tidak ditemukan');
 		expect(missingRiskHtml).toContain('Kembali ke peringatan');
+
+		const emptyWithRiskQueryHtml = renderToStaticMarkup(
+			createElement(EarlyWarningList, {
+				data: getInitialEarlyWarnings(),
+				initialRiskId: 'risiko-sudah-dihapus'
+			})
+		);
+		expect(emptyWithRiskQueryHtml).toContain('Catatan risiko tidak ditemukan');
+		expect(emptyWithRiskQueryHtml).toContain('Kembali ke peringatan');
+		expect(emptyWithRiskQueryHtml).toContain('Belum ada peringatan');
+	});
+
+	it('tidak menampilkan label kekurangan pada risiko surplus/nol/NaN dan memakai lencana status akurat', () => {
+		const surplusHtml = renderToStaticMarkup(
+			createElement(EarlyWarningList, {
+				data: {
+					state: 'ready',
+					alerts: fixture.alerts,
+					risks: [
+						{
+							...fixture.risks[0],
+							projectedCash: 1_250_000,
+							shortfallAmount: 20_000,
+							status: 'stabil'
+						}
+					]
+				},
+				initialRiskId: fixture.risks[0].id
+			})
+		);
+		expect(surplusHtml).toContain('Risiko stabil');
+		expect(surplusHtml).toContain('Selisih dari batas aman');
+		expect(surplusHtml).toContain('+Rp20.000');
+		expect(surplusHtml).not.toContain('Kekurangan dari batas aman');
+
+		const nanRiskHtml = renderToStaticMarkup(
+			createElement(EarlyWarningList, {
+				data: {
+					state: 'ready',
+					alerts: fixture.alerts,
+					risks: [
+						{
+							...fixture.risks[0],
+							projectedCash: Number.NaN,
+							shortfallAmount: Number.NaN,
+							status: 'belum-lengkap'
+						}
+					]
+				},
+				initialRiskId: fixture.risks[0].id
+			})
+		);
+		expect(nanRiskHtml).toContain('Data risiko belum lengkap');
+		expect(nanRiskHtml).toContain('Belum tersedia');
+		expect(nanRiskHtml).not.toContain('Kekurangan dari batas aman');
+	});
+
+	it('tidak menyebut semua sudah dibaca bila peringatan non-aktif masih belum dibaca dan menolak href berbahaya', () => {
+		const partialReadHtml = renderToStaticMarkup(
+			createElement(EarlyWarningList, {
+				data: {
+					state: 'ready',
+					alerts: fixture.alerts.map((alert) =>
+						alert.status === 'aktif' ? { ...alert, read: true } : alert
+					),
+					risks: fixture.risks
+				}
+			})
+		);
+		expect(partialReadHtml).toContain('Tidak ada peringatan aktif baru');
+		expect(partialReadHtml).not.toContain('Semua sudah dibaca');
+
+		const allReadHtml = renderToStaticMarkup(
+			createElement(EarlyWarningList, {
+				data: {
+					state: 'ready',
+					alerts: fixture.alerts.map((alert) => ({ ...alert, read: true })),
+					risks: fixture.risks
+				}
+			})
+		);
+		expect(allReadHtml).toContain('Semua sudah dibaca');
+
+		const maliciousHrefHtml = renderToStaticMarkup(
+			createElement(EarlyWarningList, {
+				data: {
+					state: 'ready',
+					alerts: [
+						{
+							...fixture.alerts[0],
+							id: 'alert-malicious-link',
+							dedupeKey: 'warung-nasi-sintetis:malicious',
+							riskId: 'risiko-tanpa-detail',
+							riskAvailable: true,
+							riskHref: 'javascript:alert(1)'
+						}
+					],
+					risks: []
+				}
+			})
+		);
+		expect(maliciousHrefHtml).not.toContain('javascript:');
+		expect(maliciousHrefHtml).toContain('Kembali ke daftar risiko');
 	});
 });

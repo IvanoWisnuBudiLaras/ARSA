@@ -736,6 +736,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: var(--arsa-space-3);
+	min-width: 0;
 	padding: var(--arsa-space-3);
 	background-color: var(--arsa-bg);
 	border: 1px solid var(--arsa-border);
@@ -783,6 +784,13 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--arsa-space-2);
+	min-width: 0;
+}
+
+.warning-item .period-pill,
+.warning-detail .period-pill {
+	max-width: 100%;
+	overflow-wrap: anywhere;
 }
 
 .read-state {
@@ -809,6 +817,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: var(--arsa-space-2);
+	min-width: 0;
 }
 
 .warning-title {
@@ -842,6 +851,7 @@
 	background-color: var(--arsa-surface);
 	border: 1px solid var(--arsa-border);
 	border-radius: var(--arsa-radius-sm);
+	overflow-wrap: anywhere;
 }
 
 .warning-meta-row {
@@ -853,6 +863,7 @@
 .warning-meta {
 	font-size: 0.8125rem;
 	color: var(--arsa-text-muted);
+	overflow-wrap: anywhere;
 }
 
 .warning-actions {
@@ -866,6 +877,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: var(--arsa-space-3);
+	min-width: 0;
 	padding: var(--arsa-space-4);
 	background-color: var(--arsa-surface);
 	border: 1px solid var(--arsa-border-strong);
@@ -908,6 +920,11 @@
 	background-color: var(--arsa-bg);
 	border: 1px solid var(--arsa-border);
 	border-radius: var(--arsa-radius-sm);
+	overflow-x: auto;
+}
+
+.warning-detail-metrics > div {
+	min-width: 0;
 }
 
 .warning-detail-metrics dt {

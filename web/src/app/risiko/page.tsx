@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getInitialEarlyWarnings } from '@/lib/adapters/runtime';
 import { DecisionSummary } from '@/lib/components/DecisionSummary';
 import { EarlyWarningList } from '@/lib/components/EarlyWarningList';
 import type { DecisionSummaryData } from '@/lib/contracts/decision';
+import { RisikoPageClient } from './RisikoPageClient';
 
 export const metadata: Metadata = {
 	title: 'Risiko — ARSA'
@@ -21,7 +23,9 @@ export default function RisikoPage() {
 	return (
 		<>
 			<DecisionSummary data={riskEmpty} />
-			<EarlyWarningList data={warnings} />
+			<Suspense fallback={<EarlyWarningList data={warnings} />}>
+				<RisikoPageClient data={warnings} />
+			</Suspense>
 		</>
 	);
 }
