@@ -14,7 +14,12 @@ import type {
 	AuthSession,
 	SignOutResult
 } from '@/lib/contracts/auth';
-import { generateUuid, isValidAuthCode, isValidEmail } from '@/lib/utils/auth';
+import {
+	generateUuid,
+	isSessionActive,
+	isValidAuthCode,
+	isValidEmail
+} from '@/lib/utils/auth';
 
 export interface AuthFlowState {
 	mode: AuthMode;
@@ -53,6 +58,7 @@ export interface AuthFlowDeps {
 	onNavigateLogin?: () => void;
 	onFocusEmail?: () => void;
 	onFocusCode?: () => void;
+	now?: () => Date;
 }
 
 export function createAuthFlowController(deps: AuthFlowDeps) {
@@ -60,6 +66,7 @@ export function createAuthFlowController(deps: AuthFlowDeps) {
 	const doVerifyChallenge = deps.verifyChallenge ?? verifyChallenge;
 	const doGetSession = deps.getSession ?? getSession;
 	const createKey = deps.createIdempotencyKey ?? generateUuid;
+	const getNow = deps.now ?? (() => new Date());
 
 	let disposed = false;
 	let inFlight = false;
@@ -165,12 +172,16 @@ export function createAuthFlowController(deps: AuthFlowDeps) {
 			const confirmed = await doGetSession({ signal });
 			if (disposed || myVersion !== opVersion) return;
 
-			if (!confirmed || confirmed.userId !== expectedSession.userId) {
+			const isExpired = Boolean(confirmed && !isSessionActive(confirmed.expiresAt, getNow()));
+			if (!confirmed || confirmed.userId !== expectedSession.userId || isExpired) {
 				clearChallengeState();
 				pendingChallengeKey = null;
-				deps.onSessionCleared?.();
+				const notice = isExpired
+					? 'Sesi hasil verifikasi sudah kedaluwarsa. Minta kode baru untuk melanjutkan.'
+					: undefined;
+				deps.onSessionCleared?.(notice);
 				state.status = '';
-				state.emailError =
+				state.emailError = notice ??
 					'Sesi belum dapat dipastikan di peramban ini. Periksa izin cookie lalu minta kode baru.';
 				notify();
 				deps.onFocusEmail?.();

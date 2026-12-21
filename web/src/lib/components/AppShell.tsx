@@ -14,7 +14,9 @@ import {
 import { getSession } from '@/lib/adapters/auth';
 import type { AuthSession, SessionStatus } from '@/lib/contracts/auth';
 import type { NavSection } from '@/lib/contracts/decision';
-import { getActiveNavSection } from '@/lib/utils/auth';
+import { getActiveNavSection, isSessionActive } from '@/lib/utils/auth';
+
+const EXPIRED_SESSION_NOTICE = 'Sesi Anda sudah berakhir. Masuk kembali jika diperlukan.';
 
 const navItems: Array<{ id: NavSection; label: string; href: string }> = [
 	{ id: 'usaha', label: 'Usaha', href: '/' },
@@ -58,12 +60,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 			try {
 				const current = await getSession({ signal: controller.signal });
 				if (!mountedRef.current || version !== checkVersionRef.current) return;
-				if (current) {
+				if (current && isSessionActive(current.expiresAt)) {
 					setSession(current);
 					setStatus('authenticated');
 				} else {
 					setSession(null);
 					setStatus('anonymous');
+					if (current) setNotice(EXPIRED_SESSION_NOTICE);
 				}
 			} catch {
 				if (!mountedRef.current || controller.signal.aborted || version !== checkVersionRef.current) {
@@ -84,6 +87,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 	const setAuthenticatedSession = useCallback((nextSession: AuthSession) => {
 		checkVersionRef.current += 1;
+		if (!isSessionActive(nextSession.expiresAt)) {
+			setSession(null);
+			setStatus('anonymous');
+			setNotice(EXPIRED_SESSION_NOTICE);
+			return;
+		}
 		setSession(nextSession);
 		setStatus('authenticated');
 		setNotice('');
@@ -106,16 +115,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 		const version = ++checkVersionRef.current;
 		try {
 			const current = await getSession(options);
+			const active = current !== null && isSessionActive(current.expiresAt);
 			if (mountedRef.current && version === checkVersionRef.current) {
-				if (current) {
+				if (active) {
 					setSession(current);
 					setStatus('authenticated');
 				} else {
 					setSession(null);
 					setStatus('anonymous');
+					if (current) setNotice(EXPIRED_SESSION_NOTICE);
 				}
 			}
-			return current;
+			return active ? current : null;
 		} catch (error) {
 			if (
 				mountedRef.current &&

@@ -14,6 +14,7 @@ import {
 	isValidAuthCode,
 	isValidDateTime,
 	isValidEmail,
+	isSessionActive,
 	isValidUuid,
 	resolveApiBaseUrl
 } from '$lib/utils/auth';
@@ -123,6 +124,13 @@ describe('Fixture dan utilitas autentikasi CORE-04', () => {
 		expect(isValidDateTime('2026-12-07T08:15:00+07:00')).toBe(true);
 		expect(isValidDateTime('2026-02-30T08:15:00Z')).toBe(false);
 		expect(isValidDateTime('2026-12-07')).toBe(false);
+	});
+
+	it('menganggap sesi aktif hanya sebelum batas kedaluwarsa', () => {
+		const expiresAt = '2026-12-07T08:25:00+07:00';
+		expect(isSessionActive(expiresAt, new Date('2026-12-07T08:24:59+07:00'))).toBe(true);
+		expect(isSessionActive(expiresAt, new Date('2026-12-07T08:25:00+07:00'))).toBe(false);
+		expect(isSessionActive(expiresAt, new Date('2026-12-07T08:25:01+07:00'))).toBe(false);
 	});
 
 	it('menghasilkan fallback UUID v4 valid saat crypto.randomUUID tidak tersedia', () => {
@@ -365,7 +373,13 @@ describe('Adapter HTTP autentikasi CORE-04', () => {
 });
 
 describe('Alur formulir autentikasi CORE-04 (UI-01..UI-05)', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date(scenarioFixture.fixedClock));
+	});
+
 	afterEach(() => {
+		vi.useRealTimers();
 		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
 	});
@@ -589,6 +603,41 @@ describe('Alur formulir autentikasi CORE-04 (UI-01..UI-05)', () => {
 		await controller.submitVerify();
 		expect(confirmedUserId).toBe(VALID_SESSION.user_id);
 		expect(navigatedHome).toBe(1);
+		controller.dispose();
+	});
+
+	it('menolak sesi GET yang kedaluwarsa dan mengembalikan jalur minta kode baru', async () => {
+		const fetchMock = vi.fn<typeof fetch>();
+		vi.stubGlobal('fetch', fetchMock);
+		let navigatedHome = 0;
+		let clearedNotice = '';
+
+		const controller = createAuthFlowController({
+			mode: 'masuk',
+			onNavigateHome: () => {
+				navigatedHome += 1;
+			},
+			onSessionCleared: (notice) => {
+				clearedNotice = notice ?? '';
+			}
+		});
+
+		fetchMock.mockResolvedValueOnce(jsonResponse(VALID_CHALLENGE, 202));
+		controller.setEmail('pemilik@example.invalid');
+		await controller.submitChallenge();
+		controller.setCode('123456');
+		fetchMock.mockResolvedValueOnce(jsonResponse(VALID_SESSION, 200));
+		fetchMock.mockResolvedValueOnce(
+			jsonResponse({ ...VALID_SESSION, expires_at: '2026-12-07T08:15:00+07:00' }, 200)
+		);
+
+		await controller.submitVerify();
+
+		expect(navigatedHome).toBe(0);
+		expect(clearedNotice).toContain('kedaluwarsa');
+		expect(controller.getState().challengeId).toBe('');
+		expect(controller.getState().email).toBe('pemilik@example.invalid');
+		expect(controller.getState().emailError).toContain('Minta kode baru');
 		controller.dispose();
 	});
 

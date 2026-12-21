@@ -56,6 +56,18 @@ export function isValidDateTime(raw: unknown): raw is string {
 	return Number.isFinite(Date.parse(raw));
 }
 
+/**
+ * A session is usable only strictly before its expiry instant. Keeping this
+ * boundary check in one place makes initial loading and post-verification
+ * confirmation behave identically.
+ */
+export function isSessionActive(expiresAt: unknown, now: Date = new Date()): boolean {
+	if (!isValidDateTime(expiresAt)) return false;
+	const nowMs = now.getTime();
+	const expiryMs = Date.parse(expiresAt);
+	return Number.isFinite(nowMs) && Number.isFinite(expiryMs) && nowMs < expiryMs;
+}
+
 export function isValidCsrfToken(raw: unknown): raw is string {
 	return (
 		typeof raw === 'string' &&
