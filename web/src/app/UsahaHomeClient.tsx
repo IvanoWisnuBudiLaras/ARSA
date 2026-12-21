@@ -122,6 +122,15 @@ export function UsahaHomeClient() {
 						</Button>
 					</div>
 				</form>
+
+				<div className="panel-link-row">
+					<p className="panel-desc">
+						Ingin mencatat periode, produk, bahan, dan pemasok secara lengkap?
+					</p>
+					<Button variant="secondary" href="/onboarding">
+						Catat kondisi awal usaha
+					</Button>
+				</div>
 			</section>
 		</>
 	);
