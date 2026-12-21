@@ -1,11 +1,11 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { requestChallenge, verifyChallenge, type AuthApiError } from '@/lib/adapters/auth';
-import type { AuthMode } from '@/lib/contracts/auth';
-import { isValidAuthCode, isValidEmail } from '@/lib/utils/auth';
+import { useSession } from '@/lib/components/AppShell';
 import { Button } from '@/lib/components/Button';
+import type { AuthMode } from '@/lib/contracts/auth';
+import { createAuthFlowController, type AuthFlowState } from '@/lib/utils/authController';
 
 interface AuthPageClientProps {
 	mode: AuthMode;
@@ -13,85 +13,65 @@ interface AuthPageClientProps {
 
 export function AuthPageClient({ mode }: AuthPageClientProps) {
 	const router = useRouter();
+	const { notice, setAuthenticatedSession, clearSession, clearNotice } = useSession();
 	const emailRef = useRef<HTMLInputElement>(null);
 	const codeRef = useRef<HTMLInputElement>(null);
-	const activeRequest = useRef(false);
-	const [email, setEmail] = useState('');
-	const [code, setCode] = useState('');
-	const [challengeId, setChallengeId] = useState('');
-	const [expiresAt, setExpiresAt] = useState('');
-	const [emailError, setEmailError] = useState('');
-	const [codeError, setCodeError] = useState('');
-	const [status, setStatus] = useState('');
-	const [busy, setBusy] = useState(false);
+	const controllerRef = useRef<ReturnType<typeof createAuthFlowController> | null>(null);
+	const [state, setState] = useState<AuthFlowState>({
+		mode,
+		email: '',
+		code: '',
+		challengeId: '',
+		challengeEmail: '',
+		expiresAt: '',
+		emailError: '',
+		codeError: '',
+		status: mode === 'masuk' ? notice : '',
+		busy: false,
+		busyAction: null,
+		pendingConfirmSession: null
+	});
 
-	async function handleChallenge(event: FormEvent<HTMLFormElement>) {
+	useEffect(() => {
+		const controller = createAuthFlowController({
+			mode,
+			initialStatus: mode === 'masuk' ? notice : '',
+			onStateChange: setState,
+			onClearNotice: clearNotice,
+			onSessionConfirmed: setAuthenticatedSession,
+			onSessionCleared: clearSession,
+			onNavigateHome: () => {
+				router.push('/');
+			},
+			onNavigateLogin: () => {
+				router.replace('/masuk');
+			},
+			onFocusEmail: () => {
+				window.requestAnimationFrame(() => emailRef.current?.focus());
+			},
+			onFocusCode: () => {
+				window.requestAnimationFrame(() => codeRef.current?.focus());
+			}
+		});
+		controllerRef.current = controller;
+		setState(controller.getState());
+
+		return () => {
+			controller.dispose();
+			controllerRef.current = null;
+		};
+		// Controller dibuat ulang hanya saat mode halaman berubah atau komponen dilepas.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [mode, router]);
+
+	function handleChallenge(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (activeRequest.current) return;
-
-		const normalized = email.trim();
-		if (!isValidEmail(normalized)) {
-			setEmailError('Masukkan alamat email yang lengkap.');
-			emailRef.current?.focus();
-			return;
-		}
-
-		activeRequest.current = true;
-		setBusy(true);
-		setEmailError('');
-		setCodeError('');
-		setStatus('');
-		try {
-			const challenge = await requestChallenge(normalized);
-			setChallengeId(challenge.challengeId);
-			setExpiresAt(challenge.expiresAt);
-			setStatus('Jika alamat dapat digunakan, kode masuk sudah dikirim. Periksa kotak masuk atau folder spam.');
-			window.requestAnimationFrame(() => codeRef.current?.focus());
-		} catch (error) {
-			const apiError = error as AuthApiError;
-			setEmailError(apiError.message);
-			emailRef.current?.focus();
-		} finally {
-			activeRequest.current = false;
-			setBusy(false);
-		}
+		void controllerRef.current?.submitChallenge();
 	}
 
-	async function handleVerify(event: FormEvent<HTMLFormElement>) {
+	function handleVerify(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (activeRequest.current) return;
-		if (!isValidAuthCode(code)) {
-			setCodeError('Masukkan kode sekali pakai.');
-			codeRef.current?.focus();
-			return;
-		}
-		if (!challengeId) {
-			setCodeError('Minta kode baru terlebih dahulu.');
-			emailRef.current?.focus();
-			return;
-		}
-
-		activeRequest.current = true;
-		setBusy(true);
-		setCodeError('');
-		setStatus('');
-		try {
-			await verifyChallenge(challengeId, code.trim());
-			router.push('/');
-			router.refresh();
-		} catch (error) {
-			const apiError = error as AuthApiError;
-			if (apiError.code === 'HTTP_401' || apiError.code === 'UNAUTHENTICATED') {
-				setStatus('Sesi berakhir. Masuk kembali dengan alamat Anda.');
-				router.replace('/masuk');
-			} else {
-				setCodeError(apiError.message);
-				codeRef.current?.focus();
-			}
-		} finally {
-			activeRequest.current = false;
-			setBusy(false);
-		}
+		void controllerRef.current?.submitVerify();
 	}
 
 	const title = mode === 'masuk' ? 'Masuk ke ARSA' : 'Daftar untuk memakai ARSA';
@@ -99,6 +79,8 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
 		mode === 'masuk'
 			? 'Gunakan alamat yang terdaftar pada usaha Anda.'
 			: 'Mulai dengan alamat kontak yang dapat Anda buka.';
+	const visibleStatus = state.status || (mode === 'masuk' ? notice : '');
+	const hasActiveChallenge = Boolean(state.challengeId);
 
 	return (
 		<section className="auth-layout" aria-labelledby="auth-heading">
@@ -114,7 +96,7 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
 						<label className="field-label" htmlFor="email">
 							Alamat email <span className="field-required">(wajib)</span>
 						</label>
-						<div className={emailError ? 'field-control has-error' : 'field-control'}>
+						<div className={state.emailError ? 'field-control has-error' : 'field-control'}>
 							<input
 								ref={emailRef}
 								id="email"
@@ -122,34 +104,41 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
 								type="email"
 								inputMode="email"
 								autoComplete="email"
-								value={email}
-								onChange={(event) => setEmail(event.target.value)}
-								aria-invalid={Boolean(emailError)}
-								aria-describedby={emailError ? 'email-error' : 'email-helper'}
+								value={state.email}
+								onChange={(event) => controllerRef.current?.setEmail(event.target.value)}
+								aria-invalid={Boolean(state.emailError)}
+								aria-describedby={state.emailError ? 'email-error' : 'email-helper'}
 							/>
 						</div>
 						<p id="email-helper" className="field-helper">
 							Alamat ini hanya dipakai untuk memverifikasi akses Anda.
 						</p>
-						{emailError && (
+						{state.emailError && (
 							<p id="email-error" className="field-error" role="alert">
-								{emailError}
+								{state.emailError}
 							</p>
 						)}
 					</div>
 
-					<Button type="submit" variant="primary" fullWidth disabled={busy}>
-						{busy && !challengeId ? 'Mengirim...' : 'Kirim kode masuk'}
+					<Button type="submit" variant="primary" fullWidth disabled={state.busy}>
+						{state.busy && state.busyAction === 'challenge'
+							? 'Mengirim...'
+							: hasActiveChallenge
+								? 'Kirim ulang kode'
+								: 'Kirim kode masuk'}
 					</Button>
 				</form>
 
-				{challengeId && (
+				{hasActiveChallenge && (
 					<form className="auth-form auth-verify" onSubmit={handleVerify} noValidate>
+						<p className="auth-target-email">
+							Masukkan kode yang dikirim ke <strong>{state.challengeEmail}</strong>.
+						</p>
 						<div className="field">
 							<label className="field-label" htmlFor="kode">
 								Kode sekali pakai <span className="field-required">(wajib)</span>
 							</label>
-							<div className={codeError ? 'field-control has-error' : 'field-control'}>
+							<div className={state.codeError ? 'field-control has-error' : 'field-control'}>
 								<input
 									ref={codeRef}
 									id="kode"
@@ -157,32 +146,59 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
 									type="text"
 									inputMode="numeric"
 									autoComplete="one-time-code"
-									value={code}
-									onChange={(event) => setCode(event.target.value)}
-									aria-invalid={Boolean(codeError)}
-									aria-describedby={codeError ? 'kode-error' : 'kode-helper'}
+									value={state.code}
+									disabled={Boolean(state.pendingConfirmSession)}
+									onChange={(event) => controllerRef.current?.setCode(event.target.value)}
+									aria-invalid={Boolean(state.codeError)}
+									aria-describedby={state.codeError ? 'kode-error' : 'kode-helper'}
 								/>
 							</div>
 							<p id="kode-helper" className="field-helper">
-								{expiresAt
-									? `Kode berlaku sampai ${new Date(expiresAt).toLocaleString('id-ID')}.`
+								{state.expiresAt
+									? `Kode berlaku sampai ${new Date(state.expiresAt).toLocaleString('id-ID')}.`
 									: 'Masukkan kode yang baru dikirim.'}
 							</p>
-							{codeError && (
+							{state.codeError && (
 								<p id="kode-error" className="field-error" role="alert">
-									{codeError}
+									{state.codeError}
 								</p>
 							)}
 						</div>
-						<Button type="submit" variant="primary" fullWidth disabled={busy}>
-							{busy ? 'Memeriksa...' : 'Lanjutkan'}
-						</Button>
+						<div className="auth-actions">
+							{state.pendingConfirmSession ? (
+								<Button
+									type="button"
+									variant="primary"
+									fullWidth
+									disabled={state.busy}
+									onClick={() => void controllerRef.current?.retryConfirmSession()}
+								>
+									{state.busy && state.busyAction === 'confirm'
+										? 'Memastikan sesi...'
+										: 'Periksa ulang sesi'}
+								</Button>
+							) : (
+								<Button type="submit" variant="primary" fullWidth disabled={state.busy}>
+									{state.busy && state.busyAction === 'verify'
+										? 'Memeriksa...'
+										: 'Lanjutkan'}
+								</Button>
+							)}
+							<Button
+								type="button"
+								variant="ghost"
+								fullWidth
+								onClick={() => controllerRef.current?.changeEmail()}
+							>
+								Ganti alamat email
+							</Button>
+						</div>
 					</form>
 				)}
 
-				{status && (
+				{visibleStatus && (
 					<p className="auth-status" role="status">
-						{status}
+						{visibleStatus}
 					</p>
 				)}
 			</div>
