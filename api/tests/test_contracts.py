@@ -1,0 +1,212 @@
+"""Uji kontrak JSON berversi dengan fixture Warung Nasi dan Kedai Kopi."""
+
+from copy import deepcopy
+import json
+from pathlib import Path
+from uuid import UUID
+
+from fastapi import APIRouter
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+import pytest
+
+from app.config import Settings
+from app.domain.finance import MAX_SAFE_IDR, calculate_cash_flow
+from app.http.contracts import (
+    API_PREFIX,
+    BusinessContract,
+    CONTRACT_VERSION,
+    DecisionContract,
+    DecisionInputContract,
+    ErrorContract,
+    HealthReadyContract,
+    ObservationContract,
+    OptionContract,
+    OutcomeContract,
+    OutcomeInputContract,
+    PlanContract,
+    PlanInputContract,
+    ProfileContract,
+    ProfileInputContract,
+    RiskContract,
+    RiskInputContract,
+    SimulationContract,
+    SimulationInputContract,
+)
+from app.http.registry import ModuleRegistry
+from app.main import create_app
+
+FIXTURES_DIR = Path(__file__).resolve().parents[2] / "tests" / "contracts" / "fixtures"
+WARUNG_FIXTURE = json.loads((FIXTURES_DIR / "warung_nasi.json").read_text(encoding="utf-8"))
+KOPI_FIXTURE = json.loads((FIXTURES_DIR / "kedai_kopi.json").read_text(encoding="utf-8"))
+VALID_TEST_ENV = {
+    "ARSA_ENV": "test",
+    "ARSA_DATABASE_URL": "sqlite:///:memory:",
+    "ARSA_ALLOWED_ORIGINS": "http://127.0.0.1:3000",
+}
+
+
+@pytest.mark.parametrize(
+    "fixture",
+    [WARUNG_FIXTURE, KOPI_FIXTURE],
+    ids=["warung-nasi", "kedai-kopi"],
+)
+def test_client_and_api_contracts_validate_separate_fixtures(fixture: dict):
+    assert CONTRACT_VERSION == "0.4.0"
+    assert API_PREFIX == "/v1"
+
+    business = BusinessContract.model_validate(fixture["business"])
+    assert business.name == f"{fixture['fixture_name']} Sintetis"
+
+    req = fixture["client_requests"]
+    res = fixture["api_responses"]
+
+    profile_in = ProfileInputContract.model_validate(req["profile_input"])
+    risk_in = RiskInputContract.model_validate(req["risk_input"])
+    sim_in = SimulationInputContract.model_validate(req["simulation_input"])
+    plan_in = PlanInputContract.model_validate(req["plan_input"])
+    decision_in = DecisionInputContract.model_validate(req["decision_input"])
+    outcome_in = OutcomeInputContract.model_validate(req["outcome_input"])
+
+    profile = ProfileContract.model_validate(res["profile"])
+    risk = RiskContract.model_validate(res["risk"])
+    simulation = SimulationContract.model_validate(res["simulation"])
+    plan = PlanContract.model_validate(res["plan"])
+    decision = DecisionContract.model_validate(res["decision"])
+    outcome = OutcomeContract.model_validate(res["outcome"])
+
+    # Pastikan hasil serialisasi JSON tetap UTC ISO 8601 berakhiran Z
+    risk_json = risk.model_dump(mode="json", exclude_none=True)
+    assert risk_json["evidence"][0]["observed_at"].endswith("Z")
+    plan_json = plan.model_dump(mode="json", exclude_none=True)
+    assert plan_json["expires_at"].endswith("Z")
+
+    # Cocokkan konsistensi masukan dan respons untuk tiap objek
+    assert profile.data == profile_in
+    assert risk.profile_id == profile.profile_id
+    assert risk_in.observations[0].unit_cost >= 0
+    assert simulation.risk_id == risk.risk_id
+    assert len(sim_in.options) == len(simulation.options)
+    assert plan.data == plan_in
+    assert decision.revision == decision_in.revision
+    assert outcome.data == outcome_in
+
+
+def test_fixtures_are_isolated_and_match_warung_cash_flow():
+    assert WARUNG_FIXTURE["business"]["business_id"] != KOPI_FIXTURE["business"]["business_id"]
+    assert WARUNG_FIXTURE["actors"]["pemilik"] != KOPI_FIXTURE["actors"]["pemilik"]
+
+    profile = WARUNG_FIXTURE["api_responses"]["profile"]
+    data = profile["data"]
+    result = calculate_cash_flow(
+        opening_cash=data["opening_cash"],
+        reserve_limit=data["reserve"],
+        volume=data["products"][0]["units_sold"],
+        sell_price=data["products"][0]["unit_price"],
+        ingredient_cost_per_unit=data["ingredients"][0]["unit_cost"],
+        fixed_cost=data["fixed_cost"],
+    )
+    assert result.closing_cash == profile["baseline_cash"] == 1_300_000
+
+
+def test_unknown_property_returns_422_via_http():
+    registry = ModuleRegistry()
+    router = APIRouter()
+
+    @router.post("/profiles", status_code=201)
+    def _echo_profile(payload: ProfileInputContract):
+        return payload.model_dump(mode="json", exclude_none=True)
+
+    registry.register("test-contracts", router, prefix="/__test__")
+    client = TestClient(create_app(Settings.from_env(VALID_TEST_ENV), registry=registry))
+
+    payload = deepcopy(WARUNG_FIXTURE["client_requests"]["profile_input"])
+    payload["kolom_asing"] = "tidak-dikenal"
+
+    response = client.post("/v1/__test__/profiles", json=payload)
+    assert response.status_code == 422
+    err = ErrorContract.model_validate(response.json())
+    assert err.code == "VALIDATION_ERROR"
+    assert err.field == "kolom_asing"
+    UUID(str(err.request_id))
+
+
+def test_negative_extra_fields_idr_utc_and_conditional_rules():
+    # Properti asing ditolak pada model
+    bad_health = {"ready": True, "extra": 1}
+    with pytest.raises(ValidationError):
+        HealthReadyContract.model_validate(bad_health)
+
+    # Non-UTC atau naive datetime ditolak
+    base_obs = deepcopy(WARUNG_FIXTURE["client_requests"]["risk_input"]["observations"][0])
+    for bad_dt in ("2026-12-07T08:00:00", "2026-12-07T08:00:00+07:00"):
+        obs = deepcopy(base_obs)
+        obs["observed_at"] = bad_dt
+        with pytest.raises(ValidationError):
+            ObservationContract.model_validate(obs)
+
+    # IDR harus strict integer dalam batas aman JS
+    base_profile = deepcopy(WARUNG_FIXTURE["client_requests"]["profile_input"])
+    for bad_cash in (True, 1000.5, "1000000", MAX_SAFE_IDR + 1):
+        prof = deepcopy(base_profile)
+        prof["opening_cash"] = bad_cash
+        with pytest.raises(ValidationError):
+            ProfileInputContract.model_validate(prof)
+
+    # Mode confirm mewajibkan semua kolom hitung
+    incomplete_confirm = {
+        "period_start": "2026-12-07",
+        "branch_id": base_profile["branch_id"],
+        "mode": "confirm",
+    }
+    with pytest.raises(ValidationError):
+        ProfileInputContract.model_validate(incomplete_confirm)
+
+    # Mode draft menerima kolom kosong sebagian
+    draft = {
+        "period_start": "2026-12-07",
+        "branch_id": base_profile["branch_id"],
+        "mode": "draft",
+    }
+    assert ProfileInputContract.model_validate(draft).mode == "draft"
+
+    # Rasio pecahan harus string desimal positif
+    for bad_qty in ("0", "0.0", "-1", "1.", "abc"):
+        prof = deepcopy(base_profile)
+        prof["recipes"][0]["quantity_per_unit"] = bad_qty
+        with pytest.raises(ValidationError):
+            ProfileInputContract.model_validate(prof)
+
+    # purchase_mode fixed_quantity wajib punya purchases; follow_sales dilarang punya purchases
+    base_opt = deepcopy(WARUNG_FIXTURE["client_requests"]["simulation_input"]["options"][0])
+    with pytest.raises(ValidationError):
+        OptionContract.model_validate({**base_opt, "purchase_mode": "fixed_quantity"})
+    with pytest.raises(ValidationError):
+        OptionContract.model_validate(
+            {
+                **base_opt,
+                "purchase_mode": "follow_sales",
+                "purchases": [
+                    {
+                        "ingredient_id": "10000000-0000-4000-8000-000000000004",
+                        "quantity": 10,
+                    }
+                ],
+            }
+        )
+
+    # Outcome: executed+confirmed wajib actual_cash; selain itu allow_memory wajib false
+    base_outcome = deepcopy(WARUNG_FIXTURE["client_requests"]["outcome_input"])
+    no_actual = {k: v for k, v in base_outcome.items() if k != "actual_cash"}
+    with pytest.raises(ValidationError):
+        OutcomeInputContract.model_validate(no_actual)
+    with pytest.raises(ValidationError):
+        OutcomeInputContract.model_validate(
+            {
+                "decision_id": base_outcome["decision_id"],
+                "period_start": "2026-12-07",
+                "executed": False,
+                "confirmed": False,
+                "allow_memory": True,
+            }
+        )
