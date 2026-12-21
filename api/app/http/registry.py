@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import re
+from weakref import WeakKeyDictionary
 
 from fastapi import APIRouter, FastAPI
 
@@ -30,7 +31,7 @@ class ModuleRegistry:
 
     def __init__(self) -> None:
         self._modules: dict[str, ModuleSpec] = {}
-        self._mounted: set[str] = set()
+        self._mounted_by_app: WeakKeyDictionary[FastAPI, set[str]] = WeakKeyDictionary()
 
     def register(
         self,
@@ -81,8 +82,9 @@ class ModuleRegistry:
         return tuple(self._modules.values())
 
     def mount(self, app: FastAPI) -> None:
+        mounted = self._mounted_by_app.setdefault(app, set())
         for spec in self._modules.values():
-            if spec.name in self._mounted:
+            if spec.name in mounted:
                 continue
             app.include_router(spec.router, prefix=f"/{spec.version}{spec.prefix}")
-            self._mounted.add(spec.name)
+            mounted.add(spec.name)

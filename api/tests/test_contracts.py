@@ -210,3 +210,58 @@ def test_negative_extra_fields_idr_utc_and_conditional_rules():
                 "allow_memory": True,
             }
         )
+
+
+def test_draft_profile_rejects_int_date_and_explicit_null_via_http():
+    registry = ModuleRegistry()
+    router = APIRouter()
+
+    @router.post("/profiles", status_code=200)
+    def _echo_draft(payload: ProfileInputContract):
+        return payload.model_dump(mode="json", exclude_none=True)
+
+    registry.register("test-draft-validation", router, prefix="/__test__")
+    client = TestClient(create_app(Settings.from_env(VALID_TEST_ENV), registry=registry))
+    branch_id = WARUNG_FIXTURE["business"]["branches"][0]["branch_id"]
+
+    # period_start berbentuk integer (0 -> 1970-01-01) wajib ditolak 422
+    res_int_date = client.post(
+        "/v1/__test__/profiles",
+        json={"period_start": 0, "branch_id": branch_id, "mode": "draft"},
+    )
+    assert res_int_date.status_code == 422
+    assert ErrorContract.model_validate(res_int_date.json()).code == "VALIDATION_ERROR"
+
+    # opening_cash: null eksplisit wajib ditolak 422
+    res_null_cash = client.post(
+        "/v1/__test__/profiles",
+        json={
+            "period_start": "2026-12-07",
+            "branch_id": branch_id,
+            "opening_cash": None,
+            "mode": "draft",
+        },
+    )
+    assert res_null_cash.status_code == 422
+    assert ErrorContract.model_validate(res_null_cash.json()).code == "VALIDATION_ERROR"
+
+    # Kontrol positif: draf tanpa opening_cash
+    res_omitted = client.post(
+        "/v1/__test__/profiles",
+        json={"period_start": "2026-12-07", "branch_id": branch_id, "mode": "draft"},
+    )
+    assert res_omitted.status_code == 200
+    assert "opening_cash" not in res_omitted.json()
+
+    # Kontrol positif: draf dengan opening_cash nol
+    res_zero = client.post(
+        "/v1/__test__/profiles",
+        json={
+            "period_start": "2026-12-07",
+            "branch_id": branch_id,
+            "opening_cash": 0,
+            "mode": "draft",
+        },
+    )
+    assert res_zero.status_code == 200
+    assert res_zero.json()["opening_cash"] == 0

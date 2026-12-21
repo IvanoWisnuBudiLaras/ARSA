@@ -7,7 +7,7 @@ dan mewajibkan stempel waktu UTC ISO 8601.
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, ClassVar, Literal
 from uuid import UUID
 
 from pydantic import (
@@ -38,6 +38,17 @@ def _require_strict_bool(value: Any) -> bool:
     if type(value) is not bool:
         raise ValueError("Nilai harus berupa boolean.")
     return value
+
+
+def _require_iso_date(value: Any) -> date:
+    if type(value) is date:
+        return value
+    if isinstance(value, str):
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            raise ValueError("Tanggal harus berupa string ISO YYYY-MM-DD.") from None
+    raise ValueError("Tanggal harus berupa string ISO YYYY-MM-DD.")
 
 
 def _require_utc_datetime(value: datetime) -> datetime:
@@ -73,6 +84,7 @@ PositiveSafeInt = Annotated[
     Field(ge=1, le=MAX_SAFE_IDR),
 ]
 StrictBool = Annotated[bool, BeforeValidator(_require_strict_bool)]
+IsoDate = Annotated[date, BeforeValidator(_require_iso_date)]
 NonEmptyStr = Annotated[str, Field(min_length=1, max_length=2000)]
 PositiveDecimalStr = Annotated[str, Field(pattern=POSITIVE_DECIMAL_PATTERN)]
 UtcDateTime = Annotated[
@@ -83,9 +95,21 @@ UtcDateTime = Annotated[
 
 
 class StrictContractModel(BaseModel):
-    """Basis kontrak JSON yang menolak properti asing."""
+    """Basis kontrak JSON yang menolak properti asing dan null eksplisit yang dilarang OpenAPI."""
 
     model_config = ConfigDict(extra="forbid")
+    allow_null_fields: ClassVar[frozenset[str]] = frozenset()
+
+    @model_validator(mode="before")
+    @classmethod
+    def _reject_disallowed_nulls(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            for key, value in data.items():
+                if value is None and key not in cls.allow_null_fields:
+                    raise ValueError(
+                        f"Kolom '{key}' tidak boleh bernilai null. Hapus kolom jika opsional."
+                    )
+        return data
 
 
 class ErrorContract(StrictContractModel):
@@ -152,7 +176,7 @@ class SupplierContract(StrictContractModel):
 
 
 class ProfileInputContract(StrictContractModel):
-    period_start: date
+    period_start: IsoDate
     branch_id: UUID
     opening_cash: SignedSafeIdr | None = None
     reserve: SafeIdr | None = None
@@ -197,11 +221,13 @@ class ProfileContract(StrictContractModel):
 
 
 class ObservationContract(StrictContractModel):
+    allow_null_fields: ClassVar[frozenset[str]] = frozenset({"valid_until"})
+
     ingredient_id: UUID
     supplier_id: UUID | None = None
     source: NonEmptyStr
     observed_at: UtcDateTime
-    valid_until: date | None
+    valid_until: IsoDate | None
     unit: NonEmptyStr
     unit_cost: SafeIdr
     region: NonEmptyStr
@@ -280,7 +306,7 @@ class PlanConstraintsContract(StrictContractModel):
 class PlanActionContract(StrictContractModel):
     description: NonEmptyStr
     cost: SafeIdr
-    due_on: date
+    due_on: IsoDate
 
 
 class PlanInputContract(StrictContractModel):
@@ -289,7 +315,7 @@ class PlanInputContract(StrictContractModel):
     goal: NonEmptyStr
     constraints: PlanConstraintsContract
     actions: list[PlanActionContract] = Field(min_length=1)
-    review_date: date
+    review_date: IsoDate
 
 
 class PlanRevisionContract(PlanInputContract):
@@ -320,7 +346,7 @@ class DecisionContract(StrictContractModel):
 
 class OutcomeInputContract(StrictContractModel):
     decision_id: UUID
-    period_start: date
+    period_start: IsoDate
     executed: StrictBool
     confirmed: StrictBool
     actual_cash: SignedSafeIdr | None = None

@@ -75,3 +75,34 @@ def test_invalid_module_spec_is_rejected(name: str, prefix: str, version: str):
 def test_default_app_registers_health_module():
     app = create_app(Settings.from_env(VALID_TEST_ENV))
     assert app.state.registry.names() == ("health",)
+
+
+def test_shared_registry_mounts_on_multiple_apps_without_duplicating_routes():
+    registry = ModuleRegistry()
+    business_router = APIRouter()
+
+    @business_router.get("/ping")
+    def _ping():
+        return {"ok": True}
+
+    registry.register("businesses", business_router, prefix="/businesses")
+    settings = Settings.from_env(VALID_TEST_ENV)
+
+    app_one = create_app(settings, registry=registry)
+    app_two = create_app(settings, registry=registry)
+
+    client_one = TestClient(app_one)
+    client_two = TestClient(app_two)
+
+    assert client_one.get("/v1/health/ready").status_code == 200
+    assert client_one.get("/v1/businesses/ping").status_code == 200
+    assert client_two.get("/v1/health/ready").status_code == 200
+    assert client_two.get("/v1/businesses/ping").status_code == 200
+
+    # Pemanggilan mount kedua pada instance aplikasi yang sama tidak menggandakan route.
+    routes_count_before = len(app_one.routes)
+    paths_before = set(app_one.openapi()["paths"].keys())
+    registry.mount(app_one)
+    assert len(app_one.routes) == routes_count_before
+    assert set(app_one.openapi()["paths"].keys()) == paths_before
+    assert {"/v1/health/ready", "/v1/businesses/ping"} <= paths_before
