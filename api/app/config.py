@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import ipaddress
 import os
 from typing import Mapping
 from urllib.parse import urlsplit
@@ -98,7 +99,15 @@ def _validate_origin(raw_env: str, origin: str) -> str:
         )
 
     default_port = 443 if scheme == "https" else 80
-    host_part = f"[{hostname}]" if ":" in hostname else hostname
+    try:
+        if ":" in hostname:
+            host_part = f"[{ipaddress.ip_address(hostname).compressed}]"
+        else:
+            host_part = hostname.encode("idna").decode("ascii")
+    except ValueError:
+        raise ConfigurationError(
+            "Format ARSA_ALLOWED_ORIGINS tidak valid. Gunakan origin http:// atau https:// lengkap."
+        ) from None
     if port is not None and port != default_port:
         return f"{scheme}://{host_part}:{port}"
     return f"{scheme}://{host_part}"

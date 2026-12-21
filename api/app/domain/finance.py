@@ -45,7 +45,7 @@ def round_rupiah(value: Decimal | int) -> int:
         return _require_safe_range("rupiah", value, allow_negative=True)
     if not value.is_finite():
         raise DomainValidationError("Nilai rupiah harus berupa angka terbatas.")
-    if abs(value) > Decimal(MAX_SAFE_IDR + 1):
+    if value.copy_abs() > Decimal(MAX_SAFE_IDR + 1):
         raise DomainValidationError(
             "Nilai rupiah berada di luar batas rentang aman IDR."
         )

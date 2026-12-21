@@ -123,6 +123,9 @@ def test_production_rejects_wildcard_and_http_origin():
         ("https://APP.EXAMPLE.INVALID:8443", "https://app.example.invalid:8443"),
         ("https://[2001:DB8::1]:443", "https://[2001:db8::1]"),
         ("https://[2001:DB8::1]:8443", "https://[2001:db8::1]:8443"),
+        ("https://[0:0:0:0:0:0:0:1]:443", "https://[::1]"),
+        ("https://[0:0:0:0:0:0:0:1]:8443", "https://[::1]:8443"),
+        ("https://bücher.example", "https://xn--bcher-kva.example"),
     ],
 )
 def test_origin_normalization_preserves_nonstandard_port_and_ipv6(

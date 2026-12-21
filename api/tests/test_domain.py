@@ -1,7 +1,7 @@
 """Uji kemurnian modul domain dan perhitungan acuan warung dari fixture bersama."""
 
 import ast
-from decimal import Decimal
+from decimal import Decimal, localcontext
 import json
 from pathlib import Path
 
@@ -54,8 +54,13 @@ def test_round_rupiah_half_away_from_zero():
     assert round_rupiah(Decimal("-1.4")) == -1
     assert round_rupiah(Decimal("0")) == 0
     assert round_rupiah(MAX_SAFE_IDR) == MAX_SAFE_IDR
+    with localcontext() as ctx:
+        ctx.prec = 3
+        assert round_rupiah(Decimal(MAX_SAFE_IDR)) == MAX_SAFE_IDR
     with pytest.raises(DomainValidationError):
         round_rupiah(Decimal("1e60"))
+    with pytest.raises(DomainValidationError):
+        round_rupiah(Decimal("1e1000000"))
 
 
 def test_warung_fixture_scenarios_match_pld():
