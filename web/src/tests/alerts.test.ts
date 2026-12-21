@@ -281,6 +281,12 @@ describe('Adapter produksi dan render SSR EarlyWarningList', () => {
 		expect(html).not.toContain('debug');
 	});
 
+	it('mempertahankan akses draf simulasi pada halaman Risiko', async () => {
+		const pageSource = readFileSync(path.resolve(process.cwd(), 'src/app/risiko/page.tsx'), 'utf8');
+		expect(pageSource).toContain('href="/simulasi"');
+		expect(pageSource).toContain('Buka draf simulasi');
+	});
+
 	it('merender keadaan kosong, memuat, gagal, dan risiko tidak ditemukan', () => {
 		const emptyHtml = renderToStaticMarkup(
 			createElement(EarlyWarningList, { data: getInitialEarlyWarnings() })
