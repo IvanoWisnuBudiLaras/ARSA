@@ -313,8 +313,12 @@ export function EarlyWarningList({
 							<div className="warning-body">
 								<h3 className="warning-title">{alert.title}</h3>
 								{hasShortfall && (
-									<p className="warning-shortfall tabular-num">
-										Kekurangan <strong>{formatRupiah(Math.abs(alert.shortfallAmount as number))}</strong> dari batas aman
+									<p className="warning-shortfall">
+										Kekurangan{' '}
+										<strong className="tabular-num">
+											{formatRupiah(Math.abs(alert.shortfallAmount as number))}
+										</strong>{' '}
+										dari batas aman
 									</p>
 								)}
 								<p className="warning-summary">{alert.summary}</p>

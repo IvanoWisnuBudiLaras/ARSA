@@ -137,7 +137,7 @@ try {
 
 		// 2) Verifikasi komponen produksi dengan fixture terisolasi B-03
 		await page.goto('http://arsa.test/fixture', { waitUntil: 'domcontentloaded' });
-		await page.getByRole('heading', { name: 'Peringatan dini' }).waitFor();
+		await page.getByRole('heading', { name: 'Peringatan dini', exact: true }).waitFor();
 
 		// Deduplikasi: 4 entri fixture -> hanya 3 kartu tampil
 		assert.equal(await page.locator('[data-alert-id]').count(), 3);
