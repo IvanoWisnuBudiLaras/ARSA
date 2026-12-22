@@ -1,13 +1,21 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
-import { chromium } from 'playwright-core';
 
 const root = resolve('out');
 const realRoot = realpathSync(root);
 const fallbackPath = resolve(realRoot, '404.html');
 const evidence = resolve('../artifacts/quality/public/core-03');
 mkdirSync(evidence, { recursive: true });
+for (const entry of readdirSync(evidence)) {
+	rmSync(resolve(evidence, entry), { recursive: true, force: true });
+}
+
+if (process.argv.includes('--fail-before-first-screenshot')) {
+	throw new Error('Kegagalan uji sebelum screenshot pertama');
+}
+
+const { chromium } = await import('playwright-core');
 
 function safeFileCandidate(candidate) {
 	if (!candidate.startsWith(realRoot + sep) || !existsSync(candidate)) {
