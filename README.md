@@ -90,13 +90,22 @@ npm run build
 npm run dev
 ```
 
-Pemeriksaan dokumen dan data rekaan tidak memerlukan kunci AI. Berikut konfigurasi target ketika layanan sudah tersedia. [Panduan operasi](docs/operations/runbook.md) menjelaskan variabel lain, cara memeriksa instalasi dan kapan rilis harus ditahan.
+```bash
+cd api
+uv sync --frozen --group dev
+ARSA_ENV=development \
+ARSA_DATABASE_URL="sqlite:///./arsa.db" \
+ARSA_ALLOWED_ORIGINS="http://127.0.0.1:3000" \
+uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
+```
 
-| Tempat | Variabel usulan | Tujuan |
+Pemeriksaan dokumen dan data rekaan tidak memerlukan kunci AI. Berikut konfigurasi layanan yang dipakai saat ini dan target rilis. [Panduan operasi](docs/operations/runbook.md) menjelaskan variabel lain, cara memeriksa instalasi dan kapan rilis harus ditahan.
+
+| Tempat | Variabel | Tujuan |
 |---|---|---|
 | Web di Vercel | `NEXT_PUBLIC_API_BASE_URL` | Alamat publik layanan untuk lingkungan terkait |
-| FastAPI di server pemilik | `APP_ENV`, `ALLOWED_ORIGINS`, `DATABASE_URL`, `SESSION_SECRET` | Pisahkan lingkungan, akses PostgreSQL dan sesi |
-| Layanan AI | `AI_ENABLED`, `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY`, `AI_BUDGET_LIMIT` | Batasi model dan biaya di server. Jangan menaruh kunci di web |
+| FastAPI (aktif) | `ARSA_ENV`, `ARSA_ALLOWED_ORIGINS`, `ARSA_DATABASE_URL` | Lingkungan (`development`, `test`, `staging`, `production`), origin web ASCII/punycode yang diizinkan, dan URL PostgreSQL (`sqlite://` hanya untuk lokal/tes) |
+| Layanan AI (target) | `AI_ENABLED`, `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY`, `AI_BUDGET_LIMIT` | Batasi model dan biaya di server. Jangan menaruh kunci di web |
 
 **Akses demo belum tersedia.** Ketiga identitas di atas hanya untuk pengujian lokal. Sebelum pengiriman, lengkapi perintah instalasi FastAPI dan migrasi yang teruji, tautan aplikasi serta cara masuk ke ruang demo terisolasi. Uji dari perangkat tanpa sesi tim, termasuk penggunaan alat oleh agen, penolakan rencana dan pembacaan ulang hasil.
 

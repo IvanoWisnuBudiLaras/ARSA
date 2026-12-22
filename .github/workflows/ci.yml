@@ -36,6 +36,11 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
           key: ${{ runner.os }}-${{ runner.arch }}-go-${{ hashFiles('scripts/check-foundation.sh') }}
+      - name: Pasang uv untuk dependensi Python terkunci
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: api/uv.lock
       - name: Periksa aturan akses main
         run: node --test tests/quality/main-access.test.cjs
       - name: Periksa fondasi, fixture, runner dan komponen aktif
