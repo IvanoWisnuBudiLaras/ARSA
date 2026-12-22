@@ -379,6 +379,14 @@ def test_mixed_produk_and_layanan_validates_each():
                 "units_sold": 5,
             },
         ],
+        "ingredients": [
+            {
+                "ingredient_id": "10000000-0000-4000-8000-000000000003",
+                "name": "Beras",
+                "unit": "kg",
+                "unit_cost": 12000,
+            }
+        ],
         "recipes": [
             {
                 "product_id": "10000000-0000-4000-8000-000000000001",
@@ -390,6 +398,84 @@ def test_mixed_produk_and_layanan_validates_each():
     profile = ProfileInputContract.model_validate(mixed_profile)
     assert profile.mode == "confirm"
     assert len(profile.products) == 2
+
+
+def test_recipe_product_id_must_exist_in_products():
+    """Resep dengan product_id yang tidak ada di products ditolak."""
+    bad_profile = {
+        "period_start": "2026-12-07",
+        "branch_id": "10000000-0000-4000-8000-000000000005",
+        "mode": "confirm",
+        "opening_cash": 1000000,
+        "reserve": 500000,
+        "fixed_cost": 200000,
+        "products": [
+            {
+                "product_id": "10000000-0000-4000-8000-000000000001",
+                "name": "Nasi Bungkus",
+                "kind": "produk",
+                "unit_price": 25000,
+                "units_sold": 100,
+            }
+        ],
+        "ingredients": [
+            {
+                "ingredient_id": "10000000-0000-4000-8000-000000000003",
+                "name": "Beras",
+                "unit": "kg",
+                "unit_cost": 12000,
+            }
+        ],
+        "recipes": [
+            {
+                "product_id": "10000000-0000-4000-8000-000000000099",  # tidak ada di products
+                "ingredient_id": "10000000-0000-4000-8000-000000000003",
+                "quantity_per_unit": "0.1",
+            }
+        ],
+    }
+    with pytest.raises(ValidationError) as exc:
+        ProfileInputContract.model_validate(bad_profile)
+    assert "tidak ada di daftar produk" in str(exc.value)
+
+
+def test_recipe_ingredient_id_must_exist_in_ingredients():
+    """Resep dengan ingredient_id yang tidak ada di ingredients ditolak."""
+    bad_profile = {
+        "period_start": "2026-12-07",
+        "branch_id": "10000000-0000-4000-8000-000000000005",
+        "mode": "confirm",
+        "opening_cash": 1000000,
+        "reserve": 500000,
+        "fixed_cost": 200000,
+        "products": [
+            {
+                "product_id": "10000000-0000-4000-8000-000000000001",
+                "name": "Nasi Bungkus",
+                "kind": "produk",
+                "unit_price": 25000,
+                "units_sold": 100,
+            }
+        ],
+        "ingredients": [
+            {
+                "ingredient_id": "10000000-0000-4000-8000-000000000003",
+                "name": "Beras",
+                "unit": "kg",
+                "unit_cost": 12000,
+            }
+        ],
+        "recipes": [
+            {
+                "product_id": "10000000-0000-4000-8000-000000000001",
+                "ingredient_id": "10000000-0000-4000-8000-000000000099",  # tidak ada di ingredients
+                "quantity_per_unit": "0.1",
+            }
+        ],
+    }
+    with pytest.raises(ValidationError) as exc:
+        ProfileInputContract.model_validate(bad_profile)
+    assert "tidak ada di daftar bahan" in str(exc.value)
 
 
 def test_products_required_in_confirm_mode():

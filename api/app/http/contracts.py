@@ -217,6 +217,20 @@ class ProfileInputContract(StrictContractModel):
                     f"Mode confirm mewajibkan kolom: {', '.join(missing)}."
                 )
 
+            # Validasi keanggotaan resep: product_id harus ada di products, ingredient_id harus ada di ingredients
+            if self.recipes:
+                product_ids = {p.product_id for p in self.products} if self.products else set()
+                ingredient_ids = {i.ingredient_id for i in self.ingredients} if self.ingredients else set()
+                for recipe in self.recipes:
+                    if recipe.product_id not in product_ids:
+                        raise ValueError(
+                            f"Resep merujuk product_id {recipe.product_id} yang tidak ada di daftar produk."
+                        )
+                    if recipe.ingredient_id not in ingredient_ids:
+                        raise ValueError(
+                            f"Resep merujuk ingredient_id {recipe.ingredient_id} yang tidak ada di daftar bahan."
+                        )
+
             # Validasi per produk: produk (kind='produk') wajib punya resep
             if self.products:
                 produk_ids = {p.product_id for p in self.products if p.kind == "produk"}
