@@ -18,6 +18,7 @@ from pydantic import (
     ConfigDict,
     Field,
     PlainSerializer,
+    model_serializer,
     model_validator,
 )
 
@@ -124,6 +125,11 @@ class StrictContractModel(BaseModel):
                         f"Kolom '{key}' tidak boleh bernilai null. Hapus kolom jika opsional."
                     )
         return data
+
+    @model_serializer(mode="wrap")
+    def _omit_forbidden_nulls(self, handler: Any) -> dict[str, Any]:
+        # Output harus bisa divalidasi ulang: buang null di luar allow_null_fields.
+        return {k: v for k, v in handler(self).items() if v is not None or k in type(self).allow_null_fields}
 
 
 class ErrorContract(StrictContractModel):

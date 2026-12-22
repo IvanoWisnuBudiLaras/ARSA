@@ -545,3 +545,58 @@ def test_observation_explicit_source_url_none_rejected():
             source_url=None,  # eksplisit null
         )
     assert "source_url" in str(exc.value)
+
+
+def test_observation_round_trip_serialization():
+    """Round‑trip: observation tanpa supplier_id/source_url serialisasi tidak mengandung null, lalu dapat divalidasi kembali."""
+    obs = ObservationContract(
+        ingredient_id=UUID("20000000-0000-4000-8000-000000000002"),
+        source="Demo",
+        observed_at=datetime(2026, 12, 22, 11, 0, 0, tzinfo=timezone.utc),
+        valid_until=None,
+        unit="pcs",
+        unit_cost=15000,
+        region="Bandung",
+    )
+    # default dump should omit None fields except valid_until
+    json_data = obs.model_dump(mode="json")
+    assert "supplier_id" not in json_data
+    assert "source_url" not in json_data
+    assert "valid_until" in json_data and json_data["valid_until"] is None
+    # re‑validate round‑trip
+    restored = ObservationContract.model_validate(json_data)
+    assert restored == obs
+
+
+def test_risk_round_trip_serialization():
+    """Round‑trip: risk dengan impact=None dan evidence yang mengandung observation tanpa optional nulls."""
+    obs = ObservationContract(
+        ingredient_id=UUID("30000000-0000-4000-8000-000000000003"),
+        source="Demo",
+        observed_at=datetime(2026, 12, 22, 12, 0, 0, tzinfo=timezone.utc),
+        valid_until=None,
+        unit="pcs",
+        unit_cost=20000,
+        region="Surabaya",
+    )
+    risk = RiskContract(
+        risk_id=UUID("40000000-0000-4000-8000-000000000004"),
+        profile_id=UUID("50000000-0000-4000-8000-000000000005"),
+        version=1,
+        confidence="low",
+        urgency="stable",
+        exposed_products=[],
+        evidence=[obs],
+        # impact dibiarkan default None (tidak di-set)
+    )
+    json_data = risk.model_dump(mode="json")
+    # impact and observation optional nulls omitted
+    assert "impact" not in json_data
+    ev = json_data["evidence"][0]
+    assert "supplier_id" not in ev
+    assert "source_url" not in ev
+    assert "valid_until" in ev and ev["valid_until"] is None
+    # re‑validate
+    restored = RiskContract.model_validate(json_data)
+    assert restored == risk
+
