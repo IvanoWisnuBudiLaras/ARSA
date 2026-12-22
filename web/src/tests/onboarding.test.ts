@@ -104,6 +104,28 @@ function fixtureToDraft(source: FixtureProfile['profile']): OnboardingDraft {
 }
 
 describe('Parsing dan validasi onboarding (A-01)', () => {
+	it('menampilkan kuantitas desimal persis seperti yang dipakai untuk biaya', () => {
+		const draft = fixtureToDraft(fixture.profile);
+		draft.openingCash = '0';
+		draft.fixedCost = '0';
+		draft.reserveLimit = '1';
+		draft.products = [{
+			...createEmptyProduct('p-precision', 'produk'),
+			name: 'Uji presisi',
+			unit: 'unit',
+			volume: '1',
+			sellingPrice: '39',
+			ingredients: [{
+				id: 'b-precision', name: 'Bahan', unit: 'unit',
+				quantityPerUnit: '9007199254740990.5', unitPrice: '1', supplierId: ''
+			}]
+		}];
+		const review = buildOnboardingReview(draft);
+		expect(review.canConfirm).toBe(true);
+		expect(review.ingredientLinks[0].quantityPerUnitDisplay).toBe('9007199254740990.5');
+		expect(review.ingredientLinks[0].totalCostForVolume).toBe(9007199254740991);
+	});
+
 	it('mempertahankan kolom kosong sebagai null, bukan 0', () => {
 		expect(parseOptionalRupiah('')).toBeNull();
 		expect(parseOptionalRupiah('   ')).toBeNull();

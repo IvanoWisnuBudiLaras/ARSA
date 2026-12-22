@@ -76,6 +76,7 @@ export interface IngredientProductLink {
 	supplierId: string;
 	supplierName: string | null;
 	quantityPerUnit: number | null;
+	quantityPerUnitDisplay: string | null;
 	unit: string;
 	unitPrice: number | null;
 	costPerProduct: number | null;
