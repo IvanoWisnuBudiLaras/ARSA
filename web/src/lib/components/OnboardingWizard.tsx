@@ -1548,8 +1548,8 @@ export function OnboardingWizard({ initialDraft }: OnboardingWizardProps) {
 														</td>
 														<td>{link.ingredientName}</td>
 														<td className="tabular-num">
-															{link.quantityPerUnit !== null
-																? `${link.quantityPerUnit} ${link.unit}`
+										{link.quantityPerUnitDisplay !== null
+											? `${link.quantityPerUnitDisplay} ${link.unit}`
 																: 'Belum diisi'}
 														</td>
 														<td className="tabular-num">

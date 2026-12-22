@@ -652,6 +652,7 @@ export function buildOnboardingReview(draft: OnboardingDraft): OnboardingReviewS
 				supplierId: supplier ? supplier.id : '',
 				supplierName: supplier ? supplier.name.trim() || null : null,
 				quantityPerUnit: qtyNumber,
+				quantityPerUnitDisplay: qtyDecimal !== null ? ing.quantityPerUnit.trim() : null,
 				unit: ing.unit.trim() || 'satuan',
 				unitPrice,
 				costPerProduct,
