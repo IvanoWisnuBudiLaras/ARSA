@@ -44,9 +44,7 @@ export function buildAlertDedupeKey(alert: EarlyWarningItem): string {
 	const businessId = alert.businessId.trim();
 	const explicit = alert.dedupeKey?.trim();
 	if (explicit) {
-		return businessId && !explicit.startsWith(`${businessId}:`)
-			? `${businessId}:${explicit}`
-			: explicit;
+		return JSON.stringify([businessId, 'explicit', explicit]);
 	}
 	const amount =
 		alert.shortfallAmount !== undefined &&
@@ -56,7 +54,13 @@ export function buildAlertDedupeKey(alert: EarlyWarningItem): string {
 				? 0
 				: alert.shortfallAmount
 			: 'none';
-	return `${businessId}:${alert.riskId.trim()}:${alert.periodLabel.trim()}:${amount}`;
+	return JSON.stringify([
+		businessId,
+		'fallback',
+		alert.riskId.trim(),
+		alert.periodLabel.trim(),
+		amount
+	]);
 }
 
 /**
