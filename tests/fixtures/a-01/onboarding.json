@@ -1,0 +1,70 @@
+{
+  "id": "a-01-warung-nasi-sintetis",
+  "description": "Fixture terisolasi onboarding usaha untuk Issue #10 [A-01] mengikuti docs/PLD.md (semua angka sintetis).",
+  "profile": {
+    "businessName": "Warung Nasi Sintetis",
+    "businessType": "Warung makan",
+    "periodLabel": "Minggu pertama Desember",
+    "periodStart": "2026-12-07",
+    "periodEnd": "2026-12-13",
+    "paymentBasis": "tunai",
+    "openingCash": 1000000,
+    "reserveLimit": 1230000,
+    "fixedCost": 100000,
+    "products": [
+      {
+        "id": "produk-nasi-campur",
+        "name": "Nasi Campur",
+        "unit": "porsi",
+        "volume": 100,
+        "sellingPrice": 10000,
+        "ingredients": [
+          {
+            "id": "bahan-utama",
+            "name": "Beras dan lauk",
+            "unit": "porsi",
+            "quantityPerUnit": 1,
+            "unitPrice": 6000,
+            "supplierId": "pemasok-pasar"
+          }
+        ]
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "pemasok-pasar",
+        "name": "Pasar Induk Sintetis",
+        "location": "Kecamatan Contoh",
+        "contactNote": "Belanja tunai setiap pagi"
+      }
+    ]
+  },
+  "expected": {
+    "penerimaan": 1000000,
+    "biayaBahan": 600000,
+    "biayaTetap": 100000,
+    "totalPengeluaran": 700000,
+    "kasAkhir": 1300000,
+    "selisihCadangan": 70000,
+    "selisihAcuan": 300000,
+    "status": "stabil",
+    "statusLabel": "Stabil"
+  },
+  "negativeScenarios": [
+    {
+      "id": "biaya-tetap-kosong",
+      "action": "Kosongkan kolom biaya tetap",
+      "expectedBehavior": "Nilai biaya tetap tetap null (bukan Rp0), kas akhir belum dapat dihitung, konfirmasi draf diblokir."
+    },
+    {
+      "id": "harga-bahan-kosong",
+      "action": "Hapus harga bahan pada produk Nasi Campur",
+      "expectedBehavior": "Harga bahan tetap null (bukan Rp0), biaya bahan per porsi dan kas akhir belum lengkap, konfirmasi draf diblokir."
+    },
+    {
+      "id": "volume-negatif",
+      "action": "Masukkan volume penjualan -1 porsi",
+      "expectedBehavior": "Volume negatif ditolak dengan pesan kesalahan jelas, isian lain tetap utuh, konfirmasi draf diblokir."
+    }
+  ]
+}
