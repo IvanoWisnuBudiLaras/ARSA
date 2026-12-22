@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID
 
@@ -76,9 +77,11 @@ def test_client_and_api_contracts_validate_separate_fixtures(fixture: dict):
     outcome = OutcomeContract.model_validate(res["outcome"])
 
     # Pastikan hasil serialisasi JSON tetap UTC ISO 8601 berakhiran Z
-    risk_json = risk.model_dump(mode="json", exclude_none=True)
+    # Properti null wajib ada di output (misalnya valid_until: null)
+    risk_json = risk.model_dump(mode="json")
     assert risk_json["evidence"][0]["observed_at"].endswith("Z")
-    plan_json = plan.model_dump(mode="json", exclude_none=True)
+    assert "valid_until" in risk_json["evidence"][0]
+    plan_json = plan.model_dump(mode="json")
     assert plan_json["expires_at"].endswith("Z")
 
     # Cocokkan konsistensi masukan dan respons untuk tiap objek
@@ -297,3 +300,63 @@ def test_observation_iso_format_via_http(field, value, status):
         error = ErrorContract.model_validate(response.json())
         assert error.code == "VALIDATION_ERROR"
         assert error.field == field
+
+
+def test_service_only_business_can_be_confirmed():
+    """Bisnis layanan (tanpa bahan/suppliers) dapat dikonfirmasi."""
+    service_profile = {
+        "period_start": "2026-12-07",
+        "branch_id": "10000000-0000-4000-8000-000000000005",
+        "mode": "confirm",
+        "opening_cash": 1000000,
+        "reserve": 500000,
+        "fixed_cost": 200000,
+        "products": [
+            {
+                "product_id": "10000000-0000-4000-8000-000000000001",
+                "name": "Jasa Konsultasi",
+                "unit_price": 500000,
+                "units_sold": 10,
+            }
+        ],
+        # ingredients, recipes, suppliers boleh kosong untuk layanan
+    }
+    profile = ProfileInputContract.model_validate(service_profile)
+    assert profile.mode == "confirm"
+    assert profile.ingredients is None
+    assert profile.recipes is None
+    assert profile.suppliers is None
+
+
+def test_products_required_in_confirm_mode():
+    """Mode confirm wajib memiliki products."""
+    incomplete_confirm = {
+        "period_start": "2026-12-07",
+        "branch_id": "10000000-0000-4000-8000-000000000005",
+        "mode": "confirm",
+        "opening_cash": 1000000,
+        "reserve": 500000,
+        "fixed_cost": 200000,
+        # products wajib ada
+    }
+    with pytest.raises(ValidationError):
+        ProfileInputContract.model_validate(incomplete_confirm)
+
+
+def test_valid_until_null_serialization_preserved():
+    """Valid_until: null harus tetap ada di output JSON."""
+    observation = ObservationContract(
+        ingredient_id=UUID("10000000-0000-4000-8000-000000000001"),
+        supplier_id=None,
+        source="Test",
+        observed_at=datetime(2026, 12, 22, 10, 0, 0, tzinfo=timezone.utc),
+        valid_until=None,
+        unit="pcs",
+        unit_cost=10000,
+        region="Jakarta",
+    )
+    obs_json = observation.model_dump(mode="json")
+    assert "valid_until" in obs_json
+    assert obs_json["valid_until"] is None
+    assert "supplier_id" in obs_json
+    assert obs_json["supplier_id"] is None

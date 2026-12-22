@@ -196,8 +196,8 @@ class ProfileInputContract(StrictContractModel):
     reserve: SafeIdr | None = None
     fixed_cost: SafeIdr | None = None
     products: list[ProductContract] | None = Field(default=None, min_length=1)
-    ingredients: list[IngredientContract] | None = Field(default=None, min_length=1)
-    recipes: list[RecipeContract] | None = Field(default=None, min_length=1)
+    ingredients: list[IngredientContract] | None = None
+    recipes: list[RecipeContract] | None = None
     suppliers: list[SupplierContract] | None = None
     mode: Literal["draft", "confirm"]
 
@@ -209,9 +209,6 @@ class ProfileInputContract(StrictContractModel):
                 "reserve",
                 "fixed_cost",
                 "products",
-                "ingredients",
-                "recipes",
-                "suppliers",
             )
             missing = [name for name in required if getattr(self, name) is None]
             if missing:
@@ -235,7 +232,7 @@ class ProfileContract(StrictContractModel):
 
 
 class ObservationContract(StrictContractModel):
-    allow_null_fields: ClassVar[frozenset[str]] = frozenset({"valid_until"})
+    allow_null_fields: ClassVar[frozenset[str]] = frozenset({"valid_until", "supplier_id", "source_url"})
 
     ingredient_id: UUID
     supplier_id: UUID | None = None
