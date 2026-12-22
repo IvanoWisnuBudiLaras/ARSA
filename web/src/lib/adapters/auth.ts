@@ -65,7 +65,10 @@ export function isAuthApiError(error: unknown): error is AuthApiError {
 	);
 }
 
-export function isUncertainAuthError(code: string): boolean {
+export function isUncertainAuthError(code: string, status?: number): boolean {
+	if (typeof status === 'number' && status >= 500 && status <= 599) {
+		return true;
+	}
 	if (
 		code === 'NETWORK_ERROR' ||
 		code === 'TIMEOUT' ||
