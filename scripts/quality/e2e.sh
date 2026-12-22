@@ -8,6 +8,7 @@ cd web
 if [ ! -d node_modules ]; then
   npm ci --no-audit --no-fund
 fi
+export NEXT_PUBLIC_API_BASE_URL=/v1
 npm run build
 
 test -f out/index.html

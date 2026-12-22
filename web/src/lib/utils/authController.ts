@@ -265,7 +265,7 @@ export function createAuthFlowController(deps: AuthFlowDeps) {
 			if (disposed || myVersion !== opVersion) return;
 			const apiError = normalizeAuthError(error, 'challenge');
 			if (apiError.code === 'ABORTED') return;
-			if (!isUncertainAuthError(apiError.code)) {
+			if (!isUncertainAuthError(apiError.code, apiError.status)) {
 				pendingChallengeKey = null;
 			}
 			state.emailError = apiError.message;
@@ -386,7 +386,7 @@ export function createAuthFlowController(deps: AuthFlowDeps) {
 			if (disposed || myVersion !== opVersion) return;
 			const apiError = normalizeAuthError(error, 'verify');
 			if (apiError.code === 'ABORTED') return;
-			if (!isUncertainAuthError(apiError.code)) {
+			if (!isUncertainAuthError(apiError.code, apiError.status)) {
 				pendingVerifyKey = null;
 			}
 
@@ -497,7 +497,15 @@ export function createLogoutFlowController(deps: LogoutFlowDeps) {
 		if (disposed) return;
 		state.error = '';
 		const active = Boolean(session) && isSessionActive(session?.expiresAt);
-		if (!session || !active) {
+		if (!session) {
+			state.targetSession = null;
+			state.phase = 'done';
+			deps.onSessionCleared?.(undefined);
+			notify();
+			deps.onNavigateLogin?.();
+			return;
+		}
+		if (!active) {
 			state.targetSession = null;
 			state.phase = 'done';
 			deps.onSessionCleared?.('Sesi Anda sudah berakhir. Masuk kembali jika diperlukan.');

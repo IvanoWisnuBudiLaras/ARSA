@@ -50,6 +50,28 @@ export function AppShell({ children }: { children: ReactNode }) {
 	const [notice, setNotice] = useState('');
 	const mountedRef = useRef(true);
 	const checkVersionRef = useRef(0);
+	const expiryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	const clearExpiryTimer = useCallback(() => {
+		if (expiryTimerRef.current) {
+			clearTimeout(expiryTimerRef.current);
+			expiryTimerRef.current = null;
+		}
+	}, []);
+
+	const scheduleExpiry = useCallback((expiresAt: string) => {
+		clearExpiryTimer();
+		const delay = Date.parse(expiresAt) - Date.now();
+		if (delay > 0) {
+			expiryTimerRef.current = setTimeout(() => {
+				if (mountedRef.current) {
+					setSession(null);
+					setStatus('anonymous');
+					setNotice(EXPIRED_SESSION_NOTICE);
+				}
+			}, delay);
+		}
+	}, [clearExpiryTimer]);
 
 	useEffect(() => {
 		mountedRef.current = true;
@@ -63,6 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				if (current && isSessionActive(current.expiresAt)) {
 					setSession(current);
 					setStatus('authenticated');
+					scheduleExpiry(current.expiresAt);
 				} else {
 					setSession(null);
 					setStatus('anonymous');
@@ -82,8 +105,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 		return () => {
 			mountedRef.current = false;
 			controller.abort();
+			clearExpiryTimer();
 		};
-	}, []);
+	}, [clearExpiryTimer, scheduleExpiry]);
 
 	const setAuthenticatedSession = useCallback((nextSession: AuthSession) => {
 		checkVersionRef.current += 1;
@@ -96,16 +120,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 		setSession(nextSession);
 		setStatus('authenticated');
 		setNotice('');
-	}, []);
+		scheduleExpiry(nextSession.expiresAt);
+	}, [scheduleExpiry]);
 
 	const clearSession = useCallback((nextNotice?: string) => {
 		checkVersionRef.current += 1;
+		clearExpiryTimer();
 		setSession(null);
 		setStatus('anonymous');
 		if (nextNotice !== undefined) {
 			setNotice(nextNotice);
 		}
-	}, []);
+	}, [clearExpiryTimer]);
 
 	const clearNotice = useCallback(() => {
 		setNotice('');
@@ -117,9 +143,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 			const current = await getSession(options);
 			const active = current !== null && isSessionActive(current.expiresAt);
 			if (mountedRef.current && version === checkVersionRef.current) {
+				clearExpiryTimer();
 				if (active) {
 					setSession(current);
 					setStatus('authenticated');
+					scheduleExpiry(current.expiresAt);
 				} else {
 					setSession(null);
 					setStatus('anonymous');
