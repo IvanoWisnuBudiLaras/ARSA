@@ -126,13 +126,13 @@ describe('Logika deduplikasi, status, dan validasi tautan peringatan dini', () =
 			dedupeKey: undefined
 		};
 		expect(buildAlertDedupeKey(base)).toBe(
-			'warung-nasi-sintetis:risiko-bahan-naik:7–13 Desember 2026:-30000'
+			JSON.stringify(['warung-nasi-sintetis', 'fallback', 'risiko-bahan-naik', '7–13 Desember 2026', -30000])
 		);
 		expect(buildAlertDedupeKey({ ...base, dedupeKey: '   ', shortfallAmount: -0 })).toBe(
-			'warung-nasi-sintetis:risiko-bahan-naik:7–13 Desember 2026:0'
+			JSON.stringify(['warung-nasi-sintetis', 'fallback', 'risiko-bahan-naik', '7–13 Desember 2026', 0])
 		);
 		expect(buildAlertDedupeKey({ ...base, dedupeKey: '   ', shortfallAmount: Number.NaN })).toBe(
-			'warung-nasi-sintetis:risiko-bahan-naik:7–13 Desember 2026:none'
+			JSON.stringify(['warung-nasi-sintetis', 'fallback', 'risiko-bahan-naik', '7–13 Desember 2026', 'none'])
 		);
 
 		const usahaA = buildAlertDedupeKey({
@@ -146,8 +146,31 @@ describe('Logika deduplikasi, status, dan validasi tautan peringatan dini', () =
 			dedupeKey: 'risiko-sama:2026-12-07'
 		});
 		expect(usahaA).not.toBe(usahaB);
-		expect(usahaA).toBe('usaha-a:risiko-sama:2026-12-07');
-		expect(usahaB).toBe('usaha-b:risiko-sama:2026-12-07');
+		expect(usahaA).toBe(JSON.stringify(['usaha-a', 'explicit', 'risiko-sama:2026-12-07']));
+		expect(usahaB).toBe(JSON.stringify(['usaha-b', 'explicit', 'risiko-sama:2026-12-07']));
+	});
+
+	it('mempertahankan kunci eksplisit berbeda yang hanya tampak berprefiks sama dalam dua urutan', () => {
+		const [base] = fixture.alerts;
+		const first: EarlyWarningItem = {
+			...base, id: 'explicit-short', businessId: 'usaha-a', dedupeKey: 'notice', read: false
+		};
+		const second: EarlyWarningItem = {
+			...base, id: 'explicit-prefixed', businessId: 'usaha-a', dedupeKey: 'A:notice', read: true
+		};
+
+		for (const ordered of [[first, second], [second, first]]) {
+			const result = deduplicateAlerts(ordered);
+			expect(result).toHaveLength(2);
+			expect(result.every((item) => item.occurrences === 1)).toBe(true);
+			const byKey = new Map(result.map((item) => [item.key, item]));
+			expect(byKey.get(buildAlertDedupeKey(first))?.alert.read).toBe(false);
+			expect(byKey.get(buildAlertDedupeKey(second))?.alert.read).toBe(true);
+		}
+
+		const duplicates = deduplicateAlerts([first, { ...first, id: 'explicit-short-copy' }]);
+		expect(duplicates).toHaveLength(1);
+		expect(duplicates[0].occurrences).toBe(2);
 	});
 
 	it('memisahkan duplikat dengan dedupeKey sama lintas usaha dalam dua urutan input', () => {
