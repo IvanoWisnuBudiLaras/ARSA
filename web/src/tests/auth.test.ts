@@ -417,6 +417,94 @@ describe('Alur formulir autentikasi CORE-04 (UI-01..UI-05) — eksekusi handler 
     controller.dispose();
   });
 
+  it('mempertahankan Idempotency-Key saat challenge gagal 5xx (SERVICE_UNAVAILABLE dan INTERNAL_ERROR) dan menggantinya saat payload berubah', async () => {
+    const mockClient = createMockHttpClient();
+    vi.stubGlobal('fetch', createMockFetch(mockClient));
+
+    mockClient.queueResponse({
+      status: 503,
+      headers: {},
+      body: { code: 'SERVICE_UNAVAILABLE', message: 'unavailable' },
+    });
+    mockClient.queueResponse({
+      status: 500,
+      headers: {},
+      body: { code: 'INTERNAL_ERROR', message: 'internal error' },
+    });
+    mockClient.queueResponse({
+      status: 503,
+      headers: {},
+      body: { code: 'SERVICE_UNAVAILABLE', message: 'unavailable' },
+    });
+
+    const controller = createAuthFlowController({
+      mode: 'masuk',
+      requestChallenge,
+    });
+    controller.setEmail('pemilik@example.invalid');
+
+    await controller.submitChallenge();
+    const key1 = mockClient.getCalls()[0].headers['Idempotency-Key'];
+
+    await controller.submitChallenge();
+    const key2 = mockClient.getCalls()[1].headers['Idempotency-Key'];
+    expect(key2).toBe(key1);
+
+    controller.setEmail('pencatat@example.invalid');
+    await controller.submitChallenge();
+    const key3 = mockClient.getCalls()[2].headers['Idempotency-Key'];
+    expect(key3).not.toBe(key2);
+    controller.dispose();
+  });
+
+  it('mempertahankan Idempotency-Key saat verify gagal 5xx (SERVICE_UNAVAILABLE dan INTERNAL_ERROR) dan menggantinya saat kode berubah', async () => {
+    const mockClient = createMockHttpClient();
+    vi.stubGlobal('fetch', createMockFetch(mockClient));
+
+    mockClient.queueResponse({
+      status: 202,
+      headers: {},
+      body: VALID_CHALLENGE,
+    });
+    mockClient.queueResponse({
+      status: 503,
+      headers: {},
+      body: { code: 'SERVICE_UNAVAILABLE', message: 'unavailable' },
+    });
+    mockClient.queueResponse({
+      status: 500,
+      headers: {},
+      body: { code: 'INTERNAL_ERROR', message: 'internal error' },
+    });
+    mockClient.queueResponse({
+      status: 503,
+      headers: {},
+      body: { code: 'SERVICE_UNAVAILABLE', message: 'unavailable' },
+    });
+
+    const controller = createAuthFlowController({
+      mode: 'masuk',
+      requestChallenge,
+      verifyChallenge,
+    });
+    controller.setEmail('pemilik@example.invalid');
+    await controller.submitChallenge();
+    controller.setCode('123456');
+
+    await controller.submitVerify();
+    const key1 = mockClient.getCalls()[1].headers['Idempotency-Key'];
+
+    await controller.submitVerify();
+    const key2 = mockClient.getCalls()[2].headers['Idempotency-Key'];
+    expect(key2).toBe(key1);
+
+    controller.setCode('654321');
+    await controller.submitVerify();
+    const key3 = mockClient.getCalls()[3].headers['Idempotency-Key'];
+    expect(key3).not.toBe(key2);
+    controller.dispose();
+  });
+
   it('membatalkan challenge A saat alamat diubah ke B dan mengabaikan respons A yang terlambat', async () => {
     const mockClient = createMockHttpClient();
     vi.stubGlobal('fetch', createMockFetch(mockClient));
