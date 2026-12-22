@@ -13,6 +13,7 @@ npm run build
 test -f out/index.html
 test -f out/risiko.html
 test -f out/rencana.html
+test -f out/rencana/progres.html
 grep -q 'lang="id"' out/index.html
 grep -q "Usaha" out/index.html
 grep -q "Risiko" out/index.html
@@ -27,3 +28,4 @@ if [[ ! -x "$CHROME_BIN" ]]; then
   exit 1
 fi
 node tests/cash-flow.mjs
+node tests/execution-progress.mjs
