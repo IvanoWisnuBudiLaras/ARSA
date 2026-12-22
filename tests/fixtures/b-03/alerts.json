@@ -1,0 +1,99 @@
+{
+  "meta": {
+    "description": "Data sintetis peringatan dini untuk pengujian terisolasi modul B-03 (#22).",
+    "businessId": "warung-nasi-sintetis",
+    "businessName": "Warung Nasi Bu Sari (contoh sintetis)",
+    "periodLabel": "7–13 Desember 2026",
+    "initialCash": 1000000,
+    "fixedCost": 100000,
+    "reserveLimit": 1230000,
+    "portions": 100,
+    "sellingPrice": 10000,
+    "baselineIngredientCost": 6000,
+    "raisedIngredientCost": 7000,
+    "adjustedSellingPrice": 10500,
+    "projectedCashRaised": 1200000,
+    "projectedCashAdjusted": 1250000,
+    "shortfallAmount": -30000
+  },
+  "risks": [
+    {
+      "id": "risiko-bahan-naik",
+      "title": "Harga bahan naik dari Rp6.000 menjadi Rp7.000 per porsi",
+      "periodLabel": "7–13 Desember 2026",
+      "projectedCash": 1200000,
+      "reserveLimit": 1230000,
+      "shortfallAmount": -30000,
+      "status": "kritis",
+      "cause": "Pada 100 porsi terjual dengan harga jual Rp10.000 dan biaya tetap Rp100.000, kas akhir menjadi Rp1.200.000 atau kurang Rp30.000 dari batas aman Rp1.230.000.",
+      "nextStepLabel": "Jika harga jual dinaikkan ke Rp10.500 pada volume tetap, kas akhir menjadi Rp1.250.000 (lebih Rp20.000 dari batas aman).",
+      "sourceLabel": "Penawaran pemasok bertanggal (contoh sintetis)"
+    }
+  ],
+  "alerts": [
+    {
+      "id": "alert-bahan-naik-1",
+      "dedupeKey": "warung-nasi-sintetis:risiko-bahan-naik:2026-12-07:2026-12-13",
+      "businessId": "warung-nasi-sintetis",
+      "riskId": "risiko-bahan-naik",
+      "title": "Kas akhir kurang Rp30.000 dari batas aman",
+      "summary": "Harga bahan naik ke Rp7.000 per porsi. Perkiraan kas akhir Rp1.200.000 dari batas aman Rp1.230.000.",
+      "periodLabel": "7–13 Desember 2026",
+      "shortfallAmount": -30000,
+      "status": "aktif",
+      "read": false,
+      "riskAvailable": true,
+      "riskHref": "/risiko?risiko=risiko-bahan-naik",
+      "detectedAtLabel": "7 Desember 2026, 08.00",
+      "updatedAt": "2026-12-07T08:00:00Z"
+    },
+    {
+      "id": "alert-bahan-naik-2",
+      "dedupeKey": "warung-nasi-sintetis:risiko-bahan-naik:2026-12-07:2026-12-13",
+      "businessId": "warung-nasi-sintetis",
+      "riskId": "risiko-bahan-naik",
+      "title": "Kas akhir kurang Rp30.000 dari batas aman",
+      "summary": "Harga bahan naik ke Rp7.000 per porsi. Perkiraan kas akhir Rp1.200.000 dari batas aman Rp1.230.000.",
+      "periodLabel": "7–13 Desember 2026",
+      "shortfallAmount": -30000,
+      "status": "aktif",
+      "read": false,
+      "riskAvailable": true,
+      "riskHref": "/risiko?risiko=risiko-bahan-naik",
+      "detectedAtLabel": "7 Desember 2026, 08.15",
+      "updatedAt": "2026-12-07T08:15:00Z"
+    },
+    {
+      "id": "alert-gas-selesai",
+      "dedupeKey": "warung-nasi-sintetis:risiko-gas-minggu-lalu:2026-11-30:2026-12-06",
+      "businessId": "warung-nasi-sintetis",
+      "riskId": "risiko-gas-minggu-lalu",
+      "title": "Gangguan pasokan gas sudah selesai",
+      "summary": "Pasokan gas kembali normal pada minggu sebelumnya dan tidak lagi mengganggu kas minggu ini.",
+      "periodLabel": "30 November–6 Desember 2026",
+      "shortfallAmount": null,
+      "status": "selesai",
+      "read": true,
+      "riskAvailable": false,
+      "riskHref": "/risiko?risiko=risiko-gas-minggu-lalu",
+      "detectedAtLabel": "3 Desember 2026, 10.30",
+      "updatedAt": "2026-12-05T14:00:00Z"
+    },
+    {
+      "id": "alert-tautan-hilang",
+      "dedupeKey": "warung-nasi-sintetis:risiko-lama-dihapus:2026-12-01:2026-12-06",
+      "businessId": "warung-nasi-sintetis",
+      "riskId": "risiko-lama-dihapus",
+      "title": "Peringatan biaya kemasan lama",
+      "summary": "Catatan risiko yang dirujuk peringatan ini sudah dipindahkan atau tidak lagi tersedia.",
+      "periodLabel": "1–6 Desember 2026",
+      "shortfallAmount": null,
+      "status": "tidak-tersedia",
+      "read": false,
+      "riskAvailable": false,
+      "riskHref": "/risiko?risiko=risiko-lama-dihapus",
+      "detectedAtLabel": "4 Desember 2026, 09.10",
+      "updatedAt": "2026-12-04T09:10:00Z"
+    }
+  ]
+}

@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { NavSection } from '@/lib/contracts/decision';
+import { NavigationStateProvider } from './NavigationState';
+import { getActiveNavigation } from '@/lib/utils/navigation';
 
 const navItems: Array<{ id: NavSection; label: string; href: string }> = [
 	{ id: 'usaha', label: 'Usaha', href: '/' },
@@ -12,13 +14,37 @@ const navItems: Array<{ id: NavSection; label: string; href: string }> = [
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
-	const pathname = usePathname() ?? '/';
+	return (
+		<NavigationStateProvider>
+			<AppShellLayout>{children}</AppShellLayout>
+		</NavigationStateProvider>
+	);
+}
 
-	const active: NavSection = pathname.startsWith('/risiko')
-		? 'risiko'
-		: pathname.startsWith('/rencana')
-			? 'rencana'
-			: 'usaha';
+function AppShellLayout({ children }: { children: ReactNode }) {
+	const pathname = usePathname() ?? '/';
+	const active: NavSection | null = getActiveNavigation(pathname);
+	const previousPath = useRef(pathname);
+
+	useEffect(() => {
+		if (previousPath.current !== pathname) {
+			previousPath.current = pathname;
+			const rawHash = window.location.hash.slice(1);
+			let hashTarget: HTMLElement | null = null;
+			if (rawHash) {
+				try {
+					hashTarget = document.getElementById(decodeURIComponent(rawHash));
+				} catch {
+					hashTarget = null;
+				}
+			}
+			const main = document.getElementById('konten-utama');
+			if (hashTarget && main?.contains(hashTarget)) {
+				return;
+			}
+			main?.focus();
+		}
+	}, [pathname]);
 
 	return (
 		<>

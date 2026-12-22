@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { MouseEventHandler, ReactNode } from 'react';
+import { sanitizeInternalHref } from '@/lib/utils/navigation';
 
 interface ButtonProps {
 	variant?: 'primary' | 'secondary' | 'ghost';
@@ -24,19 +25,29 @@ export function Button({
 		.filter(Boolean)
 		.join(' ');
 
-	if (href && !disabled) {
-		if (href.startsWith('#')) {
+	if (href !== undefined) {
+		const safeHref = sanitizeInternalHref(href);
+		if (!safeHref) {
 			return (
-				<a href={href} className={className} onClick={onClick}>
+				<button type="button" disabled className={className}>
 					{children}
-				</a>
+				</button>
 			);
 		}
-		return (
-			<Link href={href} className={className} onClick={onClick}>
-				{children}
-			</Link>
-		);
+		if (!disabled) {
+			if (safeHref.startsWith('#')) {
+				return (
+					<a href={safeHref} className={className} onClick={onClick}>
+						{children}
+					</a>
+				);
+			}
+			return (
+				<Link href={safeHref} className={className} onClick={onClick}>
+					{children}
+				</Link>
+			);
+		}
 	}
 
 	return (

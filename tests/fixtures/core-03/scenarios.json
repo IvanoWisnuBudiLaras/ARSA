@@ -1,0 +1,19 @@
+{
+  "scenarios": [
+    {
+      "id": "draft-porsi-kembali-dari-risiko",
+      "start": "/simulasi",
+      "draft": { "porsi": "100" },
+      "navigation": ["/risiko", "/simulasi"],
+      "expectedDraft": { "porsi": "100" },
+      "viewports": [320, 768],
+      "expectedActiveSection": "risiko"
+    },
+    {
+      "id": "alamat-tidak-tersedia",
+      "start": "/halaman-tidak-tersedia",
+      "expectedHeading": "Halaman ini tidak tersedia",
+      "recoveryHref": "/"
+    }
+  ]
+}

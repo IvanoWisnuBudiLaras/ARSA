@@ -4,8 +4,8 @@ import { useState, type FormEvent } from 'react';
 import { getInitialDecisionSummary } from '@/lib/adapters/runtime';
 import { Button } from '@/lib/components/Button';
 import { DecisionSummary } from '@/lib/components/DecisionSummary';
+import { useNavigationState } from '@/lib/components/NavigationState';
 import { NumberField } from '@/lib/components/NumberField';
-import type { DecisionSummaryData } from '@/lib/contracts/decision';
 
 function parseNonNegative(raw: string): number | null {
 	if (raw.trim() === '') return null;
@@ -15,17 +15,17 @@ function parseNonNegative(raw: string): number | null {
 }
 
 export function UsahaHomeClient() {
-	const [summary, setSummary] = useState<DecisionSummaryData>(() =>
-		getInitialDecisionSummary()
-	);
-	const [openingCash, setOpeningCash] = useState('');
-	const [reserveLimit, setReserveLimit] = useState('');
-	const [fixedCost, setFixedCost] = useState('');
+	const { usahaDraft, updateUsahaDraft, resetUsahaDraft } = useNavigationState();
+	const { openingCash, reserveLimit, fixedCost, summary } = usahaDraft;
 	const [formError, setFormError] = useState('');
 
 	function invalidateSummary() {
 		setFormError('');
-		if (summary.state === 'ready') setSummary(getInitialDecisionSummary());
+		updateUsahaDraft((prev) =>
+			prev.summary.state === 'ready'
+				? { ...prev, summary: getInitialDecisionSummary() }
+				: prev
+		);
 	}
 
 	function handleCheck(event: FormEvent<HTMLFormElement>) {
@@ -42,25 +42,25 @@ export function UsahaHomeClient() {
 		}
 
 		setFormError('');
-		setSummary({
-			state: 'ready',
-			periodLabel: 'Minggu ini',
-			projectedCash: cash - fixed,
-			reserveLimit: reserve,
-			baselineCash: cash,
-			cause: 'Perkiraan awal berdasarkan saldo awal dikurangi biaya tetap.',
-			confidenceLabel: 'Data diisi langsung oleh pemilik',
-			primaryActionLabel: 'Ubah angka',
-			primaryActionHref: '#mulai-usaha'
-		});
+		updateUsahaDraft((prev) => ({
+			...prev,
+			summary: {
+				state: 'ready',
+				periodLabel: 'Minggu ini',
+				projectedCash: cash - fixed,
+				reserveLimit: reserve,
+				baselineCash: cash,
+				cause: 'Perkiraan awal berdasarkan saldo awal dikurangi biaya tetap.',
+				confidenceLabel: 'Data diisi langsung oleh pemilik',
+				primaryActionLabel: 'Ubah angka',
+				primaryActionHref: '#mulai-usaha'
+			}
+		}));
 	}
 
 	function handleReset() {
-		setOpeningCash('');
-		setReserveLimit('');
-		setFixedCost('');
 		setFormError('');
-		setSummary(getInitialDecisionSummary());
+		resetUsahaDraft();
 	}
 
 	return (
@@ -83,7 +83,7 @@ export function UsahaHomeClient() {
 						min={0}
 						required
 						value={openingCash}
-						onChange={setOpeningCash}
+						onChange={(value) => updateUsahaDraft((prev) => ({ ...prev, openingCash: value }))}
 						helper="Uang tunai yang tersedia di awal minggu."
 					/>
 					<NumberField
@@ -93,7 +93,7 @@ export function UsahaHomeClient() {
 						min={0}
 						required
 						value={reserveLimit}
-						onChange={setReserveLimit}
+						onChange={(value) => updateUsahaDraft((prev) => ({ ...prev, reserveLimit: value }))}
 						helper="Uang minimal yang ingin disisakan untuk belanja berikutnya."
 					/>
 					<NumberField
@@ -103,7 +103,7 @@ export function UsahaHomeClient() {
 						min={0}
 						required
 						value={fixedCost}
-						onChange={setFixedCost}
+						onChange={(value) => updateUsahaDraft((prev) => ({ ...prev, fixedCost: value }))}
 						helper="Contoh: sewa tempat, listrik, atau gaji tetap."
 					/>
 
