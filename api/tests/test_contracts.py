@@ -303,7 +303,7 @@ def test_observation_iso_format_via_http(field, value, status):
 
 
 def test_service_only_business_can_be_confirmed():
-    """Bisnis layanan (tanpa bahan/suppliers) dapat dikonfirmasi."""
+    """Bisnis layanan (kind=layanan, tanpa bahan/suppliers) dapat dikonfirmasi."""
     service_profile = {
         "period_start": "2026-12-07",
         "branch_id": "10000000-0000-4000-8000-000000000005",
@@ -315,6 +315,7 @@ def test_service_only_business_can_be_confirmed():
             {
                 "product_id": "10000000-0000-4000-8000-000000000001",
                 "name": "Jasa Konsultasi",
+                "kind": "layanan",
                 "unit_price": 500000,
                 "units_sold": 10,
             }
@@ -326,6 +327,69 @@ def test_service_only_business_can_be_confirmed():
     assert profile.ingredients is None
     assert profile.recipes is None
     assert profile.suppliers is None
+
+
+def test_produk_food_requires_recipes_in_confirm_mode():
+    """Produk makanan (kind=produk) tanpa resep ditolak saat confirm."""
+    food_profile = {
+        "period_start": "2026-12-07",
+        "branch_id": "10000000-0000-4000-8000-000000000005",
+        "mode": "confirm",
+        "opening_cash": 1000000,
+        "reserve": 500000,
+        "fixed_cost": 200000,
+        "products": [
+            {
+                "product_id": "10000000-0000-4000-8000-000000000001",
+                "name": "Nasi Bungkus",
+                "kind": "produk",
+                "unit_price": 25000,
+                "units_sold": 100,
+            }
+        ],
+        # ingredients, recipes, suppliers tidak dikirim - produk butuh resep
+    }
+    with pytest.raises(ValidationError) as exc:
+        ProfileInputContract.model_validate(food_profile)
+    assert "tidak memiliki resep" in str(exc.value)
+
+
+def test_mixed_produk_and_layanan_validates_each():
+    """Profil campuran: produk butuh resep, layanan tidak."""
+    mixed_profile = {
+        "period_start": "2026-12-07",
+        "branch_id": "10000000-0000-4000-8000-000000000005",
+        "mode": "confirm",
+        "opening_cash": 1000000,
+        "reserve": 500000,
+        "fixed_cost": 200000,
+        "products": [
+            {
+                "product_id": "10000000-0000-4000-8000-000000000001",
+                "name": "Nasi Bungkus",
+                "kind": "produk",
+                "unit_price": 25000,
+                "units_sold": 100,
+            },
+            {
+                "product_id": "10000000-0000-4000-8000-000000000002",
+                "name": "Jasa Jahit",
+                "kind": "layanan",
+                "unit_price": 150000,
+                "units_sold": 5,
+            },
+        ],
+        "recipes": [
+            {
+                "product_id": "10000000-0000-4000-8000-000000000001",
+                "ingredient_id": "10000000-0000-4000-8000-000000000003",
+                "quantity_per_unit": "0.1",
+            }
+        ],
+    }
+    profile = ProfileInputContract.model_validate(mixed_profile)
+    assert profile.mode == "confirm"
+    assert len(profile.products) == 2
 
 
 def test_products_required_in_confirm_mode():
@@ -344,10 +408,9 @@ def test_products_required_in_confirm_mode():
 
 
 def test_valid_until_null_serialization_preserved():
-    """Valid_until: null harus tetap ada di output JSON."""
+    """Valid_until: null wajib ada di output JSON; field opsional yang tidak di-set dihilangkan."""
     observation = ObservationContract(
         ingredient_id=UUID("10000000-0000-4000-8000-000000000001"),
-        supplier_id=None,
         source="Test",
         observed_at=datetime(2026, 12, 22, 10, 0, 0, tzinfo=timezone.utc),
         valid_until=None,
@@ -355,8 +418,44 @@ def test_valid_until_null_serialization_preserved():
         unit_cost=10000,
         region="Jakarta",
     )
-    obs_json = observation.model_dump(mode="json")
+    # exclude_unset=True: field yang tidak diberikan di konstruktor dihilangkan
+    # valid_until None diberikan eksplisit -> tetap ada
+    # supplier_id tidak di-set -> dihilangkan
+    # source_url tidak di-set -> dihilangkan
+    obs_json = observation.model_dump(mode="json", exclude_unset=True)
     assert "valid_until" in obs_json
     assert obs_json["valid_until"] is None
-    assert "supplier_id" in obs_json
-    assert obs_json["supplier_id"] is None
+    assert "supplier_id" not in obs_json
+    assert "source_url" not in obs_json
+
+
+def test_observation_explicit_supplier_id_none_rejected():
+    """Eksplisit supplier_id: null ditolak (hanya valid_until boleh null)."""
+    with pytest.raises(ValidationError) as exc:
+        ObservationContract(
+            ingredient_id=UUID("10000000-0000-4000-8000-000000000001"),
+            supplier_id=None,  # eksplisit null
+            source="Test",
+            observed_at=datetime(2026, 12, 22, 10, 0, 0, tzinfo=timezone.utc),
+            valid_until=None,
+            unit="pcs",
+            unit_cost=10000,
+            region="Jakarta",
+        )
+    assert "supplier_id" in str(exc.value)
+
+
+def test_observation_explicit_source_url_none_rejected():
+    """Eksplisit source_url: null ditolak (hanya valid_until boleh null)."""
+    with pytest.raises(ValidationError) as exc:
+        ObservationContract(
+            ingredient_id=UUID("10000000-0000-4000-8000-000000000001"),
+            source="Test",
+            observed_at=datetime(2026, 12, 22, 10, 0, 0, tzinfo=timezone.utc),
+            valid_until=None,
+            unit="pcs",
+            unit_cost=10000,
+            region="Jakarta",
+            source_url=None,  # eksplisit null
+        )
+    assert "source_url" in str(exc.value)

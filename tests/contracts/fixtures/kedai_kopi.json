@@ -27,6 +27,7 @@
         {
           "product_id": "20000000-0000-4000-8000-000000000003",
           "name": "Es Kopi Susu",
+          "kind": "produk",
           "unit_price": 18000,
           "units_sold": 120
         }
@@ -149,6 +150,7 @@
           {
             "product_id": "20000000-0000-4000-8000-000000000003",
             "name": "Es Kopi Susu",
+            "kind": "produk",
             "unit_price": 18000,
             "units_sold": 120
           }

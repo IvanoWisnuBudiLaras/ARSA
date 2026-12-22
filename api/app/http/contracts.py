@@ -165,6 +165,7 @@ class BusinessCreateRequest(StrictContractModel):
 class ProductContract(StrictContractModel):
     product_id: UUID
     name: NonEmptyStr
+    kind: Literal["produk", "layanan"]
     unit_price: SafeIdr
     units_sold: SafeInt
 
@@ -215,6 +216,19 @@ class ProfileInputContract(StrictContractModel):
                 raise ValueError(
                     f"Mode confirm mewajibkan kolom: {', '.join(missing)}."
                 )
+
+            # Validasi per produk: produk (kind='produk') wajib punya resep
+            if self.products:
+                produk_ids = {p.product_id for p in self.products if p.kind == "produk"}
+                if produk_ids:
+                    recipe_ids = set()
+                    if self.recipes:
+                        recipe_ids = {r.product_id for r in self.recipes}
+                    missing_recipes = produk_ids - recipe_ids
+                    if missing_recipes:
+                        raise ValueError(
+                            f"Produk berikut (kind=produk) tidak memiliki resep: {', '.join(str(pid) for pid in missing_recipes)}."
+                        )
         return self
 
 
@@ -232,7 +246,7 @@ class ProfileContract(StrictContractModel):
 
 
 class ObservationContract(StrictContractModel):
-    allow_null_fields: ClassVar[frozenset[str]] = frozenset({"valid_until", "supplier_id", "source_url"})
+    allow_null_fields: ClassVar[frozenset[str]] = frozenset({"valid_until"})
 
     ingredient_id: UUID
     supplier_id: UUID | None = None
