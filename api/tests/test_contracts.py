@@ -599,4 +599,3 @@ def test_risk_round_trip_serialization():
     # re‑validate
     restored = RiskContract.model_validate(json_data)
     assert restored == risk
-
