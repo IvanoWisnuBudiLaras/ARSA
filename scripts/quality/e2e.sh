@@ -27,3 +27,4 @@ if [[ ! -x "$CHROME_BIN" ]]; then
   exit 1
 fi
 node tests/cash-flow.mjs
+node tests/recovery-chat.mjs
