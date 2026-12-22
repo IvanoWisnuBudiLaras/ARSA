@@ -496,7 +496,8 @@ export function createLogoutFlowController(deps: LogoutFlowDeps) {
 	function applySessionSnapshot(session: AuthSession | null) {
 		if (disposed) return;
 		state.error = '';
-		if (!session) {
+		const active = Boolean(session) && isSessionActive(session?.expiresAt);
+		if (!session || !active) {
 			state.targetSession = null;
 			state.phase = 'done';
 			deps.onSessionCleared?.('Sesi Anda sudah berakhir. Masuk kembali jika diperlukan.');

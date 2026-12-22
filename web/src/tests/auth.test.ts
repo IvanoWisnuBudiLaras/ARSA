@@ -648,9 +648,15 @@ describe('Alur formulir autentikasi CORE-04 (UI-01..UI-05) — eksekusi handler 
 });
 
 describe('Alur keluar eksplisit dan pemulihan logout CORE-04 — eksekusi handler nyata', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(scenarioFixture.fixedClock));
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('memisahkan buka /keluar dari pencabutan, memakai CSRF asli saat retry, dan menolak retargeting 403', async () => {
@@ -701,6 +707,45 @@ describe('Alur keluar eksplisit dan pemulihan logout CORE-04 — eksekusi handle
     await controller.confirmSignOut();
     expect(cleared).toBe(1);
     expect(navigatedLogin).toBe(1);
+    controller.dispose();
+  });
+
+  it('memperlakukan sesi kedaluwarsa hasil pemulihan sama seperti sesi bersih, tanpa DELETE', async () => {
+    const mockClient = createMockHttpClient();
+    vi.stubGlobal('fetch', createMockFetch(mockClient));
+
+    let navigatedLogin = 0;
+    let cleared = 0;
+    const controller = createLogoutFlowController({
+      getSession,
+      signOut,
+      onSessionCleared: () => {
+        cleared += 1;
+      },
+      onNavigateLogin: () => {
+        navigatedLogin += 1;
+      }
+    });
+
+    mockClient.queueError(new TypeError('Failed to fetch'));
+    await controller.loadActiveSession();
+    expect(controller.getState().phase).toBe('get_error');
+
+    mockClient.queueResponse({
+      status: 200,
+      headers: {},
+      body: {
+        user_id: VALID_SESSION.user_id,
+        expires_at: '2020-01-01T00:00:00Z',
+        csrf_token: VALID_SESSION.csrf_token
+      }
+    });
+    await controller.recheckActiveSession();
+    expect(controller.getState().phase).toBe('done');
+    expect(cleared).toBe(1);
+    expect(navigatedLogin).toBe(1);
+    expect(mockClient.getCalls().map((call) => call.method)).toEqual(['GET', 'GET']);
+
     controller.dispose();
   });
 
