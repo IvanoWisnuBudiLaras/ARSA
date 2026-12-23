@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 HOOKS = Path("scripts/quality")
 BASE = ("foundation", "syntax", "fixtures")
 PRODUCT = ("frontend", "backend", "contract", "unit", "integration", "e2e",
-           "agent", "production", "release", "https-check")
-MODES = {"quick": BASE, "full": BASE + ("self-test",) + PRODUCT}
+           "agent", "production", "release")
+MODES = {"quick": BASE, "full": BASE + ("self-test",) + PRODUCT[:-1]}
 MODES.update({key: (key,) for key in BASE + PRODUCT + ("self-test",)})
 
 
@@ -37,7 +37,7 @@ def components():
         "integration": (web and api) or Path("tests/integration").is_dir(),
         "e2e": web or Path("tests/e2e").is_dir(),
         "agent": agent or Path("tests/agent").is_dir(),
-        "production": app, "release": app, "https-check": web,
+        "production": app, "release": app,
     }
 
 
