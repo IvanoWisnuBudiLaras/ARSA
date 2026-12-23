@@ -2,8 +2,21 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useRef,
+	useState,
+	type ReactNode
+} from 'react';
+import { getSession } from '@/lib/adapters/auth';
+import type { AuthSession, SessionStatus } from '@/lib/contracts/auth';
 import type { NavSection } from '@/lib/contracts/decision';
+import { getActiveNavSection, isSessionActive } from '@/lib/utils/auth';
+
+const EXPIRED_SESSION_NOTICE = 'Sesi Anda sudah berakhir. Masuk kembali jika diperlukan.';
 
 const navItems: Array<{ id: NavSection; label: string; href: string }> = [
 	{ id: 'usaha', label: 'Usaha', href: '/' },
@@ -11,14 +24,180 @@ const navItems: Array<{ id: NavSection; label: string; href: string }> = [
 	{ id: 'rencana', label: 'Rencana', href: '/rencana' }
 ];
 
-export function AppShell({ children }: { children: ReactNode }) {
-	const pathname = usePathname() ?? '/';
+interface SessionContextValue {
+	status: SessionStatus;
+	session: AuthSession | null;
+	notice: string;
+	setAuthenticatedSession: (session: AuthSession) => void;
+	clearSession: (notice?: string) => void;
+	clearNotice: () => void;
+	refreshSession: (options?: { signal?: AbortSignal }) => Promise<AuthSession | null>;
+}
 
-	const active: NavSection = pathname.startsWith('/risiko')
-		? 'risiko'
-		: pathname.startsWith('/rencana')
-			? 'rencana'
-			: 'usaha';
+const SessionContext = createContext<SessionContextValue | null>(null);
+
+export function useSession(): SessionContextValue {
+	const context = useContext(SessionContext);
+	if (!context) {
+		throw new Error('useSession harus dipakai di dalam AppShell.');
+	}
+	return context;
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+	const [status, setStatus] = useState<SessionStatus>('loading');
+	const [session, setSession] = useState<AuthSession | null>(null);
+	const [notice, setNotice] = useState('');
+	const mountedRef = useRef(true);
+	const checkVersionRef = useRef(0);
+	const expiryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	const clearExpiryTimer = useCallback(() => {
+		if (expiryTimerRef.current) {
+			clearTimeout(expiryTimerRef.current);
+			expiryTimerRef.current = null;
+		}
+	}, []);
+
+	const scheduleExpiry = useCallback((expiresAt: string) => {
+		clearExpiryTimer();
+		const deadline = Date.parse(expiresAt);
+		if (!Number.isFinite(deadline)) return;
+		const MAX_TIMEOUT_MS = 2_147_483_647;
+		const tick = () => {
+			if (!mountedRef.current) return;
+			const remaining = deadline - Date.now();
+			if (remaining > 0) {
+				expiryTimerRef.current = setTimeout(tick, Math.min(remaining, MAX_TIMEOUT_MS));
+			} else {
+				expiryTimerRef.current = null;
+				setSession(null);
+				setStatus('anonymous');
+				setNotice(EXPIRED_SESSION_NOTICE);
+			}
+		};
+		const remaining = deadline - Date.now();
+		if (remaining > 0) {
+			expiryTimerRef.current = setTimeout(tick, Math.min(remaining, MAX_TIMEOUT_MS));
+		}
+	}, [clearExpiryTimer]);
+
+	useEffect(() => {
+		mountedRef.current = true;
+		const controller = new AbortController();
+		const version = ++checkVersionRef.current;
+
+		async function loadInitialSession() {
+			try {
+				const current = await getSession({ signal: controller.signal });
+				if (!mountedRef.current || version !== checkVersionRef.current) return;
+				if (current && isSessionActive(current.expiresAt)) {
+					setSession(current);
+					setStatus('authenticated');
+					scheduleExpiry(current.expiresAt);
+				} else {
+					setSession(null);
+					setStatus('anonymous');
+					if (current) setNotice(EXPIRED_SESSION_NOTICE);
+				}
+			} catch {
+				if (!mountedRef.current || controller.signal.aborted || version !== checkVersionRef.current) {
+					return;
+				}
+				setSession(null);
+				setStatus('unavailable');
+			}
+		}
+
+		void loadInitialSession();
+
+		return () => {
+			mountedRef.current = false;
+			controller.abort();
+			clearExpiryTimer();
+		};
+	}, [clearExpiryTimer, scheduleExpiry]);
+
+	const setAuthenticatedSession = useCallback((nextSession: AuthSession) => {
+		checkVersionRef.current += 1;
+		if (!isSessionActive(nextSession.expiresAt)) {
+			setSession(null);
+			setStatus('anonymous');
+			setNotice(EXPIRED_SESSION_NOTICE);
+			return;
+		}
+		setSession(nextSession);
+		setStatus('authenticated');
+		setNotice('');
+		scheduleExpiry(nextSession.expiresAt);
+	}, [scheduleExpiry]);
+
+	const clearSession = useCallback((nextNotice?: string) => {
+		checkVersionRef.current += 1;
+		clearExpiryTimer();
+		setSession(null);
+		setStatus('anonymous');
+		if (nextNotice !== undefined) {
+			setNotice(nextNotice);
+		}
+	}, [clearExpiryTimer]);
+
+	const clearNotice = useCallback(() => {
+		setNotice('');
+	}, []);
+
+	const refreshSession = useCallback(async (options?: { signal?: AbortSignal }) => {
+		const version = ++checkVersionRef.current;
+		try {
+			const current = await getSession(options);
+			const active = current !== null && isSessionActive(current.expiresAt);
+			if (mountedRef.current && version === checkVersionRef.current) {
+				clearExpiryTimer();
+				if (active) {
+					setSession(current);
+					setStatus('authenticated');
+					scheduleExpiry(current.expiresAt);
+				} else {
+					setSession(null);
+					setStatus('anonymous');
+					if (current) setNotice(EXPIRED_SESSION_NOTICE);
+				}
+			}
+			return active ? current : null;
+		} catch (error) {
+			if (
+				mountedRef.current &&
+				!options?.signal?.aborted &&
+				version === checkVersionRef.current
+			) {
+				setSession(null);
+				setStatus('unavailable');
+			}
+			throw error;
+		}
+	}, []);
+
+	return (
+		<SessionContext.Provider
+			value={{
+				status,
+				session,
+				notice,
+				setAuthenticatedSession,
+				clearSession,
+				clearNotice,
+				refreshSession
+			}}
+		>
+			<AppShellLayout status={status}>{children}</AppShellLayout>
+		</SessionContext.Provider>
+	);
+}
+
+function AppShellLayout({ status, children }: { status: SessionStatus; children: ReactNode }) {
+	const pathname = usePathname() ?? '/';
+	const active = getActiveNavSection(pathname);
+	const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
 
 	return (
 		<>
@@ -59,6 +238,46 @@ export function AppShell({ children }: { children: ReactNode }) {
 									<span className="brand-tagline">Keputusan kas UMKM</span>
 								</span>
 							</Link>
+							<div className="auth-links" aria-label="Akses akun">
+								{status === 'loading' ? (
+									<span className="auth-session-loading" role="status">
+										Memeriksa sesi…
+									</span>
+								) : status === 'authenticated' ? (
+									<Link
+										className={
+											normalizedPath === '/keluar' ? 'auth-link is-active' : 'auth-link'
+										}
+										href="/keluar"
+										aria-current={normalizedPath === '/keluar' ? 'page' : undefined}
+									>
+										Keluar
+									</Link>
+								) : (
+									<>
+										<Link
+											className={
+												normalizedPath === '/masuk' ? 'auth-link is-active' : 'auth-link'
+											}
+											href="/masuk"
+											aria-current={normalizedPath === '/masuk' ? 'page' : undefined}
+										>
+											Masuk
+										</Link>
+										<Link
+											className={
+												normalizedPath === '/daftar'
+													? 'auth-link auth-link-primary is-active'
+													: 'auth-link auth-link-primary'
+											}
+											href="/daftar"
+											aria-current={normalizedPath === '/daftar' ? 'page' : undefined}
+										>
+											Daftar
+										</Link>
+									</>
+								)}
+							</div>
 						</div>
 
 						<nav aria-label="Navigasi utama" className="main-nav">
