@@ -61,15 +61,24 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 	const scheduleExpiry = useCallback((expiresAt: string) => {
 		clearExpiryTimer();
-		const delay = Date.parse(expiresAt) - Date.now();
-		if (delay > 0) {
-			expiryTimerRef.current = setTimeout(() => {
-				if (mountedRef.current) {
-					setSession(null);
-					setStatus('anonymous');
-					setNotice(EXPIRED_SESSION_NOTICE);
-				}
-			}, delay);
+		const deadline = Date.parse(expiresAt);
+		if (!Number.isFinite(deadline)) return;
+		const MAX_TIMEOUT_MS = 2_147_483_647;
+		const tick = () => {
+			if (!mountedRef.current) return;
+			const remaining = deadline - Date.now();
+			if (remaining > 0) {
+				expiryTimerRef.current = setTimeout(tick, Math.min(remaining, MAX_TIMEOUT_MS));
+			} else {
+				expiryTimerRef.current = null;
+				setSession(null);
+				setStatus('anonymous');
+				setNotice(EXPIRED_SESSION_NOTICE);
+			}
+		};
+		const remaining = deadline - Date.now();
+		if (remaining > 0) {
+			expiryTimerRef.current = setTimeout(tick, Math.min(remaining, MAX_TIMEOUT_MS));
 		}
 	}, [clearExpiryTimer]);
 
