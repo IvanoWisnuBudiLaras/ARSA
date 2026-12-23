@@ -133,12 +133,18 @@ class StrictContractModel(BaseModel):
         # dan anotasi dict membuat properti model hilang dari skema respons FastAPI.
         # exclude_none membuang field allow_null_fields yang wajib null (mis. valid_until),
         # jadi kembalikan field itu kecuali memang dieksklusi eksplisit lewat include/exclude.
+        # include kosong berarti tidak ada field yang dipilih; wildcard __all__ mengecualikan
+        # semua field termasuk yang nullable.
         out = dict(handler(self))
         allow = type(self).allow_null_fields
         exclude = set(info.exclude or ())
         include = info.include
         for key in allow:
-            if key in exclude or (include and key not in include):
+            if (
+                "__all__" in exclude
+                or key in exclude
+                or (include is not None and key not in include)
+            ):
                 continue
             if key not in out and getattr(self, key, None) is None:
                 out[key] = None

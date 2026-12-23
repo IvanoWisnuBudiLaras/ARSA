@@ -659,6 +659,49 @@ def test_explicit_exclude_still_drops_allowed_null_field():
     assert "valid_until" not in obs_json
 
 
+@pytest.mark.parametrize(
+    "kwargs, expected",
+    [
+        pytest.param(
+            {},
+            {
+                "ingredient_id": "30000000-0000-4000-8000-000000000003",
+                "source": "Demo",
+                "observed_at": "2026-12-22T12:00:00Z",
+                "unit": "pcs",
+                "unit_cost": 20000,
+                "region": "Surabaya",
+                "valid_until": None,
+            },
+            id="tanpa-filter",
+        ),
+        pytest.param({"include": set()}, {}, id="include-set-kosong"),
+        pytest.param({"include": {}}, {}, id="include-dict-kosong"),
+        pytest.param({"include": {"source"}}, {"source": "Demo"}, id="include-source"),
+        pytest.param(
+            {"include": {"valid_until"}},
+            {"valid_until": None},
+            id="include-valid-until",
+        ),
+        pytest.param({"exclude": {"__all__"}}, {}, id="exclude-wildcard-set"),
+        pytest.param({"exclude": {"__all__": True}}, {}, id="exclude-wildcard-mapping"),
+    ],
+)
+def test_nullable_field_respects_empty_filters_and_wildcard_exclude(kwargs, expected):
+    """include kosong berarti tidak ada field yang dipilih; wildcard __all__
+    mengecualikan semua field. Tanpa filter, valid_until wajib null tetap ada."""
+    obs = ObservationContract(
+        ingredient_id=UUID("30000000-0000-4000-8000-000000000003"),
+        source="Demo",
+        observed_at=datetime(2026, 12, 22, 12, 0, 0, tzinfo=timezone.utc),
+        valid_until=None,
+        unit="pcs",
+        unit_cost=20000,
+        region="Surabaya",
+    )
+    assert json.loads(obs.model_dump_json(exclude_none=True, **kwargs)) == expected
+
+
 def _assert_matches_openapi_schema(value: dict, schema: dict) -> None:
     """Cek hasil serialisasi terhadap skema OpenAPI (tanpa dependensi jsonschema).
 
