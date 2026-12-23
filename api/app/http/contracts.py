@@ -127,8 +127,10 @@ class StrictContractModel(BaseModel):
         return data
 
     @model_serializer(mode="wrap")
-    def _omit_forbidden_nulls(self, handler: Any) -> dict[str, Any]:
+    def _omit_forbidden_nulls(self, handler: Any):
         # Output harus bisa divalidasi ulang: buang null di luar allow_null_fields.
+        # Tanpa anotasi tipe return: Pydantic memakai tipe ini untuk skema JSON,
+        # dan anotasi dict membuat properti model hilang dari skema respons FastAPI.
         return {k: v for k, v in handler(self).items() if v is not None or k in type(self).allow_null_fields}
 
 

@@ -138,6 +138,14 @@ def test_unknown_property_returns_422_via_http():
     UUID(str(err.request_id))
 
 
+def test_ready_response_schema_keeps_ready_property():
+    """Skema respons /v1/health/ready tetap memuat properti ready yang wajib."""
+    client = TestClient(create_app(Settings.from_env(VALID_TEST_ENV)))
+    schema = client.app.openapi()["components"]["schemas"]["HealthReadyContract"]
+    assert schema["properties"]["ready"]["type"] == "boolean"
+    assert "ready" in schema["required"]
+
+
 def test_negative_extra_fields_idr_utc_and_conditional_rules():
     # Properti asing ditolak pada model
     bad_health = {"ready": True, "extra": 1}
