@@ -613,6 +613,52 @@ def test_risk_round_trip_serialization():
     assert restored == risk
 
 
+def test_exclude_none_keeps_required_nullable_fields():
+    """exclude_none=True membuang null opsional, tetapi valid_until wajib null tetap ada dan round-trip tetap lulus."""
+    obs = ObservationContract(
+        ingredient_id=UUID("30000000-0000-4000-8000-000000000003"),
+        source="Demo",
+        observed_at=datetime(2026, 12, 22, 12, 0, 0, tzinfo=timezone.utc),
+        valid_until=None,
+        unit="pcs",
+        unit_cost=20000,
+        region="Surabaya",
+    )
+    obs_json = obs.model_dump(mode="json", exclude_none=True)
+    assert "supplier_id" not in obs_json and "source_url" not in obs_json
+    assert obs_json["valid_until"] is None
+    assert ObservationContract.model_validate(obs_json) == obs
+
+    risk = RiskContract(
+        risk_id=UUID("40000000-0000-4000-8000-000000000004"),
+        profile_id=UUID("50000000-0000-4000-8000-000000000005"),
+        version=1,
+        confidence="low",
+        urgency="stable",
+        exposed_products=[],
+        evidence=[obs],
+    )
+    risk_json = risk.model_dump(mode="json", exclude_none=True)
+    assert "impact" not in risk_json
+    assert risk_json["evidence"][0]["valid_until"] is None
+    assert RiskContract.model_validate(risk_json) == risk
+
+
+def test_explicit_exclude_still_drops_allowed_null_field():
+    """exclude={'valid_until'} eksplisit tetap membuang field walau boleh null."""
+    obs = ObservationContract(
+        ingredient_id=UUID("30000000-0000-4000-8000-000000000003"),
+        source="Demo",
+        observed_at=datetime(2026, 12, 22, 12, 0, 0, tzinfo=timezone.utc),
+        valid_until=None,
+        unit="pcs",
+        unit_cost=20000,
+        region="Surabaya",
+    )
+    obs_json = obs.model_dump(mode="json", exclude={"valid_until"})
+    assert "valid_until" not in obs_json
+
+
 def _assert_matches_openapi_schema(value: dict, schema: dict) -> None:
     """Cek hasil serialisasi terhadap skema OpenAPI (tanpa dependensi jsonschema).
 
@@ -627,7 +673,14 @@ def _assert_matches_openapi_schema(value: dict, schema: dict) -> None:
         assert not extras, f"properti di luar skema: {sorted(extras)}"
     for key, item in value.items():
         sub = props.get(key)
-        if sub is None or item is None:
+        if sub is None:
+            continue
+        if item is None:
+            # Nilai null hanya sah jika skema OpenAPI mengizinkan tipe null;
+            # kalau skema berubah dari ["string","null"] jadi "string", tes gagal di sini.
+            types = sub.get("type")
+            allows_null = "null" in (types if isinstance(types, list) else [types])
+            assert allows_null, f"'{key}' bernilai null tetapi skema tidak mengizinkan null"
             continue
         if "enum" in sub:
             assert item in sub["enum"], f"'{key}'={item!r} tidak ada di enum {sub['enum']}"

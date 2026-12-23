@@ -127,11 +127,22 @@ class StrictContractModel(BaseModel):
         return data
 
     @model_serializer(mode="wrap")
-    def _omit_forbidden_nulls(self, handler: Any):
+    def _omit_forbidden_nulls(self, handler: Any, info: Any):
         # Output harus bisa divalidasi ulang: buang null di luar allow_null_fields.
         # Tanpa anotasi tipe return: Pydantic memakai tipe ini untuk skema JSON,
         # dan anotasi dict membuat properti model hilang dari skema respons FastAPI.
-        return {k: v for k, v in handler(self).items() if v is not None or k in type(self).allow_null_fields}
+        # exclude_none membuang field allow_null_fields yang wajib null (mis. valid_until),
+        # jadi kembalikan field itu kecuali memang dieksklusi eksplisit lewat include/exclude.
+        out = dict(handler(self))
+        allow = type(self).allow_null_fields
+        exclude = set(info.exclude or ())
+        include = info.include
+        for key in allow:
+            if key in exclude or (include and key not in include):
+                continue
+            if key not in out and getattr(self, key, None) is None:
+                out[key] = None
+        return {k: v for k, v in out.items() if v is not None or k in allow}
 
 
 class ErrorContract(StrictContractModel):
