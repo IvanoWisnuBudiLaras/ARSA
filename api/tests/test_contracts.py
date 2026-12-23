@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 import pytest
+import yaml
 
 from app.config import Settings
 from app.domain.finance import MAX_SAFE_IDR, calculate_cash_flow
@@ -38,6 +39,9 @@ from app.http.registry import ModuleRegistry
 from app.main import create_app
 
 FIXTURES_DIR = Path(__file__).resolve().parents[2] / "tests" / "contracts" / "fixtures"
+OPENAPI_SPEC = yaml.safe_load(
+    (Path(__file__).resolve().parents[2] / "docs" / "api" / "openapi.yaml").read_text(encoding="utf-8")
+)
 WARUNG_FIXTURE = json.loads((FIXTURES_DIR / "warung_nasi.json").read_text(encoding="utf-8"))
 KOPI_FIXTURE = json.loads((FIXTURES_DIR / "kedai_kopi.json").read_text(encoding="utf-8"))
 VALID_TEST_ENV = {
@@ -599,3 +603,68 @@ def test_risk_round_trip_serialization():
     # re‑validate
     restored = RiskContract.model_validate(json_data)
     assert restored == risk
+
+
+def _assert_matches_openapi_schema(value: dict, schema: dict) -> None:
+    """Cek hasil serialisasi terhadap skema OpenAPI (tanpa dependensi jsonschema).
+
+    Memeriksa aturan yang relevan dengan kontrak ini: required, additionalProperties,
+    enum, minItems pada array, dan format uuid/date-time (string saja).
+    """
+    for req in schema.get("required", []):
+        assert req in value, f"properti required '{req}' hilang"
+    props = schema.get("properties", {})
+    if schema.get("additionalProperties") is False:
+        extras = set(value) - set(props)
+        assert not extras, f"properti di luar skema: {sorted(extras)}"
+    for key, item in value.items():
+        sub = props.get(key)
+        if sub is None or item is None:
+            continue
+        if "enum" in sub:
+            assert item in sub["enum"], f"'{key}'={item!r} tidak ada di enum {sub['enum']}"
+        if "minItems" in sub:
+            assert isinstance(item, list) and len(item) >= sub["minItems"], f"'{key}' kurang dari minItems {sub['minItems']}"
+        fmt = sub.get("format")
+        if fmt in {"uuid", "date-time"}:
+            assert isinstance(item, str), f"'{key}' harus string berformat {fmt}, dapat {item!r}"
+
+
+def test_observation_json_matches_openapi_schema():
+    """Observation hasil serialisasi (default dump) harus lolos skema OpenAPI Observation."""
+    obs = ObservationContract(
+        ingredient_id=UUID("30000000-0000-4000-8000-000000000003"),
+        source="Demo",
+        observed_at=datetime(2026, 12, 22, 12, 0, 0, tzinfo=timezone.utc),
+        valid_until=None,
+        unit="pcs",
+        unit_cost=20000,
+        region="Surabaya",
+    )
+    _assert_matches_openapi_schema(obs.model_dump(mode="json"), OPENAPI_SPEC["components"]["schemas"]["Observation"])
+
+
+def test_risk_json_matches_openapi_schema():
+    """Risk hasil serialisasi (default dump) harus lolos skema OpenAPI Risk, termasuk evidence-nya."""
+    obs = ObservationContract(
+        ingredient_id=UUID("30000000-0000-4000-8000-000000000003"),
+        source="Demo",
+        observed_at=datetime(2026, 12, 22, 12, 0, 0, tzinfo=timezone.utc),
+        valid_until=None,
+        unit="pcs",
+        unit_cost=20000,
+        region="Surabaya",
+    )
+    risk = RiskContract(
+        risk_id=UUID("40000000-0000-4000-8000-000000000004"),
+        profile_id=UUID("50000000-0000-4000-8000-000000000005"),
+        version=1,
+        confidence="low",
+        urgency="stable",
+        exposed_products=[],
+        evidence=[obs],
+    )
+    json_data = risk.model_dump(mode="json")
+    _assert_matches_openapi_schema(json_data, OPENAPI_SPEC["components"]["schemas"]["Risk"])
+    for ev in json_data["evidence"]:
+        _assert_matches_openapi_schema(ev, OPENAPI_SPEC["components"]["schemas"]["Observation"])
