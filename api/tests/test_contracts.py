@@ -702,6 +702,28 @@ def test_nullable_field_respects_empty_filters_and_wildcard_exclude(kwargs, expe
     assert json.loads(obs.model_dump_json(exclude_none=True, **kwargs)) == expected
 
 
+@pytest.mark.parametrize("include", [{"__all__"}, {"__all__": True}])
+def test_include_all_wildcard_round_trips_valid_until(include):
+    """include={'__all__'} dan {'__all__': True} wajib mempertahankan valid_until=None."""
+    obs = ObservationContract(
+        ingredient_id=UUID("30000000-0000-4000-8000-000000000003"),
+        source="Demo",
+        observed_at=datetime(2026, 12, 22, 12, 0, 0, tzinfo=timezone.utc),
+        valid_until=None,
+        unit="pcs",
+        unit_cost=20000,
+        region="Surabaya",
+    )
+    dumped = obs.model_dump_json(exclude_none=True, include=include)
+    assert "valid_until" in json.loads(dumped)
+    assert ObservationContract.model_validate_json(dumped) == obs
+
+    excluded = json.loads(
+        obs.model_dump_json(exclude_none=True, include=include, exclude={"valid_until"})
+    )
+    assert "valid_until" not in excluded
+
+
 def _assert_matches_openapi_schema(value: dict, schema: dict) -> None:
     """Cek hasil serialisasi terhadap skema OpenAPI (tanpa dependensi jsonschema).
 

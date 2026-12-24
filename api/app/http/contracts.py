@@ -139,11 +139,15 @@ class StrictContractModel(BaseModel):
         allow = type(self).allow_null_fields
         exclude = set(info.exclude or ())
         include = info.include
+        include_all = include is None or (
+            "__all__" in include
+            and (not isinstance(include, dict) or include["__all__"] is not False)
+        )
         for key in allow:
             if (
                 "__all__" in exclude
                 or key in exclude
-                or (include is not None and key not in include)
+                or (not include_all and key not in include)
             ):
                 continue
             if key not in out and getattr(self, key, None) is None:
