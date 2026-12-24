@@ -131,13 +131,16 @@ class StrictContractModel(BaseModel):
         # Output harus bisa divalidasi ulang: buang null di luar allow_null_fields.
         # Tanpa anotasi tipe return: Pydantic memakai tipe ini untuk skema JSON,
         # dan anotasi dict membuat properti model hilang dari skema respons FastAPI.
-        # exclude_none membuang field allow_null_fields yang wajib null (mis. valid_until),
-        # jadi kembalikan field itu kecuali memang dieksklusi eksplisit lewat include/exclude.
-        # include kosong berarti tidak ada field yang dipilih; wildcard __all__ mengecualikan
-        # semua field termasuk yang nullable.
+        # exclude kosong berarti tidak ada field yang dipilih; wildcard __all__ mengecualikan
+        # semua field termasuk yang nullable. Nilai wildcard False/kosong sama dengan
+        # wildcard Pydantic lain yang tidak mengecualikan apa pun.
         out = dict(handler(self))
         allow = type(self).allow_null_fields
         exclude = set(info.exclude or ())
+        exclude_all = (
+            (not isinstance(info.exclude, dict) and "__all__" in exclude)
+            or (isinstance(info.exclude, dict) and info.exclude.get("__all__") is True)
+        )
         include = info.include
         include_all = include is None or (
             "__all__" in include
@@ -145,7 +148,7 @@ class StrictContractModel(BaseModel):
         )
         for key in allow:
             if (
-                "__all__" in exclude
+                exclude_all
                 or key in exclude
                 or (not include_all and key not in include)
             ):

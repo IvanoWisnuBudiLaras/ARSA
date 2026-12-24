@@ -685,11 +685,38 @@ def test_explicit_exclude_still_drops_allowed_null_field():
         ),
         pytest.param({"exclude": {"__all__"}}, {}, id="exclude-wildcard-set"),
         pytest.param({"exclude": {"__all__": True}}, {}, id="exclude-wildcard-mapping"),
+        pytest.param(
+            {"exclude": {"__all__": {}}},
+            {
+                "ingredient_id": "30000000-0000-4000-8000-000000000003",
+                "source": "Demo",
+                "observed_at": "2026-12-22T12:00:00Z",
+                "unit": "pcs",
+                "unit_cost": 20000,
+                "region": "Surabaya",
+                "valid_until": None,
+            },
+            id="exclude-wildcard-kosong-mempertahankan-semua",
+        ),
+        pytest.param(
+            {"exclude": {"__all__": False}},
+            {
+                "ingredient_id": "30000000-0000-4000-8000-000000000003",
+                "source": "Demo",
+                "observed_at": "2026-12-22T12:00:00Z",
+                "unit": "pcs",
+                "unit_cost": 20000,
+                "region": "Surabaya",
+                "valid_until": None,
+            },
+            id="exclude-wildcard-False-mempertahankan-semua",
+        ),
     ],
 )
 def test_nullable_field_respects_empty_filters_and_wildcard_exclude(kwargs, expected):
     """include kosong berarti tidak ada field yang dipilih; wildcard __all__
-    mengecualikan semua field. Tanpa filter, valid_until wajib null tetap ada."""
+    penuh (set atau True) mengecualikan semua field; wildcard kosong/False
+    tidak mengecualikan apa pun. Tanpa filter, valid_until wajib null tetap ada."""
     obs = ObservationContract(
         ingredient_id=UUID("30000000-0000-4000-8000-000000000003"),
         source="Demo",
