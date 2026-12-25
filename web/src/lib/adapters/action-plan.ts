@@ -37,10 +37,16 @@ export function createHttpActionPlanAdapter(basePath = '/api/v1'): ActionPlanAda
 				}
 
 				const data = (await response.json()) as ActionPlanDraft;
-				if (!data || data.businessId !== businessId) {
+				if (!data || data.businessId !== businessId || !data.planId ||
+					(planId && data.planId !== planId) || !Number.isSafeInteger(data.revision) ||
+					!data.initialCondition || !data.riskScenario || !data.simulationRef ||
+					!Array.isArray(data.steps) || !Array.isArray(data.assumptions) ||
+					!Array.isArray(data.rejectedAlternatives) ||
+					![data.initialCondition.baselinePrice, data.initialCondition.baselineEndingCash,
+						data.initialCondition.reserveLimit].every(Number.isSafeInteger)) {
 					return {
 						ok: false,
-						errorMessage: 'Data rencana tidak sesuai dengan usaha yang sedang aktif.'
+						errorMessage: 'Draf belum lengkap atau tidak sesuai dengan usaha aktif.'
 					};
 				}
 

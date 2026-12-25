@@ -116,6 +116,12 @@ export function ActionPlanView({
 	const parsedVolume = /^\d+$/.test(volumeText.trim()) ? Number(volumeText.trim()) : NaN;
 	const projection = evaluateActionPlan(plan, parsedPrice, parsedVolume);
 
+	const ready = projection.costKnown && projection.endingCash !== null &&
+		projection.effectiveStatus === 'siap-ditinjau' && !projection.assumptionsChanged;
+	const approvalUrl = '/rencana/persetujuan?' + new URLSearchParams({
+		planId: plan.planId, revision: String(plan.revision)
+	});
+
 	function handleResetAssumptions() {
 		if (!plan) return;
 		setPriceText(String(plan.proposedPrice));
@@ -245,7 +251,7 @@ export function ActionPlanView({
 									</td>
 								</tr>
 								<tr>
-									<td>Risiko penurunan pembeli ({plan.riskScenario.label})</td>
+									<td>{projection.assumptionsChanged ? 'Skenario pembanding' : plan.riskScenario.label}</td>
 									<td className="num">
 										{Number.isInteger(parsedPrice) ? formatRupiah(parsedPrice) : 'Belum valid'}
 									</td>
@@ -264,7 +270,10 @@ export function ActionPlanView({
 							</tbody>
 						</table>
 					</div>
-					<p className="plan-meta">{plan.riskScenario.note}</p>
+					<p className="plan-meta">{projection.riskEndingCash === null || projection.riskReserveDelta === null
+						? 'Kas pembanding belum dapat dihitung.'
+						: <>Pada {plan.riskScenario.volume} porsi, kas akhir {formatRupiah(projection.riskEndingCash)}.
+							{' '}Selisih dari batas aman {formatRupiahDelta(projection.riskReserveDelta)}.</>}</p>
 				</div>
 
 				<div className="plan-section">
@@ -349,8 +358,8 @@ export function ActionPlanView({
 					)}
 					<Button
 						variant="primary"
-						href={projection.costKnown ? '/rencana/persetujuan' : undefined}
-						disabled={!projection.costKnown}
+						href={ready ? approvalUrl : undefined}
+						disabled={!ready}
 					>
 						Lanjut ke persetujuan
 					</Button>

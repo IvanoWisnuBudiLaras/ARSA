@@ -68,6 +68,14 @@ try {
 
 			// Ubah asumsi volume ke 90 porsi -> status berubah menjadi Perlu tinjau ulang
 			const volumeInput = page.getByLabel('Perkiraan terjual (porsi)');
+			const price = page.getByLabel('Harga jual per porsi (Rp)');
+			await price.fill('11000');
+			assert((await page.locator('.plan-meta').allTextContents()).some(t => t.includes('Rp1.260.000') && t.includes('+Rp30.000')));
+			const next = page.getByRole('button', { name: 'Lanjut ke persetujuan' });
+			assert(await next.isDisabled());
+			await price.fill('');
+			assert(await next.isDisabled());
+			await price.fill('10500');
 			await volumeInput.fill('90');
 			await page.locator('.plan-badge-perlu-tinjau-ulang').waitFor();
 			await page.getByRole('button', { name: 'Pulihkan acuan awal' }).click();
