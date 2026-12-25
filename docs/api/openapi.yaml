@@ -1936,6 +1936,11 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 2000
+              kind:
+                type: string
+                enum:
+                - produk
+                - layanan
               unit_price:
                 type: integer
                 minimum: 0
@@ -1947,6 +1952,7 @@ components:
             required:
             - product_id
             - name
+            - kind
             - unit_price
             - units_sold
           minItems: 1
@@ -2083,6 +2089,11 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 2000
+              kind:
+                type: string
+                enum:
+                - produk
+                - layanan
               unit_price:
                 type: integer
                 minimum: 0
@@ -2094,6 +2105,7 @@ components:
             required:
             - product_id
             - name
+            - kind
             - unit_price
             - units_sold
           minItems: 1

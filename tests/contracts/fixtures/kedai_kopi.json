@@ -1,0 +1,276 @@
+{
+  "fixture_name": "Kedai Kopi",
+  "business": {
+    "business_id": "20000000-0000-4000-8000-000000000001",
+    "name": "Kedai Kopi Sintetis",
+    "timezone": "Asia/Makassar",
+    "role": "owner",
+    "branches": [
+      {
+        "branch_id": "20000000-0000-4000-8000-000000000002",
+        "name": "Cabang Denpasar"
+      }
+    ]
+  },
+  "actors": {
+    "pemilik": "20000000-0000-4000-8000-0000000000a1",
+    "pencatat": "20000000-0000-4000-8000-0000000000a2"
+  },
+  "client_requests": {
+    "profile_input": {
+      "period_start": "2026-12-07",
+      "branch_id": "20000000-0000-4000-8000-000000000002",
+      "opening_cash": 2500000,
+      "reserve": 2600000,
+      "fixed_cost": 400000,
+      "products": [
+        {
+          "product_id": "20000000-0000-4000-8000-000000000003",
+          "name": "Es Kopi Susu",
+          "kind": "produk",
+          "unit_price": 18000,
+          "units_sold": 120
+        }
+      ],
+      "ingredients": [
+        {
+          "ingredient_id": "20000000-0000-4000-8000-000000000004",
+          "name": "Biji Kopi Sangrai",
+          "unit": "kg",
+          "unit_cost": 160000,
+          "supplier_id": "20000000-0000-4000-8000-000000000005"
+        }
+      ],
+      "recipes": [
+        {
+          "product_id": "20000000-0000-4000-8000-000000000003",
+          "ingredient_id": "20000000-0000-4000-8000-000000000004",
+          "quantity_per_unit": "0.025"
+        }
+      ],
+      "suppliers": [
+        {
+          "supplier_id": "20000000-0000-4000-8000-000000000005",
+          "name": "Roastery Nusantara Sintetis",
+          "region": "Denpasar"
+        }
+      ],
+      "mode": "confirm"
+    },
+    "risk_input": {
+      "profile_id": "20000000-0000-4000-8000-000000000006",
+      "version": 1,
+      "observations": [
+        {
+          "ingredient_id": "20000000-0000-4000-8000-000000000004",
+          "supplier_id": "20000000-0000-4000-8000-000000000005",
+          "source": "Penawaran sintetis kedai kopi",
+          "observed_at": "2026-12-07T02:30:00Z",
+          "valid_until": null,
+          "unit": "kg",
+          "unit_cost": 190000,
+          "region": "Denpasar"
+        }
+      ]
+    },
+    "simulation_input": {
+      "risk_id": "20000000-0000-4000-8000-000000000007",
+      "version": 1,
+      "options": [
+        {
+          "option_id": "20000000-0000-4000-8000-000000000010",
+          "product_id": "20000000-0000-4000-8000-000000000003",
+          "unit_price": 19000,
+          "units_sold": 120,
+          "purchase_mode": "follow_sales",
+          "action_cost": 0
+        },
+        {
+          "option_id": "20000000-0000-4000-8000-000000000011",
+          "product_id": "20000000-0000-4000-8000-000000000003",
+          "unit_price": 19000,
+          "units_sold": 100,
+          "purchase_mode": "fixed_quantity",
+          "purchases": [
+            {
+              "ingredient_id": "20000000-0000-4000-8000-000000000004",
+              "quantity": 3
+            }
+          ],
+          "action_cost": 50000
+        }
+      ]
+    },
+    "plan_input": {
+      "simulation_id": "20000000-0000-4000-8000-000000000008",
+      "option_id": "20000000-0000-4000-8000-000000000010",
+      "goal": "Pertahankan kas mingguan di atas Rp2.600.000",
+      "constraints": {
+        "reserve": 2600000,
+        "budget": 50000,
+        "required_option_ids": [
+          "20000000-0000-4000-8000-000000000010"
+        ]
+      },
+      "actions": [
+        {
+          "description": "Naikkan harga Es Kopi Susu menjadi Rp19.000 per gelas",
+          "cost": 0,
+          "due_on": "2026-12-08"
+        }
+      ],
+      "review_date": "2026-12-14"
+    },
+    "decision_input": {
+      "revision": 1,
+      "choice": "reject",
+      "parameter_hash": "b720d1f3e577e90a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a"
+    },
+    "outcome_input": {
+      "decision_id": "20000000-0000-4000-8000-000000000013",
+      "period_start": "2026-12-07",
+      "executed": false,
+      "confirmed": false,
+      "allow_memory": false
+    }
+  },
+  "api_responses": {
+    "profile": {
+      "profile_id": "20000000-0000-4000-8000-000000000006",
+      "version": 1,
+      "status": "confirmed",
+      "missing_fields": [],
+      "data": {
+        "period_start": "2026-12-07",
+        "branch_id": "20000000-0000-4000-8000-000000000002",
+        "opening_cash": 2500000,
+        "reserve": 2600000,
+        "fixed_cost": 400000,
+        "products": [
+          {
+            "product_id": "20000000-0000-4000-8000-000000000003",
+            "name": "Es Kopi Susu",
+            "kind": "produk",
+            "unit_price": 18000,
+            "units_sold": 120
+          }
+        ],
+        "ingredients": [
+          {
+            "ingredient_id": "20000000-0000-4000-8000-000000000004",
+            "name": "Biji Kopi Sangrai",
+            "unit": "kg",
+            "unit_cost": 160000,
+            "supplier_id": "20000000-0000-4000-8000-000000000005"
+          }
+        ],
+        "recipes": [
+          {
+            "product_id": "20000000-0000-4000-8000-000000000003",
+            "ingredient_id": "20000000-0000-4000-8000-000000000004",
+            "quantity_per_unit": "0.025"
+          }
+        ],
+        "suppliers": [
+          {
+            "supplier_id": "20000000-0000-4000-8000-000000000005",
+            "name": "Roastery Nusantara Sintetis",
+            "region": "Denpasar"
+          }
+        ],
+        "mode": "confirm"
+      },
+      "baseline_cash": 3780000
+    },
+    "risk": {
+      "risk_id": "20000000-0000-4000-8000-000000000007",
+      "profile_id": "20000000-0000-4000-8000-000000000006",
+      "version": 1,
+      "confidence": "medium",
+      "urgency": "watch",
+      "exposed_products": [
+        "20000000-0000-4000-8000-000000000003"
+      ],
+      "evidence": [
+        {
+          "ingredient_id": "20000000-0000-4000-8000-000000000004",
+          "supplier_id": "20000000-0000-4000-8000-000000000005",
+          "source": "Penawaran sintetis kedai kopi",
+          "observed_at": "2026-12-07T02:30:00Z",
+          "valid_until": null,
+          "unit": "kg",
+          "unit_cost": 190000,
+          "region": "Denpasar"
+        }
+      ],
+      "impact": -90000
+    },
+    "simulation": {
+      "simulation_id": "20000000-0000-4000-8000-000000000008",
+      "risk_id": "20000000-0000-4000-8000-000000000007",
+      "version": 1,
+      "formula_version": "tunai-v1",
+      "baseline_cash": 3780000,
+      "shock_cash": 3690000,
+      "options": [
+        {
+          "option_id": "20000000-0000-4000-8000-000000000010",
+          "closing_cash": 3810000,
+          "benefit": 120000,
+          "reserve_gap": 1210000
+        },
+        {
+          "option_id": "20000000-0000-4000-8000-000000000011",
+          "closing_cash": 3380000,
+          "benefit": -310000,
+          "reserve_gap": 780000
+        }
+      ]
+    },
+    "plan": {
+      "plan_id": "20000000-0000-4000-8000-000000000009",
+      "revision": 1,
+      "data": {
+        "simulation_id": "20000000-0000-4000-8000-000000000008",
+        "option_id": "20000000-0000-4000-8000-000000000010",
+        "goal": "Pertahankan kas mingguan di atas Rp2.600.000",
+        "constraints": {
+          "reserve": 2600000,
+          "budget": 50000,
+          "required_option_ids": [
+            "20000000-0000-4000-8000-000000000010"
+          ]
+        },
+        "actions": [
+          {
+            "description": "Naikkan harga Es Kopi Susu menjadi Rp19.000 per gelas",
+            "cost": 0,
+            "due_on": "2026-12-08"
+          }
+        ],
+        "review_date": "2026-12-14"
+      },
+      "parameter_hash": "b720d1f3e577e90a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a",
+      "expires_at": "2026-12-08T12:00:00Z",
+      "status": "pending"
+    },
+    "decision": {
+      "decision_id": "20000000-0000-4000-8000-000000000013",
+      "revision": 1,
+      "choice": "reject",
+      "execution": "not_applicable"
+    },
+    "outcome": {
+      "outcome_id": "20000000-0000-4000-8000-000000000014",
+      "revision": 1,
+      "data": {
+        "decision_id": "20000000-0000-4000-8000-000000000013",
+        "period_start": "2026-12-07",
+        "executed": false,
+        "confirmed": false,
+        "allow_memory": false
+      },
+      "effective": false
+    }
+  }
+}
