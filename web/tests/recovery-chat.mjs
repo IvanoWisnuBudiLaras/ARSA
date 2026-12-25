@@ -30,6 +30,7 @@ try {
 					await new Promise((r) => setTimeout(r, 400));
 				}
 				if (mode === 'fail') {
+					await new Promise((r) => setTimeout(r, 300));
 					return route.fulfill({
 						status: 503,
 						contentType: 'application/json',
@@ -112,6 +113,16 @@ try {
 			assert.equal(await textarea.inputValue(), 'Cek skenario 90 porsi');
 			assert(await page.getByRole('link', { name: /Buka perbandingan manual/i }).isVisible());
 			await page.screenshot({ path: `${evidence}/${width}-gagal.png`, fullPage: true });
+			assert.equal(await page.locator('.comparison-table').count(), 0);
+			await page.getByRole('button', { name: 'Coba lagi' }).click();
+			await textarea.fill('Pertanyaan baru');
+			await page.getByRole('button', { name: 'Coba lagi' }).waitFor();
+			assert.equal(await textarea.inputValue(), 'Pertanyaan baru');
+			mode = 'normal';
+			const retry = page.waitForRequest(req => req.url().endsWith('/recovery/messages'));
+			await page.getByRole('button', { name: 'Coba lagi' }).click();
+			assert.equal((await retry).postDataJSON().message, 'Pertanyaan baru');
+			await page.locator('.chat-msg-assistant').nth(1).waitFor();
 		}
 
 		await context.close();

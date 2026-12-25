@@ -46,9 +46,8 @@ export function RecoveryChat({
 	const errorId = useId();
 	const hintId = useId();
 
-	const latestPayload: RecoveryAssistantPayload | undefined = [...messages]
-		.reverse()
-		.find((item) => item.role === 'assistant' && item.payload)?.payload;
+	const latestPayload: RecoveryAssistantPayload | undefined = messages.at(-1)?.payload;
+	const pendingText = useRef('');
 
 	useEffect(() => {
 		const el = feedRef.current;
@@ -116,6 +115,7 @@ export function RecoveryChat({
 		};
 
 		setMessages((prev) => [...prev, userMsg]);
+		pendingText.current = checked.trimmed;
 		setDraft('');
 
 		try {
@@ -137,7 +137,7 @@ export function RecoveryChat({
 						'Asisten belum dapat menjawab. Anda tetap dapat membandingkan pilihan secara manual.'
 				);
 				setLastFailedText(checked.trimmed);
-				setDraft(checked.trimmed);
+				setDraft((current) => current || checked.trimmed);
 				return;
 			}
 
@@ -155,8 +155,8 @@ export function RecoveryChat({
 			if (error instanceof DOMException && error.name === 'AbortError') {
 				if (!isStaleRequest(seq, activeSeqRef.current)) {
 					setProcessingState('cancelled');
-					setStatusMessage('Permintaan dihentikan. Pertanyaan Anda dikembalikan ke kolom pesan.');
-					setDraft(checked.trimmed);
+					setStatusMessage('Permintaan dihentikan. Draf Anda tetap tersedia.');
+					setDraft((current) => current || checked.trimmed);
 				}
 				return;
 			}
@@ -167,7 +167,7 @@ export function RecoveryChat({
 					'Terjadi gangguan saat menghubungi asisten. Pertanyaan Anda tetap tersimpan.'
 				);
 				setLastFailedText(checked.trimmed);
-				setDraft(checked.trimmed);
+				setDraft((current) => current || checked.trimmed);
 			}
 		} finally {
 			if (!isStaleRequest(seq, activeSeqRef.current)) {
@@ -179,6 +179,9 @@ export function RecoveryChat({
 
 	function handleCancel() {
 		if (!isSendingRef.current) return;
+		activeSeqRef.current += 1;
+		const cancelled = pendingText.current;
+		setDraft(current => current || cancelled);
 		abortControllerRef.current?.abort();
 		isSendingRef.current = false;
 		setProcessingState('cancelled');
@@ -186,7 +189,7 @@ export function RecoveryChat({
 	}
 
 	function handleRetry() {
-		const target = lastFailedText ?? draft;
+		const target = draft || lastFailedText || '';
 		void submitMessage(target);
 	}
 
