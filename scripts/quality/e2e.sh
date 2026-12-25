@@ -13,7 +13,11 @@ npm run build
 test -f out/index.html
 test -f out/risiko.html
 test -f out/rencana.html
-test -f out/rencana/draf.html
+for page in draf persetujuan progres; do
+  if [[ -f "src/app/rencana/$page/page.tsx" ]]; then
+    test -f "out/rencana/$page.html"
+  fi
+done
 grep -q 'lang="id"' out/index.html
 grep -q "Usaha" out/index.html
 grep -q "Risiko" out/index.html
