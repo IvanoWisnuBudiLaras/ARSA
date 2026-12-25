@@ -61,3 +61,27 @@ describe('Otorisasi dan integritas persetujuan manusia (D-03)', () => {
 		);
 	});
 });
+
+it.each([undefined, null, -1, '0', 0.5])('menolak biaya tidak valid %s', cost => {
+	const candidate = fixture.scenarios['warung-pemilik-valid'];
+	const changed = { ...candidate, parameters: { ...candidate.parameters, actionCost: cost as number } };
+	expect(evaluateApprovalEligibility(changed, candidate.revision, candidate.parameterHash).allowed).toBe(false);
+});
+
+it.each([{}, { decision_id: 'd', revision: 2, choice: 'approve', execution: 'unreported' },
+	{ decision_id: 'd', revision: 1, choice: 'reject', execution: 'not_applicable' }])(
+	'menolak bukti yang tidak sesuai %j', async body => {
+		const { createHttpApprovalAdapter } = await import('$lib/adapters/approval');
+		const original = globalThis.fetch;
+		try {
+			globalThis.fetch = async () => Response.json(body);
+			const result = await createHttpApprovalAdapter().submitDecision({
+				businessId: 'warung', planId: 'p', revision: 1, choice: 'approve',
+				parameterHash: 'rev-1', idempotencyKey: 'key'
+			});
+			expect(result.ok).toBe(false);
+		} finally {
+			globalThis.fetch = original;
+		}
+	}
+);

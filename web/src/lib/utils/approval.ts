@@ -10,7 +10,7 @@ export function evaluateApprovalEligibility(
 	reviewedParameterHash: string,
 	nowMs: number = Date.now()
 ): ApprovalEligibility {
-	if (!candidate.sessionValid) {
+	if (candidate.sessionValid !== true) {
 		return {
 			allowed: false,
 			reasonCode: 'session_expired',
@@ -48,7 +48,7 @@ export function evaluateApprovalEligibility(
 		};
 	}
 
-	if (candidate.parameters.actionCost === null) {
+	if (!Number.isSafeInteger(candidate.parameters?.actionCost) || (candidate.parameters?.actionCost ?? -1) < 0) {
 		return {
 			allowed: false,
 			reasonCode: 'cost_unknown',

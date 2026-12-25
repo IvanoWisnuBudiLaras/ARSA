@@ -19,12 +19,17 @@ try {
 
 		let activeScenario = 'warung-pemilik-valid';
 		let submitCount = 0;
+		let conflict = false;
 		let lastDecisionBody = null;
 
 		await page.route('**/*', async (route) => {
 			const url = new URL(route.request().url());
-			if (url.pathname === '/api/v1/businesses/usaha-aktif/plans/latest') {
+			if (url.pathname === '/api/v1/businesses/usaha-aktif/plans/latest' && url.searchParams.get('view') === 'approval') {
 				const payload = { ...fixture.scenarios[activeScenario], businessId: 'usaha-aktif' };
+				if (conflict) {
+					payload.revision += 1;
+					payload.parameterHash = 'baru';
+				}
 				return route.fulfill({
 					status: 200,
 					contentType: 'application/json',
@@ -33,6 +38,7 @@ try {
 			}
 			if (url.pathname.endsWith('/decisions') && route.request().method() === 'POST') {
 				submitCount += 1;
+				if (conflict && submitCount === 1) return route.fulfill({ status: 409, body: '{}' });
 				lastDecisionBody = JSON.parse(route.request().postData() ?? '{}');
 				await new Promise((r) => setTimeout(r, 150));
 				return route.fulfill({
@@ -89,6 +95,21 @@ try {
 			await page.getByRole('button', { name: 'Tolak' }).click();
 			await page.locator('.approval-banner-stable').waitFor();
 			assert.equal(lastDecisionBody?.choice, 'reject');
+
+			// Konflik mewajibkan tinjauan ulang sebelum pengiriman berikutnya.
+			submitCount = 0;
+			await page.reload({ waitUntil: 'networkidle' });
+			conflict = true;
+			await approveBtn.click();
+			const review = page.getByRole('button', { name: 'Gunakan angka revisi terbaru' });
+			await review.waitFor();
+			assert(await approveBtn.isDisabled());
+			await review.click();
+			await approveBtn.click();
+			await page.locator('.approval-banner-stable').waitFor();
+			assert.equal(lastDecisionBody.revision, 2);
+			assert.equal(lastDecisionBody.parameter_hash, 'baru');
+			conflict = false;
 
 			// 3. Uji peran pencatat ditolak
 			activeScenario = 'warung-pencatat-ditolak';

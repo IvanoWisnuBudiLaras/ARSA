@@ -19,7 +19,7 @@ export function createHttpApprovalAdapter(basePath = '/api/v1'): ApprovalAdapter
 				? `${basePath}/businesses/${encodedBusiness}/plans/${encodeURIComponent(planId)}`
 				: `${basePath}/businesses/${encodedBusiness}/plans/latest`;
 			try {
-				const response = await fetch(url, {
+				const response = await fetch(url + '?view=approval', {
 					method: 'GET',
 					headers: { Accept: 'application/json' }
 				});
@@ -40,10 +40,17 @@ export function createHttpApprovalAdapter(basePath = '/api/v1'): ApprovalAdapter
 					};
 				}
 				const candidate = (await response.json()) as ApprovalCandidate;
-				if (!candidate || candidate.businessId !== businessId) {
+				if (!candidate || candidate.businessId !== businessId ||
+					!candidate.planId || (planId && candidate.planId !== planId) ||
+					!Number.isSafeInteger(candidate.revision) || candidate.revision < 1 ||
+					typeof candidate.parameterHash !== 'string' || !candidate.parameterHash.trim() ||
+					!candidate.parameters || ![candidate.parameters.unitPrice, candidate.parameters.volume,
+						candidate.parameters.projectedCash, candidate.parameters.reserveLimit].every(Number.isSafeInteger) ||
+					(candidate.parameters.actionCost !== null &&
+						(!Number.isSafeInteger(candidate.parameters.actionCost) || candidate.parameters.actionCost < 0))) {
 					return {
 						ok: false,
-						errorMessage: 'Data rencana tidak sesuai dengan usaha yang sedang aktif.'
+						errorMessage: 'Rencana belum lengkap atau tidak sesuai dengan usaha aktif.'
 					};
 				}
 				return { ok: true, candidate };
@@ -116,8 +123,15 @@ export function createHttpApprovalAdapter(basePath = '/api/v1'): ApprovalAdapter
 					execution: DecisionRecord['execution'];
 				};
 
+				const id = data?.decisionId ?? data?.decision_id;
+				if (typeof id !== 'string' || !id.trim() || data.choice !== input.choice ||
+					data.revision !== input.revision ||
+					(input.choice === 'reject' ? data.execution !== 'not_applicable'
+						: !['unreported', 'executed', 'not_executed'].includes(data.execution))) {
+					return { ok: false, errorMessage: 'Keputusan belum dapat dipastikan. Periksa status sebelum mencoba kembali.' };
+				}
 				const decision: DecisionRecord = {
-					decisionId: data.decisionId ?? data.decision_id ?? 'keputusan',
+					decisionId: id,
 					revision: data.revision,
 					choice: data.choice,
 					execution: input.choice === 'reject' ? 'not_applicable' : data.execution

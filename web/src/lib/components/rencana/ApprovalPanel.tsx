@@ -45,7 +45,9 @@ export function ApprovalPanel({
 	async function loadCandidate(isRefresh = false) {
 		setLoading(true);
 		setSubmitError(null);
-		const result = await adapter.loadPendingDecision(businessId, planId);
+		const params = new URLSearchParams(window.location.search);
+		const target = planId ?? params.get('planId') ?? undefined;
+		const result = await adapter.loadPendingDecision(businessId, target);
 		if (!result.ok) {
 			setLoadError(result.errorMessage ?? 'Data persetujuan belum dapat dimuat.');
 			setSessionExpired(Boolean(result.sessionExpired));
@@ -59,7 +61,7 @@ export function ApprovalPanel({
 			setSessionExpired(false);
 			setCandidate(result.candidate);
 			if (!isRefresh) {
-				setReviewedRevision(result.candidate.revision);
+				setReviewedRevision(params.has('revision') ? Number(params.get('revision')) : result.candidate.revision);
 				setReviewedHash(result.candidate.parameterHash);
 			}
 		}
@@ -173,6 +175,15 @@ export function ApprovalPanel({
 			});
 
 			if (!res.ok || !res.decision) {
+				if (res.conflict) {
+					setReviewedRevision(-1);
+					await loadCandidate(true);
+					return;
+				}
+				if (res.sessionExpired || res.expired || res.forbidden) {
+					setLoadError(res.errorMessage ?? 'Tinjau ulang rencana sebelum memutuskan.');
+					setCandidate(null);
+				}
 				if (res.sessionExpired) {
 					setSessionExpired(true);
 				}
