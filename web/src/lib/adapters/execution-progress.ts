@@ -41,10 +41,13 @@ export function createHttpExecutionProgressAdapter(
 				}
 
 				const event = (await response.json()) as ExecutionProgressEvent;
-				if (!event || event.businessId !== businessId) {
+				if (!event || event.businessId !== businessId || !event.runId ||
+					(runId && event.runId !== runId) || !Number.isSafeInteger(event.sequence) ||
+					typeof event.persistedConfirmation !== 'boolean' || !Array.isArray(event.activities) ||
+					!event.activities.every(item => typeof item === 'string')) {
 					return {
 						ok: false,
-						errorMessage: 'Status yang diterima tidak sesuai dengan usaha aktif.'
+						errorMessage: 'Status belum dapat dipastikan untuk proses ini.'
 					};
 				}
 

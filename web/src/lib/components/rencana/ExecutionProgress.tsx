@@ -28,7 +28,7 @@ export function ExecutionProgress({
 }: ExecutionProgressProps) {
 	const [loading, setLoading] = useState(true);
 	const [checking, setChecking] = useState(false);
-	const [disconnected, setDisconnected] = useState(false);
+	const generation = useRef(0);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 	const [state, setState] = useState<ExecutionProgressState | null>(null);
 
@@ -36,13 +36,14 @@ export function ExecutionProgress({
 
 	async function refreshStatus() {
 		if (inFlightRef.current) return;
+		const request = generation.current;
 		inFlightRef.current = true;
 		setChecking(true);
 
 		try {
 			const res = await adapter.fetchStatus(businessId, runId);
+			if (request !== generation.current) return;
 			if (!res.ok) {
-				setDisconnected(Boolean(res.disconnected));
 				setErrorMessage(
 					res.errorMessage ??
 						'Status terbaru belum dapat diperiksa. Coba periksa ulang beberapa saat lagi.'
@@ -50,22 +51,30 @@ export function ExecutionProgress({
 				return;
 			}
 
-			setDisconnected(false);
 			setErrorMessage(null);
 			if (res.empty || !res.event) {
+				setState(null);
 				return;
 			}
 			const incoming = res.event;
 			setState((prev) => applyProgressEvent(prev, incoming));
 		} finally {
-			inFlightRef.current = false;
-			setChecking(false);
-			setLoading(false);
+			if (request === generation.current) {
+				inFlightRef.current = false;
+				setChecking(false);
+				setLoading(false);
+			}
 		}
 	}
 
 	useEffect(() => {
+		setState(null);
+		setLoading(true);
 		void refreshStatus();
+		return () => {
+			generation.current++;
+			inFlightRef.current = false;
+		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [businessId, runId]);
 
@@ -121,7 +130,7 @@ export function ExecutionProgress({
 					{`${PROGRESS_STATUS_LABELS[state.status]}. ${state.headline}`}
 				</div>
 
-				{disconnected && errorMessage && (
+				{errorMessage && (
 					<div className="progress-alert progress-alert-error" role="alert">
 						{errorMessage}
 					</div>
@@ -155,7 +164,7 @@ export function ExecutionProgress({
 					<Button variant="primary" onClick={() => void refreshStatus()} disabled={checking}>
 						{checking ? 'Memeriksa status...' : 'Periksa ulang status'}
 					</Button>
-					{(state.status === 'awaiting_approval' || state.status === 'needs_input') && (
+					{!state.uncertainResult && (state.status === 'awaiting_approval' || state.status === 'needs_input') && (
 						<Button variant="secondary" href="/rencana/persetujuan">
 							Buka persetujuan
 						</Button>

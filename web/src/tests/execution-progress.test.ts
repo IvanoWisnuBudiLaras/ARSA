@@ -54,3 +54,31 @@ describe('Reducer monotonik progres eksekusi agen (D-04)', () => {
 		expect(cancelled.status).toBe('cancelled');
 	});
 });
+
+it.each(['warung-failed', 'warung-cancelled'] as const)('menjaga status akhir %s meski nomor urut naik', key => {
+	const event = fixture.sequences[key];
+	const current = applyProgressEvent(null, event);
+	const next = { ...event, sequence: event.sequence + 1, status: 'running' as const };
+	expect(applyProgressEvent(current, next)).toBe(current);
+	expect(applyProgressEvent(current, { ...next, runId: 'baru' }).status).toBe('running');
+});
+
+it.each(['false', 1, undefined])('tidak mengonfirmasi nilai nonboolean %s', value => {
+	const event = fixture.sequences['warung-unconfirmed-complete'];
+	const next = applyProgressEvent(null, { ...event, persistedConfirmation: value as unknown as boolean });
+	expect(next.uncertainResult).toBe(true);
+	expect(next.persistedConfirmation).toBe(false);
+});
+
+it('menolak hasil dari proses lain pada usaha yang sama', async () => {
+	const { createHttpExecutionProgressAdapter } = await import('$lib/adapters/execution-progress');
+	const event = fixture.sequences['warung-normal'][3];
+	const original = globalThis.fetch;
+	try {
+		globalThis.fetch = async () => Response.json(event);
+		const res = await createHttpExecutionProgressAdapter().fetchStatus(event.businessId, 'lain');
+		expect(res.ok).toBe(false);
+	} finally {
+		globalThis.fetch = original;
+	}
+});

@@ -31,15 +31,14 @@ export function applyProgressEvent(
 		}
 		if (
 			current.runId === incoming.runId &&
-			TERMINAL_STATUSES.has(current.status) &&
-			current.persistedConfirmation
+			TERMINAL_STATUSES.has(current.status)
 		) {
 			return current;
 		}
 	}
 
 	const isUnconfirmedComplete =
-		incoming.status === 'completed' && !incoming.persistedConfirmation;
+		incoming.status === 'completed' && incoming.persistedConfirmation !== true;
 
 	const effectiveStatus: ExecutionStatus = isUnconfirmedComplete
 		? 'awaiting_approval'
@@ -58,7 +57,7 @@ export function applyProgressEvent(
 			? 'Menunggu kepastian penyimpanan hasil'
 			: incoming.headline,
 		activities: cleanActivities,
-		persistedConfirmation: incoming.persistedConfirmation,
+		persistedConfirmation: incoming.persistedConfirmation === true,
 		uncertainResult: isUnconfirmedComplete,
 		errorSummary: incoming.errorSummary,
 		updatedAt: incoming.updatedAt
