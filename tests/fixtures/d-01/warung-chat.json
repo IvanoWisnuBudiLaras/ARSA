@@ -1,0 +1,178 @@
+{
+  "businesses": [
+    {
+      "id": "warung-nasi-sintetis",
+      "name": "Warung Nasi Sintetis",
+      "periodLabel": "Minggu ini",
+      "baseline": {
+        "openingCash": 1000000,
+        "fixedCost": 100000,
+        "reserveLimit": 1230000,
+        "volume": 100,
+        "unitPrice": 10000,
+        "oldIngredientCost": 6000,
+        "newIngredientCost": 7000,
+        "initialEndingCash": 1300000,
+        "afterRiseEndingCash": 1200000,
+        "shortfall": 30000
+      }
+    },
+    {
+      "id": "kedai-kopi-sintetis",
+      "name": "Kedai Kopi Sintetis",
+      "periodLabel": "Minggu ini",
+      "baseline": {
+        "openingCash": 800000,
+        "fixedCost": 150000,
+        "reserveLimit": 1000000,
+        "volume": 80,
+        "unitPrice": 15000,
+        "oldIngredientCost": 8000,
+        "newIngredientCost": 9500,
+        "initialEndingCash": 1210000,
+        "afterRiseEndingCash": 1090000,
+        "shortfall": 0
+      }
+    }
+  ],
+  "exchanges": {
+    "warung-nasi-sintetis": {
+      "default": {
+        "requestId": "d01-warung-001",
+        "businessId": "warung-nasi-sintetis",
+        "headline": "Opsi kenaikan harga Rp500 menutup kekurangan kas",
+        "sections": [
+          {
+            "kind": "fakta",
+            "title": "Kondisi kas saat ini",
+            "items": [
+              "Saldo awal Rp1.000.000 dengan biaya tetap Rp100.000.",
+              "Setelah biaya bahan naik dari Rp6.000 menjadi Rp7.000 per porsi, kas akhir pada 100 porsi turun menjadi Rp1.200.000.",
+              "Kas masih kurang Rp30.000 dari batas aman Rp1.230.000."
+            ]
+          },
+          {
+            "kind": "asumsi",
+            "title": "Asumsi yang dipakai",
+            "items": [
+              "Penjualan tetap 100 porsi dalam minggu ini dan bahan dibeli sesuai jumlah terjual.",
+              "Biaya tetap tidak berubah dari Rp100.000."
+            ]
+          },
+          {
+            "kind": "prediksi",
+            "title": "Perkiraan hasil pilihan",
+            "items": [
+              "Jika harga jual dinaikkan Rp500 menjadi Rp10.500 untuk 100 porsi, kas akhir naik menjadi Rp1.250.000 (lebih Rp20.000 dari batas aman).",
+              "Jika penjualan turun ke 90 porsi setelah harga naik, kas akhir menjadi Rp1.215.000 (masih kurang Rp15.000)."
+            ]
+          },
+          {
+            "kind": "rekomendasi",
+            "title": "Langkah berikutnya",
+            "items": [
+              "Bandingkan skenario 100 porsi dan 90 porsi sebelum memutuskan kenaikan harga.",
+              "Tinjau draf rencana untuk memeriksa risiko penurunan jumlah pembeli."
+            ]
+          }
+        ],
+        "comparison": [
+          {
+            "id": "kondisi-sekarang",
+            "label": "Harga tetap Rp10.000 (100 porsi)",
+            "projectedCash": 1200000,
+            "reserveDelta": -30000,
+            "benefitDelta": 0
+          },
+          {
+            "id": "naik-500-tetap",
+            "label": "Naik ke Rp10.500 (100 porsi)",
+            "projectedCash": 1250000,
+            "reserveDelta": 20000,
+            "benefitDelta": 50000
+          },
+          {
+            "id": "naik-500-turun-90",
+            "label": "Naik ke Rp10.500 (90 porsi)",
+            "projectedCash": 1215000,
+            "reserveDelta": -15000,
+            "benefitDelta": 15000
+          }
+        ],
+        "sources": [
+          {
+            "id": "src-warung-naik",
+            "label": "Catatan kenaikan bahan Warung Nasi (Rp7.000/porsi)",
+            "href": "/risiko"
+          },
+          {
+            "id": "src-warung-simulasi",
+            "label": "Perbandingan skenario harga Rp10.500",
+            "href": "/rencana/draf"
+          }
+        ],
+        "nextAction": {
+          "label": "Tinjau draf rencana",
+          "href": "/rencana/draf"
+        }
+      }
+    },
+    "kedai-kopi-sintetis": {
+      "default": {
+        "requestId": "d01-kopi-001",
+        "businessId": "kedai-kopi-sintetis",
+        "headline": "Kas Kedai Kopi masih di atas batas aman",
+        "sections": [
+          {
+            "kind": "fakta",
+            "title": "Kondisi kas saat ini",
+            "items": [
+              "Kas akhir Rp1.090.000 masih lebih Rp90.000 dari batas aman Rp1.000.000."
+            ]
+          },
+          {
+            "kind": "asumsi",
+            "title": "Asumsi yang dipakai",
+            "items": [
+              "Volume penjualan 80 gelas dengan harga Rp15.000 per gelas."
+            ]
+          },
+          {
+            "kind": "prediksi",
+            "title": "Perkiraan hasil pilihan",
+            "items": [
+              "Kenaikan biaya bahan menjadi Rp9.500 menurunkan margin, tetapi belum melewati batas aman."
+            ]
+          },
+          {
+            "kind": "rekomendasi",
+            "title": "Langkah berikutnya",
+            "items": [
+              "Pantau harga bahan minggu depan tanpa menaikkan harga jual terlebih dahulu."
+            ]
+          }
+        ],
+        "comparison": [
+          {
+            "id": "kopi-sekarang",
+            "label": "Harga tetap Rp15.000 (80 gelas)",
+            "projectedCash": 1090000,
+            "reserveDelta": 90000,
+            "benefitDelta": 0
+          }
+        ],
+        "sources": [
+          {
+            "id": "src-kopi-kas",
+            "label": "Ringkasan kas Kedai Kopi minggu ini",
+            "href": "/"
+          }
+        ],
+        "nextAction": {
+          "label": "Bandingkan manual",
+          "href": "/"
+        }
+      }
+    }
+  }
+}
