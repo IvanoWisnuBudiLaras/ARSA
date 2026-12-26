@@ -1,0 +1,18 @@
+{
+  "context": {
+    "planId": "rencana-warung-7-13-desember",
+    "businessName": "Warung Nasi",
+    "periodId": "2026-W50",
+    "periodLabel": "7–13 Desember 2026",
+    "projectedCash": 1250000
+  },
+  "completedOutcome": {
+    "periodId": "2026-W50",
+    "executionStatus": "completed",
+    "actualCash": 1220000,
+    "variance": -30000,
+    "useForRecommendations": false
+  },
+  "mismatchedPeriod": "2026-W51",
+  "emptyActualCash": ""
+}
