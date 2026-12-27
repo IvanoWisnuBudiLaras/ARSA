@@ -33,3 +33,11 @@
 - **Pembaruan GitHub:** PR #81 dikembalikan ke draft karena verifikasi browser dan persetujuan UI untuk navigasi bawah terbaru belum ada. Ringkasan implementasi dan hasil tes diposting di https://github.com/IvanoWisnuBudiLaras/ARSA/pull/81#issuecomment-8111656544.
 - **CI untuk revisi kode:** pemeriksaan access PASS; Verifikasi fondasi masih berjalan saat dicatat. Pemeriksaan lokal foundation tetap BLOCKED karena Go tidak tersedia.
 - **Batas dan status:** Browser click-through dan screenshot masih NOT TESTED. PR belum merge; pemeriksaan browser dan persetujuan UI tetap diperlukan sebelum PR siap.
+
+## Entri 4 - Diagnosis dan perbaikan gate E2E
+
+- **Waktu:** 2026-12-27 11:50 +07:00
+- **Temuan:** CI untuk commit `8b78e61` lulus foundation, syntax, fixtures, self-test, frontend, backend, contract, unit, integration dan production, tetapi gagal di E2E. Reproduksi lokal menemukan pemeriksaan target sentuh di `web/tests/cash-flow.mjs` menghitung tautan desktop yang `display:none` sebagai target berukuran nol setelah nav mobile dan desktop dirender terpisah.
+- **Perbaikan:** Asersi hanya mengukur kontrol yang mempunyai client rect; kontrol yang disembunyikan oleh layout responsif tidak ikut dianggap target pengguna.
+- **Bukti terbaru:** `npm run check` PASS; `npm test` PASS, 43/43; `npm run build` PASS. `bash scripts/quality/e2e.sh` dengan Chromium headless PASS: alur kas pada 320/1440 px dan navigasi pada 320/768/1440 px. Screenshot alur draf kembali tersedia di `artifacts/quality/public/core-03/` dan telah ditinjau visual. `python3 scripts/quality.py quick` PASS syntax/fixtures, BLOCKED foundation lokal karena Go tidak tersedia.
+- **Status:** Perbaikan E2E belum di-commit/dipush. CI untuk commit `8b78e61` tetap gagal pada E2E; hasil lokal yang lulus perlu dipush agar CI berjalan ulang. PR #81 tetap draft hingga CI terbaru lulus dan tinjauan UI selesai.
