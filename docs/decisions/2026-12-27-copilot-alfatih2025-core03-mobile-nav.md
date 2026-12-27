@@ -59,3 +59,11 @@
 - **Perbaikan:** AppShell mempertahankan `SessionContext` dan `NavigationStateProvider`; provider draf di-remount saat `userId` berubah dan menyimpan porsi di kunci per pemilik. Provider menghapus kunci lama yang tidak memiliki pemilik. Runner E2E memeriksa cash-flow, navigation dan auth; tes auth menguji pemulihan 100 porsi untuk sesi yang sama dan memastikan akun kedua tidak melihat draf akun pertama pada tab yang sama.
 - **Bukti:** `npm run check` PASS; `npm test` PASS, 70/70. Build statis PASS dengan satu worker selama validasi lokal untuk mengatasi keterbatasan sumber daya, tanpa menyimpan perubahan konfigurasi worker. Browser suite cash-flow PASS pada 320/1440 px, navigation PASS pada 320/768/1440 px, auth PASS pada 320/1440 px. Suite dijalankan langsung memakai Chromium headless yang terpasang karena executable tidak ada di PATH. `python3 scripts/quality.py quick`: syntax dan fixtures PASS; foundation BLOCKED karena Go tidak tersedia.
 - **Status:** Konflik lokal telah diselesaikan dan pengujian terkait lulus. Commit/push, pengubahan base PR #81 ke branch #80, komentar PR dan CI untuk head baru masih harus dilakukan. Kedua PR tetap tidak di-merge.
+
+## Entri 7 - CI integrasi selesai
+
+- **Waktu:** 2026-12-27 13:36 +07:00
+- **Hasil:** Commit integrasi `152187efdc93a2a800172866bd2cfa736dedae5b` sudah dipush ke branch PR #81. Base PR #81 sekarang `feat/6-core-04-auth-ui`, dengan head PR #80 `54e6ce7`.
+- **CI:** Run `52069417359` (`Verifikasi fondasi`), `access` dan `ARSA / Akses main` lulus untuk head baru.
+- **Komentar:** Komentar detail PR #81 diperbarui dan dibaca kembali di https://github.com/IvanoWisnuBudiLaras/ARSA/pull/81#issuecomment-8113951591.
+- **Status:** PR #81 tetap draft menunggu review UI. Tidak ada PR yang di-merge.
