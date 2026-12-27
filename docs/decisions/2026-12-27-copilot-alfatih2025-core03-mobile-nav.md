@@ -41,3 +41,11 @@
 - **Perbaikan:** Asersi hanya mengukur kontrol yang mempunyai client rect; kontrol yang disembunyikan oleh layout responsif tidak ikut dianggap target pengguna.
 - **Bukti terbaru:** `npm run check` PASS; `npm test` PASS, 43/43; `npm run build` PASS. `bash scripts/quality/e2e.sh` dengan Chromium headless PASS: alur kas pada 320/1440 px dan navigasi pada 320/768/1440 px. Screenshot alur draf kembali tersedia di `artifacts/quality/public/core-03/` dan telah ditinjau visual. `python3 scripts/quality.py quick` PASS syntax/fixtures, BLOCKED foundation lokal karena Go tidak tersedia.
 - **Status:** Perbaikan E2E belum di-commit/dipush. CI untuk commit `8b78e61` tetap gagal pada E2E; hasil lokal yang lulus perlu dipush agar CI berjalan ulang. PR #81 tetap draft hingga CI terbaru lulus dan tinjauan UI selesai.
+
+## Entri 5 - Perbaikan dipush dan bukti di PR
+
+- **Waktu:** 2026-12-27 11:51 +07:00
+- **Commit:** `81d0923bfba485ac24e3475ce87dc40fdbd62b28` memperbaiki asersi ukuran target dan sudah dipush ke branch PR #81.
+- **Bukti PR:** Screenshot 320/768/1440 px beserta diagnosis kegagalan E2E lokal diunggah sebagai comment https://github.com/IvanoWisnuBudiLaras/ARSA/pull/81#issuecomment-8112244360; pembacaan balik mengonfirmasi tiga URL user-attachments.
+- **CI:** `access` dan `ARSA / Akses main` PASS; `Verifikasi fondasi` untuk revisi ini masih berjalan saat dicatat. CI sebelumnya untuk kode nav yang sama lulus semua selain E2E yang kini diperbaiki.
+- **Status:** PR #81 tetap draft dan belum merge sampai CI terakhir selesai dan peninjau memberi persetujuan UI.
