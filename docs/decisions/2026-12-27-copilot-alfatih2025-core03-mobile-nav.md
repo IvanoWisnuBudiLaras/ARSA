@@ -1,0 +1,27 @@
+# CORE-03 #5 - navigasi bawah mobile
+
+- Anggota berdasarkan autentikasi GitHub: `alfatih2025`
+- Agen: Copilot CLI
+- Sesi: 2026-12-27, ID aman `core03-mobile-nav`
+- Waktu: 2026-12-27 10:26 +07:00
+
+## Entri 1 - Revisi UI pada PR yang sudah ada
+
+- **Konteks:** Issue #5 sudah memiliki PR terbuka #81 dari akun ini pada branch `feat/5-core-03-navigation`; branch berada di revisi `f7cd5a22afe5f75390101c90b1e119fc8b0c3976`. Instruksi proyek mensyaratkan satu issue satu PR, maka pekerjaan diteruskan pada PR tersebut, bukan membuat PR kedua.
+- **Instruksi manusia:** Lanjutkan pengerjaan `[CORE-03] Implementasi Navigasi dan Responsive Layout`.
+- **Kebutuhan yang diambil dari issue:** Pertahankan draf 100 porsi dan penanda halaman aktif; tanpa overflow pada 320/768 px; UI bisa digunakan keyboard dan memiliki jalan pemulihan.
+- **Design Read:** Shell navigasi untuk pemilik UMKM pada ponsel, mengikuti DSD ARSA yang data-first, menggunakan ENERGY 1 / RHYTHM 1 / MOTION 1.
+- **Keputusan visual:** Pada lebar di bawah 768 px, tampilkan tiga tujuan utama dalam navigasi bawah agar tetap mudah dijangkau tanpa memenuhi header. Pada 768 px ke atas, pertahankan navigasi header desktop. Gunakan label teks, warna dan komponen ARSA yang sudah ada supaya tujuan dan halaman aktif jelas tanpa ikon dekoratif atau aksen baru.
+- **Keputusan perilaku:** Sisihkan tinggi aktual navigasi beserta safe area agar tidak menutupi footer. Ketika input atau textarea fokus, navigasi bawah kembali ke aliran dokumen, lalu menempel kembali sesudah fokus dilepas, untuk memberi ruang saat papan ketik layar tampil.
+- **Perubahan:** Refaktor daftar tautan menjadi komponen bersama untuk shell desktop/mobile; tambahkan bottom nav responsif, state aktif/pressed dan tes browser untuk satu nav terlihat, fokus input, navigasi kembali, area footer, target sentuh, overflow serta draf simulasi di 320/768/1440 px.
+- **Hasil awal:** `npm run check` lulus; `npm test` lulus 43 tes; `node --check web/tests/navigation.mjs` lulus. `python3 scripts/quality.py quick` melaporkan syntax dan fixtures PASS, foundation BLOCKED karena Go tidak tersedia.
+- **Batas verifikasi:** Tidak ada Chrome/Chromium pada PATH untuk menjalankan browser lokal. Tes click-through dan tangkapan layar perlu dijalankan melalui lingkungan browser yang tersedia di CI/reviewer; belum ada persetujuan UI.
+- **Status saat entri:** Perubahan belum di-commit atau dipush. Build produksi sedang berjalan; hasilnya akan dicatat pada entri lanjutan.
+
+## Entri 2 - Hasil validasi dan status PR
+
+- **Waktu:** 2026-12-27 11:16 +07:00
+- **Hasil validasi:** `npm run check` PASS; `npm test` PASS, 43 tes pada 4 file; `npm run build` PASS dan menghasilkan rute statis Usaha, Risiko, Simulasi, Rencana serta 404. `node --check web/tests/navigation.mjs` PASS. `git diff --check` PASS. Markup ekspor memuat shell nav desktop/mobile.
+- **Runner kualitas:** `python3 scripts/quality.py quick` PASS untuk syntax dan fixtures, BLOCKED untuk foundation karena Go tidak tersedia.
+- **Batas bukti:** Chrome/Chromium tidak tersedia pada PATH, sehingga tes browser aktual dan screenshot pada SHA revisi ini belum dijalankan. PR #81 sudah memiliki bukti browser untuk revisi sebelumnya; bukti tersebut tidak dihitung sebagai verifikasi navigasi bawah yang baru.
+- **Status:** Perubahan dan catatan ini belum di-commit/push. PR tetap #81, bukan PR baru. Sebelum merge, jalankan `web/tests/navigation.mjs` pada browser nyata, periksa screenshot baru dan minta persetujuan UI.

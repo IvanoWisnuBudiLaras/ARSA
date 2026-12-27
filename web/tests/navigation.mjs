@@ -143,9 +143,41 @@ try {
 		const homeResponse = await page.goto('http://arsa.test/', { waitUntil: 'networkidle' });
 		assert.equal(homeResponse?.status(), 200, 'Muat langsung / harus berstatus 200');
 		await page.getByRole('heading', { name: 'Mulai dari data usaha minggu ini' }).waitFor();
-		assert.equal(await page.locator('a[aria-current="page"]').innerText(), 'Usaha');
+		assert.equal(await page.locator('.main-nav:visible a[aria-current="page"]').innerText(), 'Usaha');
+		assert.equal(await page.locator('.main-nav:visible').count(), 1);
 		assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 		await assertTouchTargets(page, `/${width}`);
+
+		if (width < 768) {
+			const mobileNav = page.locator('.main-nav-mobile');
+			assert.equal(
+				await mobileNav.evaluate((nav) => getComputedStyle(nav).position),
+				'fixed',
+				'Navigasi utama harus tetap terjangkau di ponsel'
+			);
+			await page.locator('#saldo-awal').focus();
+			assert.equal(
+				await mobileNav.evaluate((nav) => getComputedStyle(nav).position),
+				'static',
+				'Navigasi harus mengalir bersama konten saat papan ketik dibuka'
+			);
+			await page.locator('#saldo-awal').evaluate((input) => input.blur());
+			assert.equal(
+				await mobileNav.evaluate((nav) => getComputedStyle(nav).position),
+				'fixed',
+				'Navigasi harus kembali ke tepi layar setelah isian kehilangan fokus'
+			);
+			await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+			assert(
+				await page.evaluate(() => {
+					const footer = document.querySelector('.shell-footer')?.getBoundingClientRect();
+					const nav = document.querySelector('.main-nav-mobile')?.getBoundingClientRect();
+					return Boolean(footer && nav && footer.bottom <= nav.top + 1);
+				}),
+				'Navigasi bawah tidak boleh menutupi footer'
+			);
+			await page.evaluate(() => window.scrollTo(0, 0));
+		}
 
 		// Pastikan scroll-padding-top melindungi konten di bawah header melekat.
 		assert(
@@ -160,12 +192,12 @@ try {
 		await page.getByRole('heading', { name: 'Uang belanja kurang Rp30.000 dari batas aman' }).waitFor();
 		await page.getByRole('link', { name: 'Risiko', exact: true }).click();
 		await page.waitForURL('**/risiko');
-		assert.equal(await page.locator('a[aria-current="page"]').innerText(), 'Risiko');
+		assert.equal(await page.locator('.main-nav:visible a[aria-current="page"]').innerText(), 'Risiko');
 		assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 		await assertTouchTargets(page, `/risiko ${width}`);
 		await page.getByRole('link', { name: 'Rencana', exact: true }).click();
 		await page.waitForURL('**/rencana');
-		assert.equal(await page.locator('a[aria-current="page"]').innerText(), 'Rencana');
+		assert.equal(await page.locator('.main-nav:visible a[aria-current="page"]').innerText(), 'Rencana');
 		assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 		await assertTouchTargets(page, `/rencana ${width}`);
 		await page.getByRole('link', { name: 'Usaha', exact: true }).click();
@@ -181,7 +213,7 @@ try {
 			waitUntil: 'networkidle'
 		});
 		assert.equal(trailingSlashResponse?.status(), 200, '/risiko/ harus berstatus 200');
-		assert.equal(await page.locator('a[aria-current="page"]').innerText(), 'Risiko');
+		assert.equal(await page.locator('.main-nav:visible a[aria-current="page"]').innerText(), 'Risiko');
 
 		// 3. Uji draf 100 porsi: Simulasi -> Risiko -> Simulasi, Back, reload, validasi, dan hapus.
 		const simulasiResponse = await page.goto('http://arsa.test/simulasi', {
@@ -189,7 +221,7 @@ try {
 		});
 		assert.equal(simulasiResponse?.status(), 200, '/simulasi harus berstatus 200');
 		await page.locator('#jumlah-porsi').fill('100');
-		assert.equal(await page.locator('a[aria-current="page"]').innerText(), 'Risiko');
+		assert.equal(await page.locator('.main-nav:visible a[aria-current="page"]').innerText(), 'Risiko');
 		await assertTouchTargets(page, `/simulasi ${width}`);
 		await page.getByRole('link', { name: 'Buka Risiko' }).focus();
 		await page.keyboard.press('Enter');
@@ -201,7 +233,7 @@ try {
 		await page.keyboard.press('Enter');
 		await page.waitForURL('**/simulasi');
 		assert.equal(await page.locator('#jumlah-porsi').inputValue(), '100');
-		assert.equal(await page.locator('a[aria-current="page"]').innerText(), 'Risiko');
+		assert.equal(await page.locator('.main-nav:visible a[aria-current="page"]').innerText(), 'Risiko');
 		await page.waitForFunction(() => document.activeElement?.id === 'konten-utama');
 		assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 		await page.screenshot({
@@ -247,7 +279,7 @@ try {
 		assert.equal(notFoundResponse?.status(), 404, 'Rute tak dikenal harus berstatus 404');
 		await page.getByRole('heading', { name: 'Halaman ini tidak tersedia' }).waitFor();
 		assert.equal(
-			await page.locator('a[aria-current="page"]').count(),
+			await page.locator('.main-nav:visible a[aria-current="page"]').count(),
 			0,
 			'Halaman tidak tersedia tidak boleh menandai bagian navigasi sebagai aktif'
 		);
@@ -263,7 +295,7 @@ try {
 		await page.keyboard.press('Enter');
 		await page.waitForURL('**/');
 		await page.getByRole('heading', { name: 'Mulai dari data usaha minggu ini' }).waitFor();
-		assert.equal(await page.locator('a[aria-current="page"]').innerText(), 'Usaha');
+		assert.equal(await page.locator('.main-nav:visible a[aria-current="page"]').innerText(), 'Usaha');
 		allowNotFoundConsole = false;
 
 		assert.deepEqual(pageErrors, [], `Kesalahan JS pada lebar ${width} px`);

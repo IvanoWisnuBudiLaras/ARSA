@@ -13,6 +13,27 @@ const navItems: Array<{ id: NavSection; label: string; href: string }> = [
 	{ id: 'rencana', label: 'Rencana', href: '/rencana' }
 ];
 
+function NavigationLinks({ active }: { active: NavSection | null }) {
+	return (
+		<ul className="nav-list">
+			{navItems.map((item) => {
+				const isActive = active === item.id;
+				return (
+					<li key={item.id}>
+						<Link
+							href={item.href}
+							className={isActive ? 'nav-link is-active' : 'nav-link'}
+							aria-current={isActive ? 'page' : undefined}
+						>
+							{item.label}
+						</Link>
+					</li>
+				);
+			})}
+		</ul>
+	);
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
 	return (
 		<NavigationStateProvider>
@@ -87,23 +108,11 @@ function AppShellLayout({ children }: { children: ReactNode }) {
 							</Link>
 						</div>
 
-						<nav aria-label="Navigasi utama" className="main-nav">
-							<ul className="nav-list">
-								{navItems.map((item) => {
-									const isActive = active === item.id;
-									return (
-										<li key={item.id}>
-											<Link
-												href={item.href}
-												className={isActive ? 'nav-link is-active' : 'nav-link'}
-												aria-current={isActive ? 'page' : undefined}
-											>
-												{item.label}
-											</Link>
-										</li>
-									);
-								})}
-							</ul>
+						<nav
+							aria-label="Navigasi utama"
+							className="main-nav main-nav-desktop"
+						>
+							<NavigationLinks active={active} />
 						</nav>
 					</div>
 				</header>
@@ -111,6 +120,13 @@ function AppShellLayout({ children }: { children: ReactNode }) {
 				<main id="konten-utama" className="shell-main arsa-container" tabIndex={-1}>
 					{children}
 				</main>
+
+				<nav
+					aria-label="Navigasi utama"
+					className="main-nav main-nav-mobile"
+				>
+					<NavigationLinks active={active} />
+				</nav>
 
 				<footer className="shell-footer">
 					<div className="arsa-container footer-inner">
