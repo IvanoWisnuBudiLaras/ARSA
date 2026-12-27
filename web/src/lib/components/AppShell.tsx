@@ -16,7 +16,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 	const active: NavSection = pathname.startsWith('/risiko')
 		? 'risiko'
-		: pathname.startsWith('/rencana')
+		: pathname.startsWith('/rencana') || pathname.startsWith('/evaluasi')
 			? 'rencana'
 			: 'usaha';
 
