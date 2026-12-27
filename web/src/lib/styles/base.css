@@ -48,6 +48,22 @@ a {
 	text-underline-offset: 0.2em;
 }
 
+button:not(:disabled),
+a[href],
+label[for],
+input[type='checkbox']:not(:disabled),
+input[type='radio']:not(:disabled),
+select:not(:disabled) {
+	cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+label[for]:has(input:disabled) {
+	cursor: not-allowed;
+}
+
 button,
 input,
 select,
