@@ -49,3 +49,13 @@
 - **Bukti PR:** Screenshot 320/768/1440 px beserta diagnosis kegagalan E2E lokal diunggah sebagai comment https://github.com/IvanoWisnuBudiLaras/ARSA/pull/81#issuecomment-8112244360; pembacaan balik mengonfirmasi tiga URL user-attachments.
 - **CI:** `access` dan `ARSA / Akses main` PASS; `Verifikasi fondasi` untuk revisi ini masih berjalan saat dicatat. CI sebelumnya untuk kode nav yang sama lulus semua selain E2E yang kini diperbaiki.
 - **Status:** PR #81 tetap draft dan belum merge sampai CI terakhir selesai dan peninjau memberi persetujuan UI.
+
+## Entri 6 - Integrasi navigasi dan autentikasi
+
+- **Waktu:** 2026-12-27 13:23 +07:00
+- **Instruksi:** Selesaikan review integrasi #80 dan #81, perbaiki risiko draf lintas akun, perbarui PR dan jelaskan perubahan dalam komentar.
+- **Temuan:** Simulasi merge `fb7eac0` terhadap head #80 `54e6ce7` dan #81 `f1bd3b2` mengonfirmasi dua blok konflik pada `AppShell.tsx` dan dua pada `e2e.sh`. Draf porsi memakai kunci `sessionStorage` tanpa pemilik, sedangkan `clearSession` tidak mereset state navigasi.
+- **Keputusan:** Susun #81 di atas branch #80 sebagai PR bertumpuk agar masing-masing issue tetap punya PR sendiri. Jangan merge ke `main`.
+- **Perbaikan:** AppShell mempertahankan `SessionContext` dan `NavigationStateProvider`; provider draf di-remount saat `userId` berubah dan menyimpan porsi di kunci per pemilik. Provider menghapus kunci lama yang tidak memiliki pemilik. Runner E2E memeriksa cash-flow, navigation dan auth; tes auth menguji pemulihan 100 porsi untuk sesi yang sama dan memastikan akun kedua tidak melihat draf akun pertama pada tab yang sama.
+- **Bukti:** `npm run check` PASS; `npm test` PASS, 70/70. Build statis PASS dengan satu worker selama validasi lokal untuk mengatasi keterbatasan sumber daya, tanpa menyimpan perubahan konfigurasi worker. Browser suite cash-flow PASS pada 320/1440 px, navigation PASS pada 320/768/1440 px, auth PASS pada 320/1440 px. Suite dijalankan langsung memakai Chromium headless yang terpasang karena executable tidak ada di PATH. `python3 scripts/quality.py quick`: syntax dan fixtures PASS; foundation BLOCKED karena Go tidak tersedia.
+- **Status:** Konflik lokal telah diselesaikan dan pengujian terkait lulus. Commit/push, pengubahan base PR #81 ke branch #80, komentar PR dan CI untuk head baru masih harus dilakukan. Kedua PR tetap tidak di-merge.

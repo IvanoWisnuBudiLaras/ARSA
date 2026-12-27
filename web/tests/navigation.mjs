@@ -119,18 +119,32 @@ try {
 		const pageErrors = [];
 		const unexpectedConsoleErrors = [];
 		let allowNotFoundConsole = false;
+		let expectedUnauthorizedResponses = 0;
 		page.on('pageerror', (error) => pageErrors.push(error.message));
 		page.on('console', (message) => {
 			if (message.type() !== 'error') return;
 			const text = message.text();
 			if (allowNotFoundConsole && text.includes('404')) return;
+			if (text.includes('401 (Unauthorized)') && expectedUnauthorizedResponses > 0) {
+				expectedUnauthorizedResponses -= 1;
+				return;
+			}
 			unexpectedConsoleErrors.push(text);
 		});
 
 		await page.route('**/*', async (route) => {
-			const url = new URL(route.request().url());
+			const request = route.request();
+			const url = new URL(request.url());
 			if (url.origin !== 'http://arsa.test') {
 				return route.fulfill({ status: 404, body: '' });
+			}
+			if (url.pathname === '/v1/session' && request.method() === 'GET') {
+				expectedUnauthorizedResponses += 1;
+				return route.fulfill({
+					status: 401,
+					contentType: 'application/json',
+					body: JSON.stringify({ code: 'UNAUTHENTICATED', message: 'Sesi diperlukan.' })
+				});
 			}
 			const { file, status } = resolveExportFile(url.pathname);
 			if (!file) {
@@ -190,17 +204,26 @@ try {
 		await page.locator('#biaya-tetap').fill('100000');
 		await page.getByRole('button', { name: 'Hitung sisa uang' }).click();
 		await page.getByRole('heading', { name: 'Uang belanja kurang Rp30.000 dari batas aman' }).waitFor();
-		await page.getByRole('link', { name: 'Risiko', exact: true }).click();
+		await page
+			.locator('.main-nav:visible')
+			.getByRole('link', { name: 'Risiko', exact: true })
+			.click();
 		await page.waitForURL('**/risiko');
 		assert.equal(await page.locator('.main-nav:visible a[aria-current="page"]').innerText(), 'Risiko');
 		assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 		await assertTouchTargets(page, `/risiko ${width}`);
-		await page.getByRole('link', { name: 'Rencana', exact: true }).click();
+		await page
+			.locator('.main-nav:visible')
+			.getByRole('link', { name: 'Rencana', exact: true })
+			.click();
 		await page.waitForURL('**/rencana');
 		assert.equal(await page.locator('.main-nav:visible a[aria-current="page"]').innerText(), 'Rencana');
 		assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 		await assertTouchTargets(page, `/rencana ${width}`);
-		await page.getByRole('link', { name: 'Usaha', exact: true }).click();
+		await page
+			.locator('.main-nav:visible')
+			.getByRole('link', { name: 'Usaha', exact: true })
+			.click();
 		await page.waitForURL('**/');
 		assert.equal(await page.locator('#saldo-awal').inputValue(), '1300000');
 		assert.equal(await page.locator('#batas-aman').inputValue(), '1230000');
