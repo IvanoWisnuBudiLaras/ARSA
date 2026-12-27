@@ -14,6 +14,8 @@ npm run build
 test -f out/index.html
 test -f out/risiko.html
 test -f out/rencana.html
+test -f out/simulasi.html
+test -f out/404.html
 test -f out/masuk.html
 test -f out/daftar.html
 test -f out/keluar.html
@@ -31,4 +33,5 @@ if [[ ! -x "$CHROME_BIN" ]]; then
   exit 1
 fi
 node tests/cash-flow.mjs
+node tests/navigation.mjs
 node tests/auth.mjs

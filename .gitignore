@@ -21,3 +21,6 @@ id_ed25519*
 
 __pycache__/
 /artifacts/quality/public/core-02/
+/artifacts/quality/public/core-03/
+/artifacts/quality/public/b-03/
+/web/node_modules/

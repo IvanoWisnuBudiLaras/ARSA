@@ -14,7 +14,9 @@ import {
 import { getSession } from '@/lib/adapters/auth';
 import type { AuthSession, SessionStatus } from '@/lib/contracts/auth';
 import type { NavSection } from '@/lib/contracts/decision';
-import { getActiveNavSection, isSessionActive } from '@/lib/utils/auth';
+import { NavigationStateProvider } from './NavigationState';
+import { getActiveNavigation } from '@/lib/utils/navigation';
+import { isSessionActive } from '@/lib/utils/auth';
 
 const EXPIRED_SESSION_NOTICE = 'Sesi Anda sudah berakhir. Masuk kembali jika diperlukan.';
 
@@ -23,6 +25,27 @@ const navItems: Array<{ id: NavSection; label: string; href: string }> = [
 	{ id: 'risiko', label: 'Risiko', href: '/risiko' },
 	{ id: 'rencana', label: 'Rencana', href: '/rencana' }
 ];
+
+function NavigationLinks({ active }: { active: NavSection | null }) {
+	return (
+		<ul className="nav-list">
+			{navItems.map((item) => {
+				const isActive = active === item.id;
+				return (
+					<li key={item.id}>
+						<Link
+							href={item.href}
+							className={isActive ? 'nav-link is-active' : 'nav-link'}
+							aria-current={isActive ? 'page' : undefined}
+						>
+							{item.label}
+						</Link>
+					</li>
+				);
+			})}
+		</ul>
+	);
+}
 
 interface SessionContextValue {
 	status: SessionStatus;
@@ -189,15 +212,56 @@ export function AppShell({ children }: { children: ReactNode }) {
 				refreshSession
 			}}
 		>
-			<AppShellLayout status={status}>{children}</AppShellLayout>
+			<SessionNavigationShell status={status} session={session}>
+				{children}
+			</SessionNavigationShell>
 		</SessionContext.Provider>
+	);
+}
+
+function SessionNavigationShell({
+	status,
+	session,
+	children
+}: {
+	status: SessionStatus;
+	session: AuthSession | null;
+	children: ReactNode;
+}) {
+	const ownerId = status === 'authenticated' ? session?.userId ?? null : null;
+
+	return (
+		<NavigationStateProvider key={ownerId ?? 'anonymous'} ownerId={ownerId}>
+			<AppShellLayout status={status}>{children}</AppShellLayout>
+		</NavigationStateProvider>
 	);
 }
 
 function AppShellLayout({ status, children }: { status: SessionStatus; children: ReactNode }) {
 	const pathname = usePathname() ?? '/';
-	const active = getActiveNavSection(pathname);
+	const active = getActiveNavigation(pathname);
 	const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+	const previousPath = useRef(pathname);
+
+	useEffect(() => {
+		if (previousPath.current !== pathname) {
+			previousPath.current = pathname;
+			const rawHash = window.location.hash.slice(1);
+			let hashTarget: HTMLElement | null = null;
+			if (rawHash) {
+				try {
+					hashTarget = document.getElementById(decodeURIComponent(rawHash));
+				} catch {
+					hashTarget = null;
+				}
+			}
+			const main = document.getElementById('konten-utama');
+			if (hashTarget && main?.contains(hashTarget)) {
+				return;
+			}
+			main?.focus();
+		}
+	}, [pathname]);
 
 	return (
 		<>
@@ -280,23 +344,11 @@ function AppShellLayout({ status, children }: { status: SessionStatus; children:
 							</div>
 						</div>
 
-						<nav aria-label="Navigasi utama" className="main-nav">
-							<ul className="nav-list">
-								{navItems.map((item) => {
-									const isActive = active === item.id;
-									return (
-										<li key={item.id}>
-											<Link
-												href={item.href}
-												className={isActive ? 'nav-link is-active' : 'nav-link'}
-												aria-current={isActive ? 'page' : undefined}
-											>
-												{item.label}
-											</Link>
-										</li>
-									);
-								})}
-							</ul>
+						<nav
+							aria-label="Navigasi utama"
+							className="main-nav main-nav-desktop"
+						>
+							<NavigationLinks active={active} />
 						</nav>
 					</div>
 				</header>
@@ -304,6 +356,13 @@ function AppShellLayout({ status, children }: { status: SessionStatus; children:
 				<main id="konten-utama" className="shell-main arsa-container" tabIndex={-1}>
 					{children}
 				</main>
+
+				<nav
+					aria-label="Navigasi utama"
+					className="main-nav main-nav-mobile"
+				>
+					<NavigationLinks active={active} />
+				</nav>
 
 				<footer className="shell-footer">
 					<div className="arsa-container footer-inner">

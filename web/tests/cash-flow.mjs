@@ -51,7 +51,9 @@ try {
 		assert.equal(await page.locator('.summary-actions a').count(), 1);
 		assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 		assert(await page.locator('input,button,a').evaluateAll(els =>
-			els.every(el => el.offsetWidth >= 44 && el.offsetHeight >= 44)));
+			els
+				.filter(el => el.getClientRects().length > 0)
+				.every(el => el.offsetWidth >= 44 && el.offsetHeight >= 44)));
 		await shot('hasil');
 		await cash.fill('');
 		assert.equal(await announcement.innerText(), '');

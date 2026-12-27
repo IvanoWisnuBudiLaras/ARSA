@@ -20,6 +20,11 @@ const SESSION_ACTIVE = {
 	expires_at: '2026-12-07T09:15:00+07:00',
 	csrf_token: 'csrf-sintetis-browser'
 };
+const SESSION_OTHER = {
+	user_id: '00000000-0000-4000-8000-000000000002',
+	expires_at: '2026-12-07T09:15:00+07:00',
+	csrf_token: 'csrf-sintetis-browser-lain'
+};
 const FIXED_NOW = Date.parse('2026-12-07T08:15:00+07:00');
 
 function serveStatic(pathname) {
@@ -256,6 +261,13 @@ try {
 		await page.locator('.auth-links a', { hasText: 'Keluar' }).waitFor();
 		assert.equal(await page.locator('.auth-links a', { hasText: 'Masuk' }).count(), 0);
 		await assertLayoutAndTargets(page);
+		await page.goto('http://arsa.test/simulasi', { waitUntil: 'networkidle' });
+		await page.locator('#jumlah-porsi').fill('100');
+		await page.goto('http://arsa.test/risiko', { waitUntil: 'networkidle' });
+		await page.getByRole('link', { name: 'Buka draf simulasi' }).waitFor();
+		await page.getByRole('link', { name: 'Buka draf simulasi' }).click();
+		await page.waitForURL('**/simulasi');
+		assert.equal(await page.locator('#jumlah-porsi').inputValue(), '100');
 
 		// 9. Halaman /keluar: membuka rute mengirim 0 DELETE; gagal jaringan menampilkan tombol retry dengan CSRF asli tanpa GET baru.
 		const deletesBeforeOpen = requestLog.filter(r => r.method === 'DELETE').length;
@@ -285,7 +297,23 @@ try {
 		assert.equal(deleteCalls[0].csrf, SESSION_ACTIVE.csrf_token);
 		assert.equal(deleteCalls[1].csrf, SESSION_ACTIVE.csrf_token);
 
-		// 10. Navigasi keyboard & halaman /daftar tanpa overflow.
+		// 10. Draf akun sebelumnya tidak muncul ketika pemilik lain masuk di tab yang sama.
+		challengeHandler = route => json(route, CHALLENGE_B, 202);
+		verifyHandler = route => {
+			sessionState = SESSION_OTHER;
+			return json(route, SESSION_OTHER, 200);
+		};
+		await page.locator('#email').fill('pemilik-lain@example.invalid');
+		await page.getByRole('button', { name: 'Kirim kode masuk' }).click();
+		await page.locator('#kode').waitFor();
+		await page.locator('#kode').fill('654322');
+		await page.getByRole('button', { name: 'Lanjutkan' }).click();
+		await page.waitForURL('http://arsa.test/');
+		await page.goto('http://arsa.test/simulasi', { waitUntil: 'networkidle' });
+		await page.locator('.auth-links a', { hasText: 'Keluar' }).waitFor();
+		assert.equal(await page.locator('#jumlah-porsi').inputValue(), '');
+
+		// 11. Navigasi keyboard & halaman /daftar tanpa overflow.
 		await page.goto('http://arsa.test/daftar', { waitUntil: 'networkidle' });
 		assert.equal(await page.locator('.nav-link.is-active').count(), 0);
 		await assertLayoutAndTargets(page);
@@ -294,7 +322,7 @@ try {
 		}
 		assert(await page.locator('#email').evaluate(el => el.matches(':focus-visible')));
 
-		// 11. Unmount saat verifikasi tertunda tidak memicu navigasi ke /.
+		// 12. Unmount saat verifikasi tertunda tidak memicu navigasi ke /.
 		let releaseVerify;
 		verifyHandler = async route => {
 			await new Promise(res => {
@@ -308,8 +336,7 @@ try {
 		await page.locator('#kode').waitFor();
 		await page.locator('#kode').fill('112233');
 		await page.getByRole('button', { name: 'Lanjutkan' }).click();
-		await page.locator('.auth-links a', { hasText: 'Masuk' }).click();
-		await page.waitForURL('http://arsa.test/masuk');
+		await page.goto('http://arsa.test/masuk', { waitUntil: 'networkidle' });
 		releaseVerify?.();
 		await page.waitForTimeout(250);
 		assert(page.url().includes('/masuk'));
