@@ -25,3 +25,11 @@
 - **Runner kualitas:** `python3 scripts/quality.py quick` PASS untuk syntax dan fixtures, BLOCKED untuk foundation karena Go tidak tersedia.
 - **Batas bukti:** Chrome/Chromium tidak tersedia pada PATH, sehingga tes browser aktual dan screenshot pada SHA revisi ini belum dijalankan. PR #81 sudah memiliki bukti browser untuk revisi sebelumnya; bukti tersebut tidak dihitung sebagai verifikasi navigasi bawah yang baru.
 - **Status:** Perubahan dan catatan ini belum di-commit/push. PR tetap #81, bukan PR baru. Sebelum merge, jalankan `web/tests/navigation.mjs` pada browser nyata, periksa screenshot baru dan minta persetujuan UI.
+
+## Entri 3 - Pembaruan PR
+
+- **Waktu:** 2026-12-27 11:17 +07:00
+- **Perubahan dipush:** Commit `0fab69aa5745b1897f0652482a6ff07acde72ae9` memperbarui bottom navigation dan tes browser pada branch `feat/5-core-03-navigation`.
+- **Pembaruan GitHub:** PR #81 dikembalikan ke draft karena verifikasi browser dan persetujuan UI untuk navigasi bawah terbaru belum ada. Ringkasan implementasi dan hasil tes diposting di https://github.com/IvanoWisnuBudiLaras/ARSA/pull/81#issuecomment-8111656544.
+- **CI untuk revisi kode:** pemeriksaan access PASS; Verifikasi fondasi masih berjalan saat dicatat. Pemeriksaan lokal foundation tetap BLOCKED karena Go tidak tersedia.
+- **Batas dan status:** Browser click-through dan screenshot masih NOT TESTED. PR belum merge; pemeriksaan browser dan persetujuan UI tetap diperlukan sebelum PR siap.
