@@ -14,12 +14,15 @@ from pydantic import Field
 
 from app.ai.contracts import (
     AssessRiskArguments as AssessRiskInput,
-    DraftPlanArguments as DraftPlanInput,
     ReadProfileArguments as ReadProfileInput,
-    SimulateArguments as SimulateInput,
-    SimulateOptionArguments as SimulateOptionInput,
 )
-from app.http.contracts import NonEmptyStr, StrictContractModel
+from app.http.contracts import (
+    NonEmptyStr,
+    OptionContract as SimulateOptionInput,
+    PlanInputContract as DraftPlanInput,
+    SimulationInputContract as SimulateInput,
+    StrictContractModel,
+)
 
 AgentRole = Literal["owner", "manager", "super_admin"]
 ToolEffect = Literal["read_only", "draft_only"]

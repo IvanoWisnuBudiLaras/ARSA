@@ -31,10 +31,15 @@ OTHER_PROFILE_ID = UUID("44444444-4444-4444-8444-444444444444")
 EVIDENCE_ID = UUID("55555555-5555-4555-8555-555555555555")
 RISK_ID = UUID("66666666-6666-4666-8666-666666666666")
 SIMULATION_ID = UUID("77777777-7777-4777-8777-777777777777")
+PRODUCT_ID = UUID("88888888-8888-4888-8888-888888888888")
+BASELINE_OPTION_ID = UUID("99999999-9999-4999-8999-999999999999")
+RAISED_OPTION_ID = UUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+FIXED_OPTION_ID = UUID("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
 
 WARUNG_OPENING_CASH = 1_000_000
 WARUNG_FIXED_COST = 100_000
 WARUNG_RESERVE_LIMIT = 1_230_000
+WARUNG_SHOCK_INGREDIENT_COST = 7_000
 
 PROFILE_OWNERS: dict[UUID, UUID] = {
     WARUNG_PROFILE_ID: WARUNG_BUSINESS_ID,
@@ -95,18 +100,23 @@ def make_warung_handlers() -> dict[str, Any]:
         assert isinstance(args, SimulateInput)
         results = []
         for opt in args.options:
+            purchased_units = opt.units_sold
+            if opt.purchase_mode == "fixed_quantity":
+                purchased_units = sum(p.quantity for p in (opt.purchases or []))
+            extra_cost = max(purchased_units - opt.units_sold, 0) * WARUNG_SHOCK_INGREDIENT_COST
             cf = calculate_cash_flow(
                 opening_cash=WARUNG_OPENING_CASH,
                 reserve_limit=WARUNG_RESERVE_LIMIT,
-                volume=opt.volume,
-                sell_price=opt.sell_price,
-                ingredient_cost_per_unit=opt.ingredient_cost_per_unit,
+                volume=opt.units_sold,
+                sell_price=opt.unit_price,
+                ingredient_cost_per_unit=WARUNG_SHOCK_INGREDIENT_COST,
                 fixed_cost=WARUNG_FIXED_COST,
+                other_variable_cost=extra_cost,
                 action_cost=opt.action_cost,
             )
             results.append(
                 {
-                    "option_id": opt.option_id,
+                    "option_id": str(opt.option_id),
                     "closing_cash": cf.closing_cash,
                     "reserve_delta": cf.reserve_delta,
                     "formula_version": cf.formula_version,
@@ -122,7 +132,7 @@ def make_warung_handlers() -> dict[str, Any]:
         return {
             "plan_status": "pending",
             "simulation_id": str(args.simulation_id),
-            "option_id": args.option_id,
+            "option_id": str(args.option_id),
             "goal": args.goal,
         }
 

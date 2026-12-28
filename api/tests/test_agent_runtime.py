@@ -16,7 +16,10 @@ from app.agent import (
     build_default_tool_registry,
 )
 from tests.fixtures.agent_runtime_fixtures import (
+    BASELINE_OPTION_ID,
     OTHER_PROFILE_ID,
+    PRODUCT_ID,
+    RAISED_OPTION_ID,
     RISK_ID,
     SIMULATION_ID,
     WARUNG_PROFILE_ID,
@@ -88,16 +91,20 @@ def test_valid_simulate_warung_nasi_matches_pld_numbers() -> None:
                             "version": 1,
                             "options": [
                                 {
-                                    "option_id": "tanpa_tindakan",
-                                    "volume": 100,
-                                    "sell_price": 10_000,
-                                    "ingredient_cost_per_unit": 7_000,
+                                    "option_id": str(BASELINE_OPTION_ID),
+                                    "product_id": str(PRODUCT_ID),
+                                    "unit_price": 10_000,
+                                    "units_sold": 100,
+                                    "purchase_mode": "follow_sales",
+                                    "action_cost": 0,
                                 },
                                 {
-                                    "option_id": "naik_harga_10500",
-                                    "volume": 100,
-                                    "sell_price": 10_500,
-                                    "ingredient_cost_per_unit": 7_000,
+                                    "option_id": str(RAISED_OPTION_ID),
+                                    "product_id": str(PRODUCT_ID),
+                                    "unit_price": 10_500,
+                                    "units_sold": 100,
+                                    "purchase_mode": "follow_sales",
+                                    "action_cost": 0,
                                 },
                             ],
                         },
@@ -129,10 +136,10 @@ def test_valid_simulate_warung_nasi_matches_pld_numbers() -> None:
 
     assert result.last_tool_output is not None
     by_id = {row["option_id"]: row for row in result.last_tool_output["results"]}
-    assert by_id["tanpa_tindakan"]["closing_cash"] == 1_200_000
-    assert by_id["tanpa_tindakan"]["reserve_delta"] == -30_000
-    assert by_id["naik_harga_10500"]["closing_cash"] == 1_250_000
-    assert by_id["naik_harga_10500"]["reserve_delta"] == 20_000
+    assert by_id[str(BASELINE_OPTION_ID)]["closing_cash"] == 1_200_000
+    assert by_id[str(BASELINE_OPTION_ID)]["reserve_delta"] == -30_000
+    assert by_id[str(RAISED_OPTION_ID)]["closing_cash"] == 1_250_000
+    assert by_id[str(RAISED_OPTION_ID)]["reserve_delta"] == 20_000
 
 
 def test_unknown_tool_is_rejected() -> None:
@@ -233,9 +240,20 @@ def test_manager_cannot_draft_plan() -> None:
                         "tool_name": "draft_plan",
                         "arguments": {
                             "simulation_id": str(SIMULATION_ID),
-                            "option_id": "naik_harga_10500",
+                            "option_id": str(RAISED_OPTION_ID),
                             "goal": "Jaga kas di atas cadangan",
-                            "actions": ["Sesuaikan harga jual menjadi Rp10.500"],
+                            "constraints": {
+                                "reserve": 1230000,
+                                "budget": 0,
+                                "required_option_ids": [str(RAISED_OPTION_ID)],
+                            },
+                            "actions": [
+                                {
+                                    "description": "Sesuaikan harga jual menjadi Rp10.500",
+                                    "cost": 0,
+                                    "due_on": "2026-12-13",
+                                }
+                            ],
                             "review_date": "2026-12-13",
                         },
                     }
