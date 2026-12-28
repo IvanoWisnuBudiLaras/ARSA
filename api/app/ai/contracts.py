@@ -135,7 +135,7 @@ def validate_provider_response(
         if proposal.tool_name not in allowed:
             raise ProviderError(
                 "invalid_tool_proposal",
-                f"Usulan tindakan '{proposal.tool_name}' tidak diizinkan dan ditolak.",
+                "Usulan tindakan tidak diizinkan dan ditolak.",
                 manual_fallback_available=True,
                 retryable=False,
                 status_code=422,
