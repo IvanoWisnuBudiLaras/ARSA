@@ -11,7 +11,13 @@ from uuid import UUID
 
 from pydantic import Field, ValidationError, model_validator
 
-from app.http.contracts import NonEmptyStr, PositiveSafeInt, SafeInt, StrictContractModel
+from app.http.contracts import (
+    NonEmptyStr,
+    PlanInputContract,
+    PositiveSafeInt,
+    SimulationInputContract,
+    StrictContractModel,
+)
 
 ProviderErrorKind = Literal[
     "timeout",
@@ -75,40 +81,11 @@ class AssessRiskArguments(StrictContractModel):
     evidence_ids: list[UUID] = Field(min_length=1, max_length=20)
 
 
-class SimulateOptionArguments(StrictContractModel):
-    """Satu opsi skenario pada argumen alat ``simulate``."""
-
-    option_id: NonEmptyStr
-    volume: SafeInt
-    sell_price: SafeInt
-    ingredient_cost_per_unit: SafeInt
-    action_cost: SafeInt = 0
-
-
-class SimulateArguments(StrictContractModel):
-    """Argumen tertutup alat ``simulate`` (tidak menimpa profil)."""
-
-    risk_id: UUID
-    version: PositiveSafeInt
-    options: list[SimulateOptionArguments] = Field(min_length=1, max_length=10)
-
-
-class DraftPlanArguments(StrictContractModel):
-    """Argumen tertutup alat ``draft_plan`` (hanya draf pending)."""
-
-    simulation_id: UUID
-    option_id: NonEmptyStr
-    goal: NonEmptyStr
-    constraints: list[NonEmptyStr] = Field(default_factory=list, max_length=20)
-    actions: list[NonEmptyStr] = Field(min_length=1, max_length=20)
-    review_date: NonEmptyStr
-
-
 TOOL_ARGUMENT_MODELS: dict[str, type[StrictContractModel]] = {
     "read_profile": ReadProfileArguments,
     "assess_risk": AssessRiskArguments,
-    "simulate": SimulateArguments,
-    "draft_plan": DraftPlanArguments,
+    "simulate": SimulationInputContract,
+    "draft_plan": PlanInputContract,
 }
 
 

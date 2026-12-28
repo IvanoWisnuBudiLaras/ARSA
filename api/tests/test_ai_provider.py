@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from app.ai import (
 )
 from app.domain.finance import calculate_cash_flow
 from tests.fixtures.ai_provider_fixtures import (
+    SYNTHETIC_OPTION_ID,
     WARUNG_NASI,
     StaticFixtureProvider,
     build_warung_context,
@@ -103,7 +105,7 @@ def test_tool_proposal_arguments_must_match_closed_schema():
     assert extra_exc.value.status_code == 422
 
     wrong_type = valid_tool_call_payload()
-    wrong_type["tool_calls"][0]["arguments"]["options"][0]["volume"] = "banyak"
+    wrong_type["tool_calls"][0]["arguments"]["options"][0]["units_sold"] = "banyak"
     with pytest.raises(ProviderError) as type_exc:
         validate_provider_response(wrong_type)
 
@@ -117,6 +119,85 @@ def test_tool_proposal_arguments_must_match_closed_schema():
 
     assert unreg_exc.value.kind == "invalid_tool_proposal"
     assert unreg_exc.value.status_code == 422
+
+
+def test_tool_outside_caller_allowlist_is_rejected():
+    payload = valid_tool_call_payload()
+
+    with pytest.raises(ProviderError) as exc_info:
+        validate_provider_response(payload, allowed_tools=("read_profile",))
+
+    assert exc_info.value.kind == "invalid_tool_proposal"
+    assert exc_info.value.status_code == 422
+
+
+def test_simulate_purchase_mode_rules_follow_contract():
+    fixed = valid_tool_call_payload()
+    option = fixed["tool_calls"][0]["arguments"]["options"][0]
+    option["purchase_mode"] = "fixed_quantity"
+    option["purchases"] = [
+        {"ingredient_id": "77777777-7777-4777-8777-777777777777", "quantity": 100}
+    ]
+    assert validate_provider_response(fixed).kind == "tool_call"
+
+    missing_purchases = valid_tool_call_payload()
+    missing_purchases["tool_calls"][0]["arguments"]["options"][0]["purchase_mode"] = (
+        "fixed_quantity"
+    )
+    with pytest.raises(ProviderError) as missing_exc:
+        validate_provider_response(missing_purchases)
+    assert missing_exc.value.kind == "invalid_tool_proposal"
+    assert missing_exc.value.status_code == 422
+
+    forbidden_purchases = valid_tool_call_payload()
+    forbidden_purchases["tool_calls"][0]["arguments"]["options"][0]["purchases"] = [
+        {"ingredient_id": "77777777-7777-4777-8777-777777777777", "quantity": 100}
+    ]
+    with pytest.raises(ProviderError) as forbidden_exc:
+        validate_provider_response(forbidden_purchases)
+    assert forbidden_exc.value.kind == "invalid_tool_proposal"
+    assert forbidden_exc.value.status_code == 422
+
+
+def test_draft_plan_uses_documented_constraints_actions_and_date():
+    payload = {
+        "kind": "tool_call",
+        "tool_calls": [
+            {
+                "tool_name": "draft_plan",
+                "arguments": {
+                    "simulation_id": "88888888-8888-4888-8888-888888888888",
+                    "option_id": str(SYNTHETIC_OPTION_ID),
+                    "goal": "Jaga kas di atas cadangan",
+                    "constraints": {
+                        "reserve": 1230000,
+                        "budget": 0,
+                        "required_option_ids": [str(SYNTHETIC_OPTION_ID)],
+                    },
+                    "actions": [
+                        {
+                            "description": "Sesuaikan harga jual menjadi Rp10.500",
+                            "cost": 0,
+                            "due_on": "2026-12-13",
+                        }
+                    ],
+                    "review_date": "2026-12-13",
+                },
+            }
+        ],
+        "evidence_ids": [],
+        "provider_name": "gemini",
+        "model_name": "gemini-test",
+        "latency_ms": 50,
+    }
+    assert validate_provider_response(payload).tool_calls[0].tool_name == "draft_plan"
+
+    bad_date = copy.deepcopy(payload)
+    bad_date["tool_calls"][0]["arguments"]["review_date"] = "bukan tanggal"
+    with pytest.raises(ProviderError) as date_exc:
+        validate_provider_response(bad_date)
+    assert date_exc.value.kind == "invalid_tool_proposal"
+    assert date_exc.value.status_code == 422
 
 
 def test_rejected_tool_name_not_echoed_in_safe_message():
