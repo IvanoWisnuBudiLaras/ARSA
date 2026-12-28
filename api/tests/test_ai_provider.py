@@ -92,6 +92,45 @@ def test_unknown_tool_proposal_rejected_before_execution():
     assert exc_info.value.status_code == 422
 
 
+def test_tool_proposal_arguments_must_match_closed_schema():
+    payload = valid_tool_call_payload()
+    payload["tool_calls"][0]["arguments"]["unknown"] = "x"
+
+    with pytest.raises(ProviderError) as extra_exc:
+        validate_provider_response(payload)
+
+    assert extra_exc.value.kind == "invalid_tool_proposal"
+    assert extra_exc.value.status_code == 422
+
+    wrong_type = valid_tool_call_payload()
+    wrong_type["tool_calls"][0]["arguments"]["options"][0]["volume"] = "banyak"
+    with pytest.raises(ProviderError) as type_exc:
+        validate_provider_response(wrong_type)
+
+    assert type_exc.value.kind == "invalid_tool_proposal"
+    assert type_exc.value.status_code == 422
+
+    unregistered = valid_tool_call_payload()
+    unregistered["tool_calls"][0]["tool_name"] = "custom_tool"
+    with pytest.raises(ProviderError) as unreg_exc:
+        validate_provider_response(unregistered, allowed_tools=("simulate", "custom_tool"))
+
+    assert unreg_exc.value.kind == "invalid_tool_proposal"
+    assert unreg_exc.value.status_code == 422
+
+
+def test_rejected_tool_name_not_echoed_in_safe_message():
+    marker = "approve_plan_rahasiaku"
+    payload = valid_tool_call_payload()
+    payload["tool_calls"][0]["tool_name"] = marker
+
+    with pytest.raises(ProviderError) as exc_info:
+        validate_provider_response(payload)
+
+    assert exc_info.value.kind == "invalid_tool_proposal"
+    assert marker not in exc_info.value.safe_message
+
+
 def test_timeout_and_429_return_safe_error_with_manual_fallback():
     ctx = build_warung_context()
 

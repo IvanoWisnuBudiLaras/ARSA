@@ -15,6 +15,7 @@ from app.ai.contracts import DEFAULT_ALLOWED_TOOLS, MinimumContext, ProviderErro
 SYNTHETIC_REQUEST_ID = UUID("11111111-1111-4111-8111-111111111111")
 SYNTHETIC_BUSINESS_ID = UUID("22222222-2222-4222-8222-222222222222")
 SYNTHETIC_EVIDENCE_ID = UUID("33333333-3333-4333-8333-333333333333")
+SYNTHETIC_RISK_ID = UUID("44444444-4444-4444-8444-444444444444")
 
 
 @dataclass(frozen=True)
@@ -90,7 +91,19 @@ def valid_tool_call_payload(provider_name: str = "gemini") -> dict[str, Any]:
         "tool_calls": [
             {
                 "tool_name": "simulate",
-                "arguments": {"unit_price": 10500, "units_sold": 100},
+                "arguments": {
+                    "risk_id": str(SYNTHETIC_RISK_ID),
+                    "version": 1,
+                    "options": [
+                        {
+                            "option_id": "naikkan-harga",
+                            "volume": 100,
+                            "sell_price": 10500,
+                            "ingredient_cost_per_unit": 7000,
+                            "action_cost": 0,
+                        }
+                    ],
+                },
             }
         ],
         "evidence_ids": [str(SYNTHETIC_EVIDENCE_ID)],

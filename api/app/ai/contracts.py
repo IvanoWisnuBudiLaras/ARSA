@@ -9,9 +9,9 @@ from __future__ import annotations
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import Field, ValidationError, model_validator
 
-from app.http.contracts import NonEmptyStr, PositiveSafeInt, StrictContractModel
+from app.http.contracts import NonEmptyStr, PositiveSafeInt, SafeInt, StrictContractModel
 
 ProviderErrorKind = Literal[
     "timeout",
@@ -58,6 +58,58 @@ class ToolSpec(StrictContractModel):
     effect: Literal["read_only", "draft_only"]
     timeout_seconds: int = Field(ge=1, le=60)
     max_retries: int = Field(ge=0, le=3)
+
+
+class ReadProfileArguments(StrictContractModel):
+    """Argumen tertutup alat ``read_profile`` (baca saja)."""
+
+    profile_id: UUID
+    version: PositiveSafeInt
+
+
+class AssessRiskArguments(StrictContractModel):
+    """Argumen tertutup alat ``assess_risk`` dari bukti terotorisasi."""
+
+    profile_id: UUID
+    profile_version: PositiveSafeInt
+    evidence_ids: list[UUID] = Field(min_length=1, max_length=20)
+
+
+class SimulateOptionArguments(StrictContractModel):
+    """Satu opsi skenario pada argumen alat ``simulate``."""
+
+    option_id: NonEmptyStr
+    volume: SafeInt
+    sell_price: SafeInt
+    ingredient_cost_per_unit: SafeInt
+    action_cost: SafeInt = 0
+
+
+class SimulateArguments(StrictContractModel):
+    """Argumen tertutup alat ``simulate`` (tidak menimpa profil)."""
+
+    risk_id: UUID
+    version: PositiveSafeInt
+    options: list[SimulateOptionArguments] = Field(min_length=1, max_length=10)
+
+
+class DraftPlanArguments(StrictContractModel):
+    """Argumen tertutup alat ``draft_plan`` (hanya draf pending)."""
+
+    simulation_id: UUID
+    option_id: NonEmptyStr
+    goal: NonEmptyStr
+    constraints: list[NonEmptyStr] = Field(default_factory=list, max_length=20)
+    actions: list[NonEmptyStr] = Field(min_length=1, max_length=20)
+    review_date: NonEmptyStr
+
+
+TOOL_ARGUMENT_MODELS: dict[str, type[StrictContractModel]] = {
+    "read_profile": ReadProfileArguments,
+    "assess_risk": AssessRiskArguments,
+    "simulate": SimulateArguments,
+    "draft_plan": DraftPlanArguments,
+}
 
 
 class MinimumContext(StrictContractModel):
@@ -140,5 +192,24 @@ def validate_provider_response(
                 retryable=False,
                 status_code=422,
             )
+        model = TOOL_ARGUMENT_MODELS.get(proposal.tool_name)
+        if model is None:
+            raise ProviderError(
+                "invalid_tool_proposal",
+                "Usulan tindakan tidak diizinkan dan ditolak.",
+                manual_fallback_available=True,
+                retryable=False,
+                status_code=422,
+            )
+        try:
+            model.model_validate(proposal.arguments)
+        except ValidationError:
+            raise ProviderError(
+                "invalid_tool_proposal",
+                "Argumen usulan tindakan tidak sesuai skema dan ditolak.",
+                manual_fallback_available=True,
+                retryable=False,
+                status_code=422,
+            ) from None
 
     return response
