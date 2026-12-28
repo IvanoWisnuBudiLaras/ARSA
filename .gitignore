@@ -20,4 +20,5 @@ id_rsa*
 id_ed25519*
 
 __pycache__/
+*.egg-info/
 /artifacts/quality/public/core-02/
