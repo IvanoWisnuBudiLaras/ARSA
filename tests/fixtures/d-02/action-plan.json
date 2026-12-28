@@ -1,0 +1,160 @@
+{
+  "plans": {
+    "warung-nasi-tetap": {
+      "planId": "d02-warung-plan-01",
+      "businessId": "warung-nasi-sintetis",
+      "businessName": "Warung Nasi Sintetis",
+      "periodLabel": "Minggu ini",
+      "revision": 1,
+      "deadlineLabel": "Sebelum belanja besok pagi, pukul 06.00",
+      "problemSummary": "Biaya bahan naik dari Rp6.000 menjadi Rp7.000 per porsi. Jika harga jual tetap Rp10.000, kas akhir turun ke Rp1.200.000 dan kurang Rp30.000 dari batas aman Rp1.230.000.",
+      "recoveryGoal": "Menutup kekurangan Rp30.000 agar kas akhir kembali di atas batas aman Rp1.230.000.",
+      "initialCondition": {
+        "openingCash": 1000000,
+        "fixedCost": 100000,
+        "reserveLimit": 1230000,
+        "ingredientCostPerUnit": 7000,
+        "baselinePrice": 10000,
+        "baselineVolume": 100,
+        "baselineEndingCash": 1200000
+      },
+      "proposedPrice": 10500,
+      "proposedVolume": 100,
+      "actionCost": 0,
+      "riskScenario": {
+        "label": "Jika pembeli turun ke 90 porsi setelah harga naik",
+        "volume": 90,
+        "note": "Kenaikan harga Rp500 dapat mengurangi jumlah pembeli sekitar 10 porsi sehingga kas akhir menjadi Rp1.215.000 (kurang Rp15.000 dari batas aman)."
+      },
+      "steps": [
+        {
+          "order": 1,
+          "title": "Perbarui papan harga menu utama menjadi Rp10.500 per porsi",
+          "owner": "Pemilik usaha",
+          "dueLabel": "Hari ini sebelum buka"
+        },
+        {
+          "order": 2,
+          "title": "Catat jumlah porsi terjual harian untuk memantau penurunan pembeli",
+          "owner": "Pencatat kas",
+          "dueLabel": "Setiap tutup warung"
+        }
+      ],
+      "assumptions": [
+        "Penjualan tetap 100 porsi per minggu setelah harga naik Rp500.",
+        "Bahan dibeli mengikuti jumlah porsi terjual.",
+        "Biaya tetap minggu ini sebesar Rp100.000."
+      ],
+      "simulationRef": {
+        "simulationId": "sim-warung-harga-10500",
+        "label": "Simulasi kenaikan harga Rp500 (100 vs 90 porsi)",
+        "href": "/rencana"
+      },
+      "rejectedAlternatives": [
+        {
+          "id": "alt-tetap-10000",
+          "title": "Pertahankan harga Rp10.000 per porsi",
+          "projectedCash": 1200000,
+          "reason": "Gugur karena kas akhir Rp1.200.000 masih kurang Rp30.000 dari batas aman Rp1.230.000."
+        },
+        {
+          "id": "alt-tutup-minggu",
+          "title": "Tutup sementara minggu ini",
+          "projectedCash": 900000,
+          "reason": "Gugur karena biaya tetap Rp100.000 tetap keluar dan kas turun menjadi Rp900.000."
+        }
+      ],
+      "reviewStatus": "siap-ditinjau"
+    },
+    "warung-biaya-belum-diketahui": {
+      "planId": "d02-warung-plan-02",
+      "businessId": "warung-nasi-sintetis",
+      "businessName": "Warung Nasi Sintetis",
+      "periodLabel": "Minggu ini",
+      "revision": 1,
+      "deadlineLabel": "Sebelum promosi dipasang",
+      "problemSummary": "Usulan penyesuaian harga disertai cetak spanduk baru, tetapi biaya cetak belum dimasukkan.",
+      "recoveryGoal": "Menutup kekurangan kas Rp30.000 dengan biaya tambahan yang terukur.",
+      "initialCondition": {
+        "openingCash": 1000000,
+        "fixedCost": 100000,
+        "reserveLimit": 1230000,
+        "ingredientCostPerUnit": 7000,
+        "baselinePrice": 10000,
+        "baselineVolume": 100,
+        "baselineEndingCash": 1200000
+      },
+      "proposedPrice": 10500,
+      "proposedVolume": 100,
+      "actionCost": null,
+      "riskScenario": {
+        "label": "Jika pembeli turun ke 90 porsi setelah harga naik",
+        "volume": 90,
+        "note": "Kas akhir sebelum biaya tindakan adalah Rp1.215.000 dan masih dapat turun setelah biaya cetak diketahui."
+      },
+      "steps": [
+        {
+          "order": 1,
+          "title": "Tanyakan biaya cetak spanduk harga baru ke percetakan",
+          "owner": "Pemilik usaha",
+          "dueLabel": "Hari ini pukul 15.00"
+        }
+      ],
+      "assumptions": [
+        "Biaya cetak spanduk belum diketahui dan tidak boleh dianggap Rp0."
+      ],
+      "simulationRef": {
+        "simulationId": "sim-warung-tanpa-biaya",
+        "label": "Draf menunggu kepastian biaya tindakan",
+        "href": "/rencana"
+      },
+      "rejectedAlternatives": [],
+      "reviewStatus": "belum-lengkap"
+    },
+    "kedai-kopi-sintetis": {
+      "planId": "d02-kopi-plan-01",
+      "businessId": "kedai-kopi-sintetis",
+      "businessName": "Kedai Kopi Sintetis",
+      "periodLabel": "Minggu ini",
+      "revision": 1,
+      "deadlineLabel": "Akhir minggu ini",
+      "problemSummary": "Biaya bahan kopi naik ke Rp9.500 per gelas.",
+      "recoveryGoal": "Menjaga kas tetap di atas batas aman Rp1.000.000.",
+      "initialCondition": {
+        "openingCash": 800000,
+        "fixedCost": 150000,
+        "reserveLimit": 1000000,
+        "ingredientCostPerUnit": 9500,
+        "baselinePrice": 15000,
+        "baselineVolume": 80,
+        "baselineEndingCash": 1090000
+      },
+      "proposedPrice": 15000,
+      "proposedVolume": 80,
+      "actionCost": 0,
+      "riskScenario": {
+        "label": "Jika penjualan turun ke 70 gelas",
+        "volume": 70,
+        "note": "Kas akhir turun ke Rp1.035.000, masih di atas batas aman Rp1.000.000."
+      },
+      "steps": [
+        {
+          "order": 1,
+          "title": "Pertahankan harga Rp15.000 dan pantau stok biji kopi",
+          "owner": "Pemilik usaha",
+          "dueLabel": "Minggu ini"
+        }
+      ],
+      "assumptions": [
+        "Penjualan rata-rata 80 gelas per minggu."
+      ],
+      "simulationRef": {
+        "simulationId": "sim-kopi-01",
+        "label": "Simulasi kas Kedai Kopi",
+        "href": "/rencana"
+      },
+      "rejectedAlternatives": [],
+      "reviewStatus": "siap-ditinjau"
+    }
+  }
+}

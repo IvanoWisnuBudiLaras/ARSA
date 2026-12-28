@@ -1,0 +1,240 @@
+.plan-workspace {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--arsa-space-5);
+	align-items: start;
+}
+
+@media (min-width: 1024px) {
+	.plan-workspace {
+		grid-template-columns: minmax(0, 1.35fr) minmax(19rem, 1fr);
+		gap: var(--arsa-space-6);
+	}
+}
+
+.plan-card {
+	background-color: var(--arsa-bg);
+	border: 1px solid var(--arsa-border);
+	border-radius: var(--arsa-radius-lg);
+	padding: var(--arsa-space-4);
+	display: flex;
+	flex-direction: column;
+	gap: var(--arsa-space-4);
+}
+
+@media (min-width: 768px) {
+	.plan-card {
+		padding: var(--arsa-space-5);
+	}
+}
+
+.plan-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--arsa-space-3);
+	border-bottom: 1px solid var(--arsa-border);
+	padding-bottom: var(--arsa-space-3);
+}
+
+.plan-title {
+	font-size: var(--arsa-text-title);
+	line-height: var(--arsa-leading-title);
+	margin: 0;
+	color: var(--arsa-text);
+}
+
+.plan-meta {
+	font-size: var(--arsa-text-small);
+	color: var(--arsa-text-muted);
+	margin: var(--arsa-space-1) 0 0;
+}
+
+.plan-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: var(--arsa-space-1) var(--arsa-space-3);
+	border-radius: 999px;
+	font-size: var(--arsa-text-small);
+	font-weight: 700;
+	border: 1px solid var(--arsa-border);
+}
+
+.plan-badge-siap-ditinjau {
+	background-color: var(--arsa-stable-bg);
+	border-color: var(--arsa-stable-border);
+	color: var(--arsa-stable);
+}
+
+.plan-badge-perlu-tinjau-ulang {
+	background-color: var(--arsa-warning-bg);
+	border-color: var(--arsa-warning-border);
+	color: var(--arsa-warning);
+}
+
+.plan-badge-belum-lengkap {
+	background-color: var(--arsa-critical-bg);
+	border-color: var(--arsa-critical-border);
+	color: var(--arsa-critical);
+}
+
+.plan-section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--arsa-space-2);
+}
+
+.plan-section-title {
+	font-size: 1rem;
+	font-weight: 700;
+	margin: 0;
+	color: var(--arsa-text);
+}
+
+.plan-text {
+	margin: 0;
+	color: var(--arsa-text);
+	font-size: var(--arsa-text-body);
+	line-height: var(--arsa-leading-body);
+}
+
+.plan-alert {
+	padding: var(--arsa-space-3) var(--arsa-space-4);
+	border-radius: var(--arsa-radius-md);
+	border: 1px solid var(--arsa-warning-border);
+	background-color: var(--arsa-warning-bg);
+	color: var(--arsa-warning);
+	font-size: var(--arsa-text-small);
+	font-weight: 600;
+}
+
+.plan-alert-critical {
+	border-color: var(--arsa-critical-border);
+	background-color: var(--arsa-critical-bg);
+	color: var(--arsa-critical);
+}
+
+.plan-kpi-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+	gap: var(--arsa-space-3);
+}
+
+.plan-kpi-box {
+	background-color: var(--arsa-surface);
+	border: 1px solid var(--arsa-border);
+	border-radius: var(--arsa-radius-md);
+	padding: var(--arsa-space-3);
+	display: flex;
+	flex-direction: column;
+	gap: var(--arsa-space-1);
+}
+
+.plan-kpi-label {
+	font-size: var(--arsa-text-small);
+	color: var(--arsa-text-muted);
+}
+
+.plan-kpi-value {
+	font-size: 1.25rem;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	color: var(--arsa-text);
+}
+
+.plan-table-wrap {
+	width: 100%;
+	overflow-x: auto;
+}
+
+.plan-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--arsa-text-small);
+}
+
+.plan-table th,
+.plan-table td {
+	padding: var(--arsa-space-2);
+	border-bottom: 1px solid var(--arsa-border);
+	text-align: left;
+}
+
+.plan-table th.num,
+.plan-table td.num {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.plan-table th {
+	background-color: var(--arsa-surface);
+	color: var(--arsa-text-muted);
+	font-weight: 700;
+}
+
+.plan-list {
+	margin: 0;
+	padding-left: 1.25rem;
+	display: flex;
+	flex-direction: column;
+	gap: var(--arsa-space-2);
+}
+
+.plan-form-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--arsa-space-3);
+}
+
+@media (min-width: 768px) {
+	.plan-form-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.plan-field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--arsa-space-1);
+}
+
+.plan-field label {
+	font-size: var(--arsa-text-small);
+	font-weight: 700;
+	color: var(--arsa-text);
+}
+
+.plan-input {
+	min-height: var(--arsa-touch-min);
+	padding: var(--arsa-space-2) var(--arsa-space-3);
+	border: 1px solid var(--arsa-border-strong);
+	border-radius: var(--arsa-radius-sm);
+	font-size: var(--arsa-text-body);
+	font-variant-numeric: tabular-nums;
+	color: var(--arsa-text);
+	background-color: var(--arsa-bg);
+}
+
+.plan-input:focus-visible {
+	outline: none;
+	box-shadow: var(--arsa-focus-ring);
+	border-color: var(--arsa-action);
+}
+
+.plan-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--arsa-space-2);
+}
+
+.plan-ref-link {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--arsa-touch-min);
+	min-width: var(--arsa-touch-min);
+	color: var(--arsa-action);
+	font-weight: 600;
+	text-decoration: underline;
+}
