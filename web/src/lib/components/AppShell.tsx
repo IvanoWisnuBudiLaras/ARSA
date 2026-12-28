@@ -14,11 +14,12 @@ const navItems: Array<{ id: NavSection; label: string; href: string }> = [
 export function AppShell({ children }: { children: ReactNode }) {
 	const pathname = usePathname() ?? '/';
 
-	const active: NavSection = pathname.startsWith('/risiko')
-		? 'risiko'
-		: pathname.startsWith('/rencana')
-			? 'rencana'
-			: 'usaha';
+	const active: NavSection =
+		pathname.startsWith('/risiko') || pathname.startsWith('/simulasi')
+			? 'risiko'
+			: pathname.startsWith('/rencana')
+				? 'rencana'
+				: 'usaha';
 
 	return (
 		<>

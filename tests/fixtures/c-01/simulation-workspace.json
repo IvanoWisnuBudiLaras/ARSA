@@ -1,0 +1,98 @@
+{
+  "scenarios": {
+    "ready-v1": {
+      "state": "ready",
+      "workspace": {
+        "businessId": "usaha-aktif",
+        "businessName": "Warung Nasi Sintetis",
+        "periodStart": "2026-12-07",
+        "periodLabel": "7–13 Desember 2026",
+        "profileVersion": 1,
+        "reserveLimit": 1230000,
+        "versions": [
+          { "version": 1, "isLatest": false },
+          { "version": 2, "isLatest": true }
+        ],
+        "risk": {
+          "id": "risiko-aktif",
+          "title": "Harga bahan baku naik sebelum belanja minggu ini",
+          "ingredientName": "Bahan baku",
+          "previousUnitCost": 6000,
+          "newUnitCost": 7000,
+          "unitLabel": "porsi",
+          "sourceLabel": "Struk belanja pemasok",
+          "confidenceLabel": "Tercatat dari pembelian terakhir",
+          "urgency": "kritis",
+          "urgencyLabel": "Kritis"
+        },
+        "baseline": {
+          "label": "Kondisi acuan",
+          "closingCash": 1300000,
+          "reserveGap": 70000,
+          "openingCash": 1000000,
+          "fixedCost": 100000,
+          "productLabel": "Nasi bungkus",
+          "unitPrice": 10000,
+          "unitsSold": 100
+        },
+        "noAction": {
+          "label": "Tanpa tindakan",
+          "closingCash": 1200000,
+          "reserveGap": -30000,
+          "impact": -100000
+        }
+      }
+    },
+    "ready-v2": {
+      "state": "ready",
+      "workspace": {
+        "businessId": "usaha-aktif",
+        "businessName": "Warung Nasi Sintetis",
+        "periodStart": "2026-12-07",
+        "periodLabel": "7–13 Desember 2026",
+        "profileVersion": 2,
+        "reserveLimit": 1230000,
+        "versions": [
+          { "version": 1, "isLatest": false },
+          { "version": 2, "isLatest": true }
+        ],
+        "risk": {
+          "id": "risiko-aktif",
+          "title": "Harga bahan baku naik sebelum belanja minggu ini",
+          "ingredientName": "Bahan baku",
+          "previousUnitCost": 6000,
+          "newUnitCost": 7000,
+          "unitLabel": "porsi",
+          "sourceLabel": "Struk belanja pemasok",
+          "confidenceLabel": "Tercatat dari pembelian terakhir",
+          "urgency": "waspada",
+          "urgencyLabel": "Waspada"
+        },
+        "baseline": {
+          "label": "Kondisi acuan",
+          "closingCash": 1350000,
+          "reserveGap": 120000,
+          "openingCash": 1000000,
+          "fixedCost": 100000,
+          "productLabel": "Nasi bungkus",
+          "unitPrice": 10500,
+          "unitsSold": 100
+        },
+        "noAction": {
+          "label": "Tanpa tindakan",
+          "closingCash": 1250000,
+          "reserveGap": 20000,
+          "impact": -100000
+        }
+      }
+    },
+    "empty": {
+      "state": "empty",
+      "missingFields": [
+        "Harga jual per porsi",
+        "Biaya bahan per porsi",
+        "Jumlah porsi terjual"
+      ]
+    }
+  }
+}

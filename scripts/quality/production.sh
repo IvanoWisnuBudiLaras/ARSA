@@ -8,4 +8,4 @@ fi
 npm run build
 
 test -d out
-! grep -rniE "Warung Nasi Sari|Kedai Kopi Pagi|lorem ipsum|debug-panel|mock-api|tombol uji" out/
+! grep -rniE "Warung Nasi Sari|Warung Nasi Sintetis|Kedai Kopi Pagi|Kedai Kopi Sintetis|lorem ipsum|debug-panel|mock-api|tombol uji" out/
