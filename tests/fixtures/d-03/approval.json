@@ -1,0 +1,88 @@
+{
+  "scenarios": {
+    "warung-pemilik-valid": {
+      "planId": "d03-warung-plan-01",
+      "businessId": "warung-nasi-sintetis",
+      "businessName": "Warung Nasi Sintetis",
+      "periodLabel": "Minggu ini",
+      "revision": 1,
+      "parameterHash": "hash-warung-rev1-10500-100",
+      "expiresAt": "2099-12-31T23:59:59Z",
+      "actorRole": "pemilik",
+      "actorName": "Pemilik Warung",
+      "decisionSummary": "Naikkan harga menu utama dari Rp10.000 menjadi Rp10.500 per porsi.",
+      "parameters": {
+        "unitPrice": 10500,
+        "volume": 100,
+        "projectedCash": 1250000,
+        "reserveLimit": 1230000,
+        "actionCost": 0
+      },
+      "impactSummary": "Menambah kas sebesar +Rp50.000 sehingga kas akhir menjadi Rp1.250.000 (lebih Rp20.000 dari batas aman).",
+      "sessionValid": true
+    },
+    "warung-pencatat-ditolak": {
+      "planId": "d03-warung-plan-01",
+      "businessId": "warung-nasi-sintetis",
+      "businessName": "Warung Nasi Sintetis",
+      "periodLabel": "Minggu ini",
+      "revision": 1,
+      "parameterHash": "hash-warung-rev1-10500-100",
+      "expiresAt": "2099-12-31T23:59:59Z",
+      "actorRole": "pencatat",
+      "actorName": "Pencatat Harian",
+      "decisionSummary": "Naikkan harga menu utama dari Rp10.000 menjadi Rp10.500 per porsi.",
+      "parameters": {
+        "unitPrice": 10500,
+        "volume": 100,
+        "projectedCash": 1250000,
+        "reserveLimit": 1230000,
+        "actionCost": 0
+      },
+      "impactSummary": "Menambah kas sebesar +Rp50.000 sehingga kas akhir menjadi Rp1.250.000.",
+      "sessionValid": true
+    },
+    "warung-kedaluwarsa": {
+      "planId": "d03-warung-plan-01",
+      "businessId": "warung-nasi-sintetis",
+      "businessName": "Warung Nasi Sintetis",
+      "periodLabel": "Minggu ini",
+      "revision": 1,
+      "parameterHash": "hash-warung-rev1-10500-100",
+      "expiresAt": "2020-01-01T00:00:00Z",
+      "actorRole": "pemilik",
+      "actorName": "Pemilik Warung",
+      "decisionSummary": "Naikkan harga menu utama dari Rp10.000 menjadi Rp10.500 per porsi.",
+      "parameters": {
+        "unitPrice": 10500,
+        "volume": 100,
+        "projectedCash": 1250000,
+        "reserveLimit": 1230000,
+        "actionCost": 0
+      },
+      "impactSummary": "Menambah kas sebesar +Rp50.000 sehingga kas akhir menjadi Rp1.250.000.",
+      "sessionValid": true
+    },
+    "warung-revisi-berubah": {
+      "planId": "d03-warung-plan-01",
+      "businessId": "warung-nasi-sintetis",
+      "businessName": "Warung Nasi Sintetis",
+      "periodLabel": "Minggu ini",
+      "revision": 2,
+      "parameterHash": "hash-warung-rev2-10500-90",
+      "expiresAt": "2099-12-31T23:59:59Z",
+      "actorRole": "pemilik",
+      "actorName": "Pemilik Warung",
+      "decisionSummary": "Perubahan volume ke 90 porsi pada harga Rp10.500.",
+      "parameters": {
+        "unitPrice": 10500,
+        "volume": 90,
+        "projectedCash": 1215000,
+        "reserveLimit": 1230000,
+        "actionCost": 0
+      },
+      "impactSummary": "Kas akhir diperkirakan Rp1.215.000 (masih kurang Rp15.000 dari batas aman).",
+      "sessionValid": true
+    }
+  }
+}
