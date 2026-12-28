@@ -5,14 +5,16 @@ from __future__ import annotations
 import logging
 from uuid import UUID, uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import Settings
-from app.http.errors import error_payload
+from app.http.contracts import HealthReadyContract
+from app.http.errors import ApiError, error_payload
+from app.http.registry import ModuleRegistry
 
 logger = logging.getLogger("arsa.api")
 
@@ -59,7 +61,10 @@ def _attach_response_headers(
     return response
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    registry: ModuleRegistry | None = None,
+) -> FastAPI:
     active_settings = Settings.from_env() if settings is None else settings
 
     app = FastAPI(
@@ -111,6 +116,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return _unexpected_error_response(request, exc)
         response.headers["X-Request-ID"] = request_id
         return response
+
+    @app.exception_handler(ApiError)
+    async def handle_api_error(request: Request, exc: ApiError):
+        request_id = _resolve_request_id(request)
+        response = JSONResponse(
+            status_code=exc.status_code,
+            content=error_payload(exc.code, exc.message, request_id, field=exc.field),
+            headers=exc.headers,
+        )
+        return _attach_response_headers(
+            response, request, request_id, active_settings.allowed_origins
+        )
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_exception(request: Request, exc: StarletteHTTPException):
@@ -176,14 +193,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def handle_unexpected_exception(request: Request, exc: Exception):
         return _unexpected_error_response(request, exc)
 
-    @app.get("/v1/health/ready")
-    def readiness() -> dict[str, bool]:
-        """Status kesiapan proses FastAPI dan validitas konfigurasi saat startup.
+    active_registry = ModuleRegistry() if registry is None else registry
+    if active_registry.get("health") is None:
+        health_router = APIRouter(tags=["health"])
 
-        Sesuai docs/api/openapi.yaml#/paths/~1health~1ready.
-        Catatan: konektivitas database belum diperiksa pada lingkup #4 (CORE-01)
-        dan akan ditambahkan bersama koneksi PostgreSQL pada #7 (CORE-05).
-        """
-        return {"ready": True}
+        @health_router.get("/ready", response_model=HealthReadyContract)
+        def readiness() -> HealthReadyContract:
+            """Status kesiapan proses FastAPI dan validitas konfigurasi saat startup.
+
+            Sesuai docs/api/openapi.yaml#/paths/~1health~1ready.
+            Catatan: konektivitas database belum diperiksa pada lingkup #4 (CORE-01)
+            dan akan ditambahkan bersama koneksi PostgreSQL pada #7 (CORE-05).
+            """
+            return HealthReadyContract(ready=True)
+
+        active_registry.register("health", health_router, prefix="/health")
+
+    active_registry.mount(app)
+    app.state.registry = active_registry
 
     return app
