@@ -12,12 +12,14 @@ from uuid import UUID
 
 from pydantic import Field
 
-from app.http.contracts import (
-    NonEmptyStr,
-    PositiveSafeInt,
-    SafeInt,
-    StrictContractModel,
+from app.ai.contracts import (
+    AssessRiskArguments as AssessRiskInput,
+    DraftPlanArguments as DraftPlanInput,
+    ReadProfileArguments as ReadProfileInput,
+    SimulateArguments as SimulateInput,
+    SimulateOptionArguments as SimulateOptionInput,
 )
+from app.http.contracts import NonEmptyStr, StrictContractModel
 
 AgentRole = Literal["owner", "manager", "super_admin"]
 ToolEffect = Literal["read_only", "draft_only"]
@@ -44,50 +46,6 @@ FORBIDDEN_TOOL_NAMES: frozenset[str] = frozenset(
         "run_command",
     }
 )
-
-
-class ReadProfileInput(StrictContractModel):
-    """Masukan alat ``read_profile`` (baca saja)."""
-
-    profile_id: UUID
-    version: PositiveSafeInt
-
-
-class AssessRiskInput(StrictContractModel):
-    """Masukan alat ``assess_risk`` dari bukti terotorisasi."""
-
-    profile_id: UUID
-    profile_version: PositiveSafeInt
-    evidence_ids: list[UUID] = Field(min_length=1, max_length=20)
-
-
-class SimulateOptionInput(StrictContractModel):
-    """Satu opsi skenario pada alat ``simulate``."""
-
-    option_id: NonEmptyStr
-    volume: SafeInt
-    sell_price: SafeInt
-    ingredient_cost_per_unit: SafeInt
-    action_cost: SafeInt = 0
-
-
-class SimulateInput(StrictContractModel):
-    """Masukan alat ``simulate`` (kalkulasi deterministik, tidak menimpa profil)."""
-
-    risk_id: UUID
-    version: PositiveSafeInt
-    options: list[SimulateOptionInput] = Field(min_length=1, max_length=10)
-
-
-class DraftPlanInput(StrictContractModel):
-    """Masukan alat ``draft_plan`` (hanya membuat draf pending, bukan persetujuan)."""
-
-    simulation_id: UUID
-    option_id: NonEmptyStr
-    goal: NonEmptyStr
-    constraints: list[NonEmptyStr] = Field(default_factory=list, max_length=20)
-    actions: list[NonEmptyStr] = Field(min_length=1, max_length=20)
-    review_date: NonEmptyStr
 
 
 class RuntimeConfig(StrictContractModel):

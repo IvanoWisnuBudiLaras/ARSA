@@ -12,6 +12,7 @@ from app.agent import (
     RuntimeConfig,
     ToolRegistry,
     ToolRegistryError,
+    ToolValidationError,
     build_default_tool_registry,
 )
 from tests.fixtures.agent_runtime_fixtures import (
@@ -181,9 +182,16 @@ def test_extra_attribute_in_tool_arguments_is_rejected() -> None:
 
     result = AgentRuntime(provider=provider, registry=registry).run(make_context())
     assert result.status == "stopped"
-    assert result.stop_reason == "invalid_arguments"
-    assert result.trace[0].tool_name == "read_profile"
+    assert result.stop_reason == "invalid_tool_proposal"
+    assert result.trace[0].tool_name == "provider"
     assert result.trace[0].status == "rejected"
+
+    with pytest.raises(ToolValidationError):
+        registry.validate_and_authorize(
+            "read_profile",
+            {"profile_id": str(WARUNG_PROFILE_ID), "version": 1, "role": "owner"},
+            role="owner",
+        )
 
 
 def test_cross_business_access_is_denied() -> None:
