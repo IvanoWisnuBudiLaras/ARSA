@@ -1,0 +1,118 @@
+.progress-shell {
+	max-width: 44rem;
+	margin-inline: auto;
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: var(--arsa-space-4);
+}
+
+.progress-card {
+	background-color: var(--arsa-bg);
+	border: 1px solid var(--arsa-border);
+	border-radius: var(--arsa-radius-lg);
+	padding: var(--arsa-space-4);
+	display: flex;
+	flex-direction: column;
+	gap: var(--arsa-space-4);
+}
+
+@media (min-width: 768px) {
+	.progress-card {
+		padding: var(--arsa-space-5);
+	}
+}
+
+.progress-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--arsa-space-3);
+	border-bottom: 1px solid var(--arsa-border);
+	padding-bottom: var(--arsa-space-3);
+}
+
+.progress-title {
+	font-size: var(--arsa-text-title);
+	line-height: var(--arsa-leading-title);
+	margin: 0;
+	color: var(--arsa-text);
+}
+
+.progress-meta {
+	font-size: var(--arsa-text-small);
+	color: var(--arsa-text-muted);
+	margin: var(--arsa-space-1) 0 0;
+}
+
+.progress-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: var(--arsa-space-1) var(--arsa-space-3);
+	border-radius: 999px;
+	font-size: var(--arsa-text-small);
+	font-weight: 700;
+	border: 1px solid var(--arsa-border);
+	background-color: var(--arsa-surface);
+	color: var(--arsa-text);
+}
+
+.progress-badge-running,
+.progress-badge-waiting {
+	background-color: var(--arsa-action-soft);
+	border-color: #bae6fd;
+	color: var(--arsa-action);
+}
+
+.progress-badge-needs_input,
+.progress-badge-awaiting_approval {
+	background-color: var(--arsa-warning-bg);
+	border-color: var(--arsa-warning-border);
+	color: var(--arsa-warning);
+}
+
+.progress-badge-completed {
+	background-color: var(--arsa-stable-bg);
+	border-color: var(--arsa-stable-border);
+	color: var(--arsa-stable);
+}
+
+.progress-badge-failed,
+.progress-badge-cancelled {
+	background-color: var(--arsa-critical-bg);
+	border-color: var(--arsa-critical-border);
+	color: var(--arsa-critical);
+}
+
+.progress-alert {
+	padding: var(--arsa-space-3) var(--arsa-space-4);
+	border-radius: var(--arsa-radius-md);
+	border: 1px solid var(--arsa-warning-border);
+	background-color: var(--arsa-warning-bg);
+	color: var(--arsa-warning);
+	font-size: var(--arsa-text-small);
+	font-weight: 600;
+}
+
+.progress-alert-error {
+	border-color: var(--arsa-critical-border);
+	background-color: var(--arsa-critical-bg);
+	color: var(--arsa-critical);
+}
+
+.progress-activities {
+	margin: 0;
+	padding-left: 1.25rem;
+	display: flex;
+	flex-direction: column;
+	gap: var(--arsa-space-2);
+}
+
+.progress-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--arsa-space-2);
+	padding-top: var(--arsa-space-2);
+	border-top: 1px solid var(--arsa-border);
+}
