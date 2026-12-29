@@ -1,87 +1,89 @@
 .sp-shell {
 	display: flex;
 	flex-direction: column;
-	gap: 20px;
+	gap: 24px;
 	padding-block: 8px 32px;
 }
 
 .sp-header {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-end;
-	justify-content: space-between;
-	gap: 12px;
-}
-
-.sp-header-main {
-	min-width: 0;
+	flex-direction: column;
+	gap: 4px;
 }
 
 .sp-title {
 	margin: 0;
-	font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+	font-size: clamp(1.5rem, 2.4vw, 1.875rem);
 	font-weight: 600;
-	line-height: 1.25;
+	line-height: 1.2;
 	letter-spacing: -0.02em;
 	color: #0f172a;
 }
 
 .sp-subtitle {
-	margin: 4px 0 0;
+	margin: 0;
 	font-size: 0.9375rem;
 	color: #475569;
 }
 
-.sp-header-actions {
-	flex-shrink: 0;
-}
-
-.sp-kpi-row {
-	display: grid;
-	grid-template-columns: 1fr;
-	gap: 12px;
-}
-
-.sp-kpi-card {
+/* Unified flat summary band instead of 3 floating KPI boxes */
+.sp-summary-band {
 	background: #ffffff;
 	border: 1px solid #e2e8f0;
-	border-radius: 10px;
-	padding: 16px 18px;
+	border-radius: 12px;
+	padding: 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+
+.sp-summary-grid {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 16px;
+}
+
+.sp-metric {
 	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
 }
 
-.sp-kpi-card-focus {
-	border-color: #075985;
-	background: #f8fafc;
-}
-
-.sp-kpi-label-row {
+.sp-metric-label-row {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
 }
 
-.sp-kpi-label {
+.sp-metric-label {
 	margin: 0;
 	font-size: 0.8125rem;
 	font-weight: 500;
 	color: #475569;
 }
 
-.sp-status-pill {
+.sp-status-dot-label {
 	font-size: 0.75rem;
 	font-weight: 500;
 	color: #075985;
-	background: #e0f2fe;
-	padding: 2px 8px;
-	border-radius: 999px;
-	white-space: nowrap;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
 }
 
-.sp-kpi-value {
-	margin: 8px 0 4px;
-	font-size: clamp(1.375rem, 2.6vw, 1.75rem);
+.sp-status-dot-label::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: #075985;
+}
+
+.sp-metric-value {
+	margin: 2px 0 0;
+	font-size: clamp(1.25rem, 2.2vw, 1.5rem);
 	font-weight: 600;
 	line-height: 1.2;
 	letter-spacing: -0.02em;
@@ -89,40 +91,94 @@
 	text-align: left;
 }
 
-.sp-kpi-meta {
+.sp-metric-value-lg {
+	font-size: clamp(1.5rem, 2.8vw, 1.875rem);
+	color: #075985;
+}
+
+.sp-metric-meta {
 	margin: 0;
 	font-size: 0.8125rem;
 	color: #475569;
 	text-align: left;
 }
 
-.sp-kpi-meta.is-negative,
+.sp-metric-meta.is-negative,
 .sp-ledger dd.is-negative {
 	color: #b91c1c;
 }
 
-.sp-kpi-meta.is-positive,
+.sp-metric-meta.is-positive,
 .sp-ledger dd.is-positive {
 	color: #047857;
+}
+
+/* Single calm horizontal meter comparing latest cash vs reserve limit */
+.sp-meter {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding-top: 16px;
+	border-top: 1px solid #e2e8f0;
+}
+
+.sp-meter-track {
+	position: relative;
+	height: 8px;
+	border-radius: 4px;
+	background: #f1f5f9;
+	overflow: visible;
+}
+
+.sp-meter-fill {
+	height: 100%;
+	border-radius: 4px;
+	transition: width 180ms ease;
+}
+
+.sp-meter-fill.is-negative {
+	background: #b91c1c;
+}
+
+.sp-meter-fill.is-positive {
+	background: #047857;
+}
+
+.sp-meter-reserve {
+	position: absolute;
+	top: -4px;
+	width: 2px;
+	height: 16px;
+	background: #0f172a;
+	border-radius: 1px;
+}
+
+.sp-meter-labels {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 0.8125rem;
+	color: #475569;
 }
 
 .sp-grid {
 	display: grid;
 	grid-template-columns: 1fr;
-	gap: 16px;
+	gap: 20px;
 	align-items: start;
 }
 
 .sp-panel {
 	background: #ffffff;
 	border: 1px solid #e2e8f0;
-	border-radius: 10px;
-	padding: 20px;
+	border-radius: 12px;
+	padding: 20px 24px;
 	min-width: 0;
 }
 
 .sp-panel-head {
-	margin-bottom: 18px;
+	margin-bottom: 20px;
 }
 
 .sp-panel-title {
@@ -142,14 +198,19 @@
 .sp-form {
 	display: flex;
 	flex-direction: column;
-	gap: 18px;
+	gap: 20px;
+}
+
+/* Left-align editable numeric inputs next to Rp prefix for natural reading */
+.sp-form .field-input {
+	text-align: left;
 }
 
 .sp-form-actions {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 10px;
+	gap: 12px;
 	padding-top: 4px;
 }
 
@@ -237,14 +298,28 @@
 }
 
 @media (min-width: 768px) {
-	.sp-kpi-row {
+	.sp-summary-band {
+		padding: 24px;
+	}
+
+	.sp-summary-grid {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0;
+	}
+
+	.sp-metric + .sp-metric {
+		padding-left: 24px;
+		border-left: 1px solid #e2e8f0;
+	}
+
+	.sp-metric:not(:last-child) {
+		padding-right: 24px;
 	}
 }
 
 @media (min-width: 1024px) {
 	.sp-grid {
 		grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-		gap: 20px;
+		gap: 24px;
 	}
 }

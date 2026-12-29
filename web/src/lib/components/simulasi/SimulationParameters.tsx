@@ -140,10 +140,8 @@ export function SimulationParameters({
 		return (
 			<section className="sp-shell" aria-busy="true" aria-label="Memuat parameter simulasi">
 				<header className="sp-header">
-					<div>
-						<h1 className="sp-title">Ubah parameter simulasi</h1>
-						<p className="sp-subtitle">Memuat angka acuan usaha Anda…</p>
-					</div>
+					<h1 className="sp-title">Parameter simulasi</h1>
+					<p className="sp-subtitle">Memuat angka acuan usaha Anda…</p>
 				</header>
 				<div className="sp-panel sp-state-card">
 					<p>Sedang menyiapkan data kas dan harga bahan terakhir.</p>
@@ -156,10 +154,8 @@ export function SimulationParameters({
 		return (
 			<section className="sp-shell" aria-label="Gagal memuat parameter simulasi">
 				<header className="sp-header">
-					<div>
-						<h1 className="sp-title">Ubah parameter simulasi</h1>
-						<p className="sp-subtitle">Angka acuan belum dapat dimuat.</p>
-					</div>
+					<h1 className="sp-title">Parameter simulasi</h1>
+					<p className="sp-subtitle">Angka acuan belum dapat dimuat.</p>
 				</header>
 				<div className="sp-panel sp-state-card" role="alert">
 					<p className="sp-state-title">Data belum tersedia</p>
@@ -186,61 +182,91 @@ export function SimulationParameters({
 
 	const gapToneClass = currentGap < 0 ? 'is-negative' : 'is-positive';
 
+	// Visual scale centered around the reserve limit so owners see the gap immediately.
+	const minScale = Math.min(
+		context.risk.closingCash,
+		currentCash,
+		context.baseline.reserveLimit
+	) - 50000;
+	const maxScale = Math.max(
+		context.baseline.closingCash,
+		currentCash,
+		context.baseline.reserveLimit
+	) + 50000;
+	const span = Math.max(1, maxScale - minScale);
+	const toPercent = (value: number) => Math.max(0, Math.min(100, ((value - minScale) / span) * 100));
+
+	const currentPct = toPercent(currentCash);
+	const reservePct = toPercent(context.baseline.reserveLimit);
+
 	return (
 		<section className="sp-shell" aria-label="Parameter simulasi interaktif">
 			<header className="sp-header">
-				<div className="sp-header-main">
-					<h1 className="sp-title">Parameter simulasi</h1>
-					<p className="sp-subtitle">
-						{context.businessName} · {context.periodLabel}
-					</p>
-				</div>
-				<div className="sp-header-actions">
-					<Button
-						variant="secondary"
-						onClick={handleRestoreAll}
-						disabled={!isDirty && !hasErrors}
-					>
-						Pulihkan ke awal
-					</Button>
-				</div>
+				<h1 className="sp-title">Parameter simulasi</h1>
+				<p className="sp-subtitle">
+					{context.businessName} · {context.periodLabel}
+				</p>
 			</header>
 
-			<div className="sp-kpi-row" aria-label="Ringkasan kas">
-				<article className="sp-kpi-card">
-					<p className="sp-kpi-label">Kondisi acuan</p>
-					<p className="sp-kpi-value tabular-num">
-						{formatRupiah(context.baseline.closingCash)}
-					</p>
-					<p className="sp-kpi-meta tabular-num">
-						{formatSignedRupiah(context.baseline.reserveGap)} dari batas aman
-					</p>
-				</article>
-
-				<article className="sp-kpi-card">
-					<p className="sp-kpi-label">Tanpa tindakan</p>
-					<p className="sp-kpi-value tabular-num">
-						{formatRupiah(context.risk.closingCash)}
-					</p>
-					<p className="sp-kpi-meta is-negative tabular-num">
-						{formatSignedRupiah(context.risk.reserveGap)} dari batas aman
-					</p>
-				</article>
-
-				<article className="sp-kpi-card sp-kpi-card-focus" aria-live="polite">
-					<div className="sp-kpi-label-row">
-						<p className="sp-kpi-label">Kas akhir terbaru</p>
-						{calcState === 'calculating' && (
-							<span className="sp-status-pill">Menghitung…</span>
-						)}
+			<div className="sp-summary-band" aria-label="Ringkasan kas">
+				<div className="sp-summary-grid">
+					<div className="sp-metric">
+						<p className="sp-metric-label">Kondisi acuan</p>
+						<p className="sp-metric-value tabular-num">
+							{formatRupiah(context.baseline.closingCash)}
+						</p>
+						<p className="sp-metric-meta tabular-num">
+							{formatSignedRupiah(context.baseline.reserveGap)} dari batas aman
+						</p>
 					</div>
-					<p className="sp-kpi-value tabular-num" data-testid="latest-closing-cash">
-						{formatRupiah(currentCash)}
-					</p>
-					<p className={`sp-kpi-meta tabular-num ${gapToneClass}`}>
-						{formatSignedRupiah(currentGap)} dari batas aman
-					</p>
-				</article>
+
+					<div className="sp-metric">
+						<p className="sp-metric-label">Tanpa tindakan</p>
+						<p className="sp-metric-value tabular-num">
+							{formatRupiah(context.risk.closingCash)}
+						</p>
+						<p className="sp-metric-meta is-negative tabular-num">
+							{formatSignedRupiah(context.risk.reserveGap)} dari batas aman
+						</p>
+					</div>
+
+					<div className="sp-metric sp-metric-focus" aria-live="polite">
+						<div className="sp-metric-label-row">
+							<p className="sp-metric-label">Kas akhir terbaru</p>
+							{calcState === 'calculating' && (
+								<span className="sp-status-dot-label">Menghitung…</span>
+							)}
+						</div>
+						<p
+							className="sp-metric-value sp-metric-value-lg tabular-num"
+							data-testid="latest-closing-cash"
+						>
+							{formatRupiah(currentCash)}
+						</p>
+						<p className={`sp-metric-meta tabular-num ${gapToneClass}`}>
+							{currentGap < 0
+								? `Kurang ${formatRupiah(Math.abs(currentGap))} dari batas aman`
+								: `Lebih ${formatRupiah(currentGap)} di atas batas aman`}
+						</p>
+					</div>
+				</div>
+
+				<div className="sp-meter" aria-hidden="true">
+					<div className="sp-meter-track">
+						<div
+							className={`sp-meter-fill ${gapToneClass}`}
+							style={{ width: `${currentPct}%` }}
+						/>
+						<div
+							className="sp-meter-reserve"
+							style={{ left: `${reservePct}%` }}
+						/>
+					</div>
+					<div className="sp-meter-labels tabular-num">
+						<span>Kas terbaru {formatRupiah(currentCash)}</span>
+						<span>Batas aman {formatRupiah(context.baseline.reserveLimit)}</span>
+					</div>
+				</div>
 			</div>
 
 			<div className="sp-grid">
@@ -332,16 +358,20 @@ export function SimulationParameters({
 						)}
 
 						<div className="sp-form-actions">
-							<Button type="submit" variant="primary" disabled={hasErrors || calcState === 'calculating'}>
+							<Button
+								type="submit"
+								variant="primary"
+								disabled={hasErrors || calcState === 'calculating'}
+							>
 								Hitung ulang
 							</Button>
 							<Button
 								type="button"
-								variant="ghost"
+								variant="secondary"
 								onClick={handleRestoreAll}
 								disabled={!isDirty && !hasErrors}
 							>
-								Pulihkan nilai awal
+								Pulihkan ke awal
 							</Button>
 						</div>
 					</form>
