@@ -230,13 +230,12 @@
 .sim-version-chip {
 	display: inline-flex;
 	align-items: center;
-	padding: 0.25rem 0.625rem;
-	border-radius: 999px;
-	border: 1px solid #e2e8f0;
-	background-color: #f8fafc;
+	padding: 0;
+	border: none;
+	background: none;
 	color: #475569;
-	font-size: 0.75rem;
-	font-weight: 600;
+	font-size: 0.8125rem;
+	font-weight: 500;
 	white-space: nowrap;
 }
 
@@ -248,6 +247,16 @@
 	font-size: 0.9375rem;
 	font-weight: 600;
 	color: #0f172a;
+}
+
+/* Remove capsule/pill wrapper inside verdict line: keep icon + semantic color text */
+.sim-verdict-line .badge,
+.sim-verdict-line .status-badge,
+.sim-verdict-line [class*='badge'] {
+	padding: 0;
+	border: none;
+	border-radius: 0;
+	background: none;
 }
 
 /* Skala perbandingan fokus */
