@@ -38,9 +38,17 @@ function isIsoDate(value: unknown): value is string {
 function sanitizeVersions(raw: unknown): ProfileVersionSummary[] | null {
 	if (!Array.isArray(raw) || raw.length === 0) return null;
 	const versions: ProfileVersionSummary[] = [];
+	const seen = new Set<number>();
+	let latestCount = 0;
 	for (const item of raw) {
 		if (!isRecord(item) || !isPositiveInteger(item.version) || typeof item.isLatest !== 'boolean') {
 			return null;
+		}
+		if (seen.has(item.version)) return null;
+		seen.add(item.version);
+		if (item.isLatest) {
+			latestCount += 1;
+			if (latestCount > 1) return null;
 		}
 		versions.push({ version: item.version, isLatest: item.isLatest });
 	}
@@ -146,6 +154,9 @@ function sanitizeWorkspace(
 	if (risk.id !== expected.riskId) return null;
 	if (expected.version !== undefined && raw.profileVersion !== expected.version) return null;
 	if (!versions.some((item) => item.version === raw.profileVersion)) return null;
+	if (baseline.reserveGap !== baseline.closingCash - raw.reserveLimit) return null;
+	if (noAction.reserveGap !== noAction.closingCash - raw.reserveLimit) return null;
+	if (noAction.impact !== noAction.closingCash - baseline.closingCash) return null;
 
 	return {
 		businessId: raw.businessId,

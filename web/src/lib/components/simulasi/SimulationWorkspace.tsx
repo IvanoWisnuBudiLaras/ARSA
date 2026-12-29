@@ -49,16 +49,22 @@ export function SimulationWorkspace({
 	const versionSelectId = useId();
 	const versionSelectRef = useRef<HTMLSelectElement>(null);
 	const comparisonTitleRef = useRef<HTMLHeadingElement>(null);
-	const focusTargetRef = useRef<'comparison' | 'version' | null>(null);
+	const reviewActionsRef = useRef<HTMLDivElement>(null);
+	const focusTargetRef = useRef<'comparison' | 'version' | 'review' | null>(null);
 
 	useEffect(() => {
-		if (viewState !== 'ready' || !focusTargetRef.current) return;
-		const target =
-			focusTargetRef.current === 'comparison'
-				? comparisonTitleRef.current
-				: versionSelectRef.current;
-		focusTargetRef.current = null;
-		target?.focus();
+		if (!focusTargetRef.current) return;
+		if (viewState === 'ready' && (focusTargetRef.current === 'comparison' || focusTargetRef.current === 'version')) {
+			const target =
+				focusTargetRef.current === 'comparison'
+					? comparisonTitleRef.current
+					: versionSelectRef.current;
+			focusTargetRef.current = null;
+			target?.focus();
+		} else if (viewState === 'needs-review' && focusTargetRef.current === 'review') {
+			focusTargetRef.current = null;
+			reviewActionsRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+		}
 	}, [viewState]);
 
 	useEffect(() => {
@@ -180,6 +186,7 @@ export function SimulationWorkspace({
 			const message =
 				result.errorMessage ??
 				`Data usaha versi ${requestedVersion} belum dapat dimuat. Perbandingan tetap ditahan.`;
+			focusTargetRef.current = 'review';
 			setErrorMessage(message);
 			setViewState('needs-review');
 			setAnnouncement(message);
@@ -263,7 +270,7 @@ export function SimulationWorkspace({
 		const minVal = Math.min(baseline.closingCash, noAction.closingCash, workspace.reserveLimit);
 		const maxVal = Math.max(baseline.closingCash, noAction.closingCash, workspace.reserveLimit);
 		const span = Math.max(maxVal - minVal, 50000);
-		const axisMin = Math.max(0, minVal - span * 0.45);
+		const axisMin = minVal - span * 0.45;
 		const axisMax = maxVal + span * 0.35;
 		const range = Math.max(axisMax - axisMin, 1);
 		const reservePosition = scalePercent(workspace.reserveLimit - axisMin, range);
@@ -343,8 +350,11 @@ export function SimulationWorkspace({
 								{errorMessage}
 							</p>
 						)}
-						<div className="sim-actions">
-							<Button variant="primary" onClick={() => void handleConfirmVersion()}>
+						<div ref={reviewActionsRef} className="sim-actions">
+							<Button
+								variant="primary"
+								onClick={() => void handleConfirmVersion()}
+							>
 								Tinjau ulang versi {pendingVersion ?? selectedVersion}
 							</Button>
 							<Button variant="ghost" onClick={handleCancelReview}>

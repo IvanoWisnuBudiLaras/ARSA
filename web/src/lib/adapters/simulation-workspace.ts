@@ -33,7 +33,16 @@ export function createHttpSimulationWorkspaceAdapter(
 					};
 				}
 
-				const raw = (await response.json()) as unknown;
+				let raw: unknown;
+				try {
+					raw = (await response.json()) as unknown;
+				} catch {
+					return {
+						ok: false,
+						errorMessage:
+							'Data ruang kerja simulasi belum lengkap atau tidak sesuai dengan usaha aktif.'
+					};
+				}
 				const parsed = sanitizeWorkspaceResponse(raw, input);
 				if (!parsed) {
 					return {
