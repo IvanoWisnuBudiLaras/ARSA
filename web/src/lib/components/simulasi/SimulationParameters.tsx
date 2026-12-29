@@ -252,10 +252,24 @@ export function SimulationParameters({
 						>
 							{formatRupiah(currentCash)}
 						</p>
-						<p className={`sp-metric-meta tabular-num ${gapToneClass}`}>
-							{currentGap < 0
-								? `Kurang ${formatRupiah(Math.abs(currentGap))} dari batas aman`
-								: `Lebih ${formatRupiah(currentGap)} di atas batas aman`}
+						<p className={`sp-metric-meta tabular-num sp-icon-line ${gapToneClass}`}>
+							{currentGap < 0 ? (
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+									<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+									<path d="M12 9v4" />
+									<path d="M12 17h.01" />
+								</svg>
+							) : (
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+									<circle cx="12" cy="12" r="9" />
+									<path d="m9 12 2 2 4-4" />
+								</svg>
+							)}
+							<span>
+								{currentGap < 0
+									? `Kurang ${formatRupiah(Math.abs(currentGap))} dari batas aman`
+									: `Lebih ${formatRupiah(currentGap)} di atas batas aman`}
+							</span>
 						</p>
 					</div>
 				</div>
@@ -281,7 +295,15 @@ export function SimulationParameters({
 			<div className="sp-grid">
 				<div className="sp-panel sp-form-panel">
 					<div className="sp-panel-head">
-						<h2 className="sp-panel-title">Atur angka percobaan</h2>
+						<h2 className="sp-panel-title sp-icon-line">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#075985" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+								<line x1="4" x2="20" y1="7" y2="7" />
+								<circle cx="9" cy="7" r="2.25" fill="#ffffff" />
+								<line x1="4" x2="20" y1="17" y2="17" />
+								<circle cx="15" cy="17" r="2.25" fill="#ffffff" />
+							</svg>
+							<span>Atur angka percobaan</span>
+						</h2>
 						<p className="sp-panel-desc">
 							Ubah harga jual, perkiraan terjual, atau biaya bahan. Nilai acuan di atas
 							tetap tersimpan sebagai pembanding.
@@ -376,7 +398,11 @@ export function SimulationParameters({
 								variant="primary"
 								disabled={hasErrors || calcState === 'calculating'}
 							>
-								Hitung ulang
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+									<path d="M21 12a9 9 0 1 1-2.64-6.36" />
+									<path d="M21 3v6h-6" />
+								</svg>
+								<span>Hitung ulang</span>
 							</Button>
 							<Button
 								type="button"
@@ -384,7 +410,11 @@ export function SimulationParameters({
 								onClick={handleRestoreAll}
 								disabled={!isDirty && !hasErrors}
 							>
-								Pulihkan ke awal
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+									<path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+									<path d="M3 3v5h5" />
+								</svg>
+								<span>Pulihkan ke awal</span>
 							</Button>
 						</div>
 					</form>
@@ -392,7 +422,15 @@ export function SimulationParameters({
 
 				<aside className="sp-panel sp-ledger-panel" aria-label="Rincian angka yang dipakai">
 					<div className="sp-panel-head">
-						<h2 className="sp-panel-title">Angka yang dipakai</h2>
+						<h2 className="sp-panel-title sp-icon-line">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#075985" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+								<path d="M4 3h16v18l-2.5-1.75L15 21l-3-1.75L9 21l-2.5-1.75L4 21Z" />
+								<path d="M8 8h8" />
+								<path d="M8 12h8" />
+								<path d="M8 16h5" />
+							</svg>
+							<span>Angka yang dipakai</span>
+						</h2>
 						<p className="sp-panel-desc">{context.risk.summary}</p>
 					</div>
 

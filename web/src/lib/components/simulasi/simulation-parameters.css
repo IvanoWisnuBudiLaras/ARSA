@@ -223,6 +223,19 @@
 
 .sp-form-actions .arsa-btn {
 	min-height: 44px;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.sp-icon-line {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.sp-icon-line svg {
+	flex-shrink: 0;
 }
 
 .sp-inline-alert {
