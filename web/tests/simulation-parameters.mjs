@@ -87,8 +87,15 @@ try {
 	const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 	const page = await context.newPage();
 
-	// Track whether we should delay the (10500, 100) response to simulate a late/stale response
-	let delaySlowCase = false;
+	// Deterministic gate to force the (10500, 100) response to arrive AFTER (10500, 90)
+	let releaseSlowResponse = null;
+	const slowResponseRequested = new Promise((resolve) => {
+		page._markSlowRequested = resolve;
+	});
+	const slowResponseGate = new Promise((resolve) => {
+		releaseSlowResponse = resolve;
+	});
+	let holdSlowCase = false;
 
 	await page.route('**/api/v1/simulation/parameters', async (route) => {
 		await route.fulfill({
@@ -100,8 +107,9 @@ try {
 
 	await page.route('**/api/v1/simulation/recalculate', async (route) => {
 		const params = JSON.parse(route.request().postData() || '{}');
-		if (delaySlowCase && params.unitPrice === 10500 && params.volume === 100) {
-			await new Promise((r) => setTimeout(r, 450));
+		if (holdSlowCase && params.unitPrice === 10500 && params.volume === 100) {
+			page._markSlowRequested?.();
+			await slowResponseGate;
 		}
 		await route.fulfill({
 			status: 200,
@@ -135,15 +143,17 @@ try {
 
 	await page.setViewportSize({ width: 1440, height: 900 });
 
-	// Test stale/late response: rapid change (10500, 100 delayed) then (10500, 90 fast)
-	delaySlowCase = true;
+	// Test stale/late response deterministically: hold (10500, 100) until (10500, 90) is visible,
+	// then release the older response and verify Rp1.215.000 stays displayed.
+	holdSlowCase = true;
 	await page.fill('#harga-jual', '10500');
+	await slowResponseRequested;
 	await page.fill('#volume-terjual', '90');
 	await page.waitForFunction(
 		() => document.querySelector('[data-testid="latest-closing-cash"]')?.textContent?.trim() === 'Rp1.215.000'
 	);
-	// Wait longer than the delayed slow response (450ms) to ensure Rp1.250.000 never overwrites Rp1.215.000
-	await page.waitForTimeout(600);
+	releaseSlowResponse?.();
+	await page.waitForTimeout(100);
 	assert.equal(
 		(await page.getByTestId('latest-closing-cash').textContent())?.trim(),
 		'Rp1.215.000',

@@ -13,6 +13,18 @@ import {
 describe('simulation-parameters utils (C-02)', () => {
 	it('validates fixture context payload', () => {
 		expect(isValidContext(fixture)).toBe(true);
+		expect(
+			isValidContext({
+				...fixture,
+				risk: { ...fixture.risk, title: { bad: 'object' } }
+			})
+		).toBe(false);
+		expect(
+			isValidContext({
+				...fixture,
+				risk: { ...fixture.risk, summary: null }
+			})
+		).toBe(false);
 	});
 
 	it('formats Rupiah values cleanly in Indonesian format', () => {

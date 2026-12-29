@@ -108,6 +108,8 @@ export function isValidContext(payload: unknown): payload is SimulationParameter
 			'closingCash',
 			'reserveGap'
 		]) &&
+		typeof (data.risk as Record<string, unknown>).title === 'string' &&
+		typeof (data.risk as Record<string, unknown>).summary === 'string' &&
 		isFiniteObject(data.initialParameters, ['unitPrice', 'volume', 'unitMaterialCost'])
 	);
 }

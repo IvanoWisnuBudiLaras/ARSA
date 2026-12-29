@@ -108,11 +108,18 @@ export function SimulationParameters({
 		};
 		setDraft(nextDraft);
 
+		// Invalidate any in-flight request before checking draft validity so stale
+		// responses or errors from an earlier input cannot overwrite the current state.
+		requestIdRef.current += 1;
+
 		const validation = validateSimulationParameters(nextDraft);
 		setErrors(validation.errors);
 
 		if (validation.valid && validation.values) {
 			void runCalculation(validation.values);
+		} else {
+			setCalcState('idle');
+			setCalcError('');
 		}
 	}
 
@@ -131,8 +138,10 @@ export function SimulationParameters({
 	}
 
 	function handleRetryCalculation() {
-		if (latestValidParamsRef.current) {
-			void runCalculation(latestValidParamsRef.current);
+		const validation = validateSimulationParameters(draft);
+		setErrors(validation.errors);
+		if (validation.valid && validation.values) {
+			void runCalculation(validation.values);
 		}
 	}
 
@@ -351,7 +360,11 @@ export function SimulationParameters({
 						{calcState === 'error' && (
 							<div className="sp-inline-alert" role="alert">
 								<p>{calcError}</p>
-								<Button variant="secondary" onClick={handleRetryCalculation}>
+								<Button
+									variant="secondary"
+									onClick={handleRetryCalculation}
+									disabled={hasErrors}
+								>
 									Hitung ulang
 								</Button>
 							</div>
