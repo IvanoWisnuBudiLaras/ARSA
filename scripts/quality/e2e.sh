@@ -33,7 +33,7 @@ if [[ ! -x "$CHROME_BIN" ]]; then
 fi
 node tests/cash-flow.mjs
 # Jalankan semua tes pemulihan yang sudah masuk bersama kontrak halamannya.
-for suite in recovery-chat action-plan approval execution-progress; do
+for suite in recovery-chat action-plan approval execution-progress simulation-parameters; do
   if [[ -f "src/lib/contracts/$suite.ts" || -f "tests/$suite.mjs" ]]; then
     node "tests/$suite.mjs"
   fi

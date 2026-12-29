@@ -1,0 +1,45 @@
+{
+  "businessName": "Warung Nasi Bu Sari",
+  "periodLabel": "1 minggu · Transaksi tunai",
+  "currency": "IDR",
+  "baseline": {
+    "openingCash": 1000000,
+    "fixedCost": 100000,
+    "reserveLimit": 1230000,
+    "unitPrice": 10000,
+    "unitMaterialCost": 6000,
+    "volume": 100,
+    "closingCash": 1300000,
+    "reserveGap": 70000
+  },
+  "risk": {
+    "title": "Harga bahan naik",
+    "summary": "Biaya bahan naik dari Rp6.000 menjadi Rp7.000 per porsi.",
+    "unitPrice": 10000,
+    "unitMaterialCost": 7000,
+    "volume": 100,
+    "closingCash": 1200000,
+    "reserveGap": -30000
+  },
+  "initialParameters": {
+    "unitPrice": 10000,
+    "volume": 100,
+    "unitMaterialCost": 7000
+  },
+  "cases": {
+    "raisePriceSameVolume": {
+      "unitPrice": 10500,
+      "volume": 100,
+      "unitMaterialCost": 7000,
+      "expectedClosingCash": 1250000,
+      "expectedReserveGap": 20000
+    },
+    "raisePriceLowerVolume": {
+      "unitPrice": 10500,
+      "volume": 90,
+      "unitMaterialCost": 7000,
+      "expectedClosingCash": 1215000,
+      "expectedReserveGap": -15000
+    }
+  }
+}

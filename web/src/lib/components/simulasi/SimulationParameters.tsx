@@ -1,0 +1,408 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { httpSimulationParameterAdapter } from '@/lib/adapters/simulation-parameters';
+import { Button } from '@/lib/components/Button';
+import { NumberField } from '@/lib/components/NumberField';
+import type {
+	SimulationParameterAdapter,
+	SimulationParameterContext,
+	SimulationParameterErrors,
+	SimulationParameterField,
+	SimulationParameterInputDraft,
+	SimulationParameterResult,
+	SimulationParameterValues
+} from '@/lib/contracts/simulation-parameters';
+import {
+	formatRupiah,
+	formatSignedRupiah,
+	isLatestRequestId,
+	toInputDraft,
+	validateSimulationParameters
+} from '@/lib/utils/simulation-parameters';
+import './simulation-parameters.css';
+
+interface SimulationParametersProps {
+	adapter?: SimulationParameterAdapter;
+}
+
+type LoadState = 'loading' | 'ready' | 'error';
+type CalcState = 'idle' | 'calculating' | 'error';
+
+export function SimulationParameters({
+	adapter = httpSimulationParameterAdapter
+}: SimulationParametersProps) {
+	const [loadState, setLoadState] = useState<LoadState>('loading');
+	const [loadError, setLoadError] = useState<string>('');
+	const [context, setContext] = useState<SimulationParameterContext | null>(null);
+	const [draft, setDraft] = useState<SimulationParameterInputDraft>({
+		unitPrice: '',
+		volume: '',
+		unitMaterialCost: ''
+	});
+	const [errors, setErrors] = useState<SimulationParameterErrors>({});
+	const [result, setResult] = useState<SimulationParameterResult | null>(null);
+	const [calcState, setCalcState] = useState<CalcState>('idle');
+	const [calcError, setCalcError] = useState<string>('');
+
+	const requestIdRef = useRef(0);
+	const latestValidParamsRef = useRef<SimulationParameterValues | null>(null);
+
+	const runCalculation = useCallback(
+		async (values: SimulationParameterValues) => {
+			const nextRequestId = ++requestIdRef.current;
+			latestValidParamsRef.current = values;
+			setCalcState('calculating');
+			setCalcError('');
+
+			try {
+				const nextResult = await adapter.recalculate(values);
+				if (!isLatestRequestId(nextRequestId, requestIdRef.current)) {
+					return;
+				}
+				setResult(nextResult);
+				setCalcState('idle');
+			} catch (error) {
+				if (!isLatestRequestId(nextRequestId, requestIdRef.current)) {
+					return;
+				}
+				setCalcState('error');
+				setCalcError(
+					error instanceof Error
+						? error.message
+						: 'Perhitungan belum dapat diproses. Nilai acuan sebelumnya tetap disimpan.'
+				);
+			}
+		},
+		[adapter]
+	);
+
+	const loadInitialContext = useCallback(async () => {
+		setLoadState('loading');
+		setLoadError('');
+		try {
+			const data = await adapter.loadContext();
+			setContext(data);
+			setDraft(toInputDraft(data.initialParameters));
+			setErrors({});
+			setLoadState('ready');
+			void runCalculation(data.initialParameters);
+		} catch (error) {
+			setLoadState('error');
+			setLoadError(
+				error instanceof Error
+					? error.message
+					: 'Tidak bisa memuat angka acuan saat ini. Silakan coba lagi.'
+			);
+		}
+	}, [adapter, runCalculation]);
+
+	useEffect(() => {
+		void loadInitialContext();
+	}, [loadInitialContext]);
+
+	function handleFieldChange(field: SimulationParameterField, value: string) {
+		const nextDraft: SimulationParameterInputDraft = {
+			...draft,
+			[field]: value
+		};
+		setDraft(nextDraft);
+
+		const validation = validateSimulationParameters(nextDraft);
+		setErrors(validation.errors);
+
+		if (validation.valid && validation.values) {
+			void runCalculation(validation.values);
+		}
+	}
+
+	function handleFieldReset(field: SimulationParameterField) {
+		if (!context) return;
+		handleFieldChange(field, String(context.initialParameters[field]));
+	}
+
+	function handleRestoreAll() {
+		if (!context) return;
+		const initial = context.initialParameters;
+		setDraft(toInputDraft(initial));
+		setErrors({});
+		setCalcError('');
+		void runCalculation(initial);
+	}
+
+	function handleRetryCalculation() {
+		if (latestValidParamsRef.current) {
+			void runCalculation(latestValidParamsRef.current);
+		}
+	}
+
+	if (loadState === 'loading') {
+		return (
+			<section className="sp-shell" aria-busy="true" aria-label="Memuat parameter simulasi">
+				<header className="sp-header">
+					<div>
+						<h1 className="sp-title">Ubah parameter simulasi</h1>
+						<p className="sp-subtitle">Memuat angka acuan usaha Anda…</p>
+					</div>
+				</header>
+				<div className="sp-panel sp-state-card">
+					<p>Sedang menyiapkan data kas dan harga bahan terakhir.</p>
+				</div>
+			</section>
+		);
+	}
+
+	if (loadState === 'error' || !context) {
+		return (
+			<section className="sp-shell" aria-label="Gagal memuat parameter simulasi">
+				<header className="sp-header">
+					<div>
+						<h1 className="sp-title">Ubah parameter simulasi</h1>
+						<p className="sp-subtitle">Angka acuan belum dapat dimuat.</p>
+					</div>
+				</header>
+				<div className="sp-panel sp-state-card" role="alert">
+					<p className="sp-state-title">Data belum tersedia</p>
+					<p className="sp-state-copy">
+						{loadError || 'Periksa koneksi Anda lalu muat ulang halaman.'}
+					</p>
+					<div className="sp-state-actions">
+						<Button variant="primary" onClick={() => void loadInitialContext()}>
+							Coba muat ulang
+						</Button>
+					</div>
+				</div>
+			</section>
+		);
+	}
+
+	const currentCash = result ? result.closingCash : context.risk.closingCash;
+	const currentGap = result ? result.reserveGap : context.risk.reserveGap;
+	const hasErrors = Object.keys(errors).length > 0;
+	const isDirty =
+		draft.unitPrice !== String(context.initialParameters.unitPrice) ||
+		draft.volume !== String(context.initialParameters.volume) ||
+		draft.unitMaterialCost !== String(context.initialParameters.unitMaterialCost);
+
+	const gapToneClass = currentGap < 0 ? 'is-negative' : 'is-positive';
+
+	return (
+		<section className="sp-shell" aria-label="Parameter simulasi interaktif">
+			<header className="sp-header">
+				<div className="sp-header-main">
+					<h1 className="sp-title">Parameter simulasi</h1>
+					<p className="sp-subtitle">
+						{context.businessName} · {context.periodLabel}
+					</p>
+				</div>
+				<div className="sp-header-actions">
+					<Button
+						variant="secondary"
+						onClick={handleRestoreAll}
+						disabled={!isDirty && !hasErrors}
+					>
+						Pulihkan ke awal
+					</Button>
+				</div>
+			</header>
+
+			<div className="sp-kpi-row" aria-label="Ringkasan kas">
+				<article className="sp-kpi-card">
+					<p className="sp-kpi-label">Kondisi acuan</p>
+					<p className="sp-kpi-value tabular-num">
+						{formatRupiah(context.baseline.closingCash)}
+					</p>
+					<p className="sp-kpi-meta tabular-num">
+						{formatSignedRupiah(context.baseline.reserveGap)} dari batas aman
+					</p>
+				</article>
+
+				<article className="sp-kpi-card">
+					<p className="sp-kpi-label">Tanpa tindakan</p>
+					<p className="sp-kpi-value tabular-num">
+						{formatRupiah(context.risk.closingCash)}
+					</p>
+					<p className="sp-kpi-meta is-negative tabular-num">
+						{formatSignedRupiah(context.risk.reserveGap)} dari batas aman
+					</p>
+				</article>
+
+				<article className="sp-kpi-card sp-kpi-card-focus" aria-live="polite">
+					<div className="sp-kpi-label-row">
+						<p className="sp-kpi-label">Kas akhir terbaru</p>
+						{calcState === 'calculating' && (
+							<span className="sp-status-pill">Menghitung…</span>
+						)}
+					</div>
+					<p className="sp-kpi-value tabular-num" data-testid="latest-closing-cash">
+						{formatRupiah(currentCash)}
+					</p>
+					<p className={`sp-kpi-meta tabular-num ${gapToneClass}`}>
+						{formatSignedRupiah(currentGap)} dari batas aman
+					</p>
+				</article>
+			</div>
+
+			<div className="sp-grid">
+				<div className="sp-panel sp-form-panel">
+					<div className="sp-panel-head">
+						<h2 className="sp-panel-title">Atur angka percobaan</h2>
+						<p className="sp-panel-desc">
+							Ubah harga jual, perkiraan terjual, atau biaya bahan. Nilai acuan di atas
+							tetap tersimpan sebagai pembanding.
+						</p>
+					</div>
+
+					<form
+						className="sp-form"
+						noValidate
+						onSubmit={(event) => {
+							event.preventDefault();
+							const validation = validateSimulationParameters(draft);
+							setErrors(validation.errors);
+							if (validation.valid && validation.values) {
+								void runCalculation(validation.values);
+							}
+						}}
+					>
+						<NumberField
+							id="harga-jual"
+							label="Harga jual per porsi"
+							value={draft.unitPrice}
+							onChange={(value) => handleFieldChange('unitPrice', value)}
+							unitPrefix="Rp"
+							min={0}
+							step={100}
+							required
+							helper={`Nilai awal: ${formatRupiah(context.initialParameters.unitPrice)}`}
+							error={errors.unitPrice}
+							onReset={
+								draft.unitPrice !== String(context.initialParameters.unitPrice)
+									? () => handleFieldReset('unitPrice')
+									: undefined
+							}
+							resetLabel="Kembalikan"
+						/>
+
+						<NumberField
+							id="volume-terjual"
+							label="Perkiraan porsi terjual"
+							value={draft.volume}
+							onChange={(value) => handleFieldChange('volume', value)}
+							unitSuffix="porsi"
+							min={0}
+							step={1}
+							required
+							helper={`Nilai awal: ${context.initialParameters.volume} porsi`}
+							error={errors.volume}
+							onReset={
+								draft.volume !== String(context.initialParameters.volume)
+									? () => handleFieldReset('volume')
+									: undefined
+							}
+							resetLabel="Kembalikan"
+						/>
+
+						<NumberField
+							id="biaya-bahan"
+							label="Biaya bahan per porsi"
+							value={draft.unitMaterialCost}
+							onChange={(value) => handleFieldChange('unitMaterialCost', value)}
+							unitPrefix="Rp"
+							min={0}
+							step={100}
+							required
+							helper={`Nilai awal: ${formatRupiah(context.initialParameters.unitMaterialCost)} (${context.risk.title})`}
+							error={errors.unitMaterialCost}
+							onReset={
+								draft.unitMaterialCost !== String(context.initialParameters.unitMaterialCost)
+									? () => handleFieldReset('unitMaterialCost')
+									: undefined
+							}
+							resetLabel="Kembalikan"
+						/>
+
+						{calcState === 'error' && (
+							<div className="sp-inline-alert" role="alert">
+								<p>{calcError}</p>
+								<Button variant="secondary" onClick={handleRetryCalculation}>
+									Hitung ulang
+								</Button>
+							</div>
+						)}
+
+						<div className="sp-form-actions">
+							<Button type="submit" variant="primary" disabled={hasErrors || calcState === 'calculating'}>
+								Hitung ulang
+							</Button>
+							<Button
+								type="button"
+								variant="ghost"
+								onClick={handleRestoreAll}
+								disabled={!isDirty && !hasErrors}
+							>
+								Pulihkan nilai awal
+							</Button>
+						</div>
+					</form>
+				</div>
+
+				<aside className="sp-panel sp-ledger-panel" aria-label="Rincian angka yang dipakai">
+					<div className="sp-panel-head">
+						<h2 className="sp-panel-title">Angka yang dipakai</h2>
+						<p className="sp-panel-desc">{context.risk.summary}</p>
+					</div>
+
+					<dl className="sp-ledger">
+						<div className="sp-ledger-row">
+							<dt>Saldo awal</dt>
+							<dd className="tabular-num">{formatRupiah(context.baseline.openingCash)}</dd>
+						</div>
+						<div className="sp-ledger-row">
+							<dt>Perkiraan pendapatan</dt>
+							<dd className="tabular-num">
+								{formatRupiah(
+									result
+										? result.revenue
+										: context.risk.unitPrice * context.risk.volume
+								)}
+							</dd>
+						</div>
+						<div className="sp-ledger-row">
+							<dt>Total biaya bahan</dt>
+							<dd className="tabular-num">
+								{formatRupiah(
+									result
+										? result.materialTotal
+										: context.risk.unitMaterialCost * context.risk.volume
+								)}
+							</dd>
+						</div>
+						<div className="sp-ledger-row">
+							<dt>Biaya tetap</dt>
+							<dd className="tabular-num">{formatRupiah(context.baseline.fixedCost)}</dd>
+						</div>
+						<div className="sp-ledger-row">
+							<dt>Batas aman kas</dt>
+							<dd className="tabular-num">{formatRupiah(context.baseline.reserveLimit)}</dd>
+						</div>
+						<div className="sp-ledger-row sp-ledger-total">
+							<dt>Selisih dari tanpa tindakan</dt>
+							<dd
+								className={`tabular-num ${
+									(result?.deltaFromRisk ?? 0) < 0
+										? 'is-negative'
+										: (result?.deltaFromRisk ?? 0) > 0
+											? 'is-positive'
+											: ''
+								}`}
+							>
+								{formatSignedRupiah(result ? result.deltaFromRisk : 0)}
+							</dd>
+						</div>
+					</dl>
+				</aside>
+			</div>
+		</section>
+	);
+}
