@@ -101,7 +101,10 @@ try {
 		if (width === 320 || width === 1440) {
 			mode = 'slow';
 			await textarea.fill('Cek skenario 90 porsi');
-			await Promise.all([submitBtn.click(), submitBtn.click()]);
+			await submitBtn.evaluate((el) => {
+				el.click();
+				el.click();
+			});
 			await page.getByRole('button', { name: 'Hentikan jawaban' }).click();
 			await page.locator('.chat-status-box').getByText(/Permintaan dihentikan/i).waitFor();
 			assert.equal(await textarea.inputValue(), 'Cek skenario 90 porsi');
