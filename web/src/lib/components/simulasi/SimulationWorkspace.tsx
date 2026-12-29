@@ -260,28 +260,41 @@ export function SimulationWorkspace({
 		);
 	} else {
 		const { risk, baseline, noAction } = workspace;
-		const scaleMax =
-			Math.max(baseline.closingCash, noAction.closingCash, workspace.reserveLimit, 1) * 1.15;
-		const reservePosition = scalePercent(workspace.reserveLimit, scaleMax);
+		const minVal = Math.min(baseline.closingCash, noAction.closingCash, workspace.reserveLimit);
+		const maxVal = Math.max(baseline.closingCash, noAction.closingCash, workspace.reserveLimit);
+		const span = Math.max(maxVal - minVal, 50000);
+		const axisMin = Math.max(0, minVal - span * 0.45);
+		const axisMax = maxVal + span * 0.35;
+		const range = Math.max(axisMax - axisMin, 1);
+		const reservePosition = scalePercent(workspace.reserveLimit - axisMin, range);
+		const baselineWidth = scalePercent(baseline.closingCash - axisMin, range);
+		const noActionWidth = scalePercent(noAction.closingCash - axisMin, range);
+
+		const isBelowReserve = noAction.reserveGap < 0;
+		const heroHeadline = isBelowReserve
+			? `Uang belanja kurang ${formatRupiah(Math.abs(noAction.reserveGap))} dari batas aman`
+			: `Uang belanja masih ${formatRupiah(noAction.reserveGap)} di atas batas aman`;
 
 		content = (
-			<>
+			<div className="sim-workspace">
 				<header className="sim-header">
 					<div className="sim-heading-group">
-						<p className="sim-business">{workspace.businessName}</p>
+						<div className="sim-meta-row">
+							<span className="sim-business">{workspace.businessName}</span>
+							<span className="sim-meta-dot" aria-hidden="true">·</span>
+							<span className="sim-period">Periode {workspace.periodLabel}</span>
+						</div>
 						<h1 className="sim-title">Ruang Kerja Simulasi</h1>
 						<p className="sim-subtitle">
-							Periksa kondisi acuan dan dampak risiko pada periode yang sama sebelum mencoba
-							pilihan.
+							Bandingkan kondisi acuan dan dampak kenaikan biaya pada periode yang sama.
 						</p>
 					</div>
 
-					<div className="sim-context">
-						<p className="sim-period">Periode {workspace.periodLabel}</p>
-						<div className="sim-version-field">
-							<label htmlFor={versionSelectId} className="sim-version-label">
-								Versi profil
-							</label>
+					<div className="sim-version-field">
+						<label htmlFor={versionSelectId} className="sim-version-label">
+							Versi profil
+						</label>
+						<div className="sim-select-wrap">
 							<select
 								ref={versionSelectRef}
 								id={versionSelectId}
@@ -297,6 +310,17 @@ export function SimulationWorkspace({
 									</option>
 								))}
 							</select>
+							<span className="sim-select-chevron" aria-hidden="true">
+								<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+									<path
+										d="M4 6l4 4 4-4"
+										stroke="currentColor"
+										strokeWidth="1.75"
+										strokeLinecap="round"
+										strokeLinejoin="round"
+									/>
+								</svg>
+							</span>
 						</div>
 					</div>
 				</header>
@@ -344,201 +368,237 @@ export function SimulationWorkspace({
 				{viewState === 'ready' && (
 					<>
 						<section
-							className={`sim-risk-panel sim-risk-${risk.urgency}`}
-							aria-labelledby="sim-risk-title"
+							className="sim-kpi-grid"
+							aria-label="Ringkasan angka utama"
 						>
-							<div className="sim-risk-top">
-								<p className="sim-kicker">Risiko aktif</p>
-								<StatusBadge status={risk.urgency} label={risk.urgencyLabel} />
-							</div>
-							<h2 id="sim-risk-title" className="sim-section-title">
-								{risk.title}
-							</h2>
-							<p className="sim-risk-desc">
-								{risk.ingredientName} naik dari {formatRupiah(risk.previousUnitCost)} menjadi{' '}
-								{formatRupiah(risk.newUnitCost)} per {risk.unitLabel}.
-							</p>
-							<dl className="sim-risk-meta">
-								<div>
-									<dt>Sumber</dt>
-									<dd>{risk.sourceLabel}</dd>
-								</div>
-								<div>
-									<dt>Keyakinan bukti</dt>
-									<dd>{risk.confidenceLabel}</dd>
-								</div>
-								<div>
-									<dt>Dampak ke kas</dt>
-									<dd className="tabular-num sim-impact">{formatRupiahDelta(noAction.impact)}</dd>
-								</div>
-							</dl>
+							<article className="sim-kpi-card">
+								<span className="sim-kpi-label">Kondisi acuan</span>
+								<strong className="sim-kpi-value tabular-num">
+									{formatRupiah(baseline.closingCash)}
+								</strong>
+								<span
+									className={`sim-kpi-delta tabular-num ${
+										baseline.reserveGap < 0 ? 'text-critical' : 'text-stable'
+									}`}
+								>
+									{formatRupiahDelta(baseline.reserveGap)} dari batas aman
+								</span>
+							</article>
+
+							<article className={`sim-kpi-card sim-kpi-card-${risk.urgency}`}>
+								<span className="sim-kpi-label">Tanpa tindakan</span>
+								<strong className="sim-kpi-value tabular-num">
+									{formatRupiah(noAction.closingCash)}
+								</strong>
+								<span
+									className={`sim-kpi-delta tabular-num ${
+										isBelowReserve ? 'text-critical' : 'text-stable'
+									}`}
+								>
+									{formatRupiahDelta(noAction.reserveGap)} dari batas aman
+								</span>
+							</article>
+
+							<article className="sim-kpi-card">
+								<span className="sim-kpi-label">Dampak ke kas</span>
+								<strong className="sim-kpi-value tabular-num text-critical">
+									{formatRupiahDelta(noAction.impact)}
+								</strong>
+								<span className="sim-kpi-delta">
+									{risk.ingredientName} {formatRupiah(risk.previousUnitCost)} →{' '}
+									{formatRupiah(risk.newUnitCost)}/{risk.unitLabel}
+								</span>
+							</article>
 						</section>
 
-						<section className="sim-panel" aria-labelledby="sim-comparison-title">
-							<div className="sim-section-head">
-								<div>
-									<p className="sim-kicker">Periode {workspace.periodLabel}</p>
-									<h2
-										id="sim-comparison-title"
-										ref={comparisonTitleRef}
-										tabIndex={-1}
-										className="sim-section-title"
-									>
-										Kondisi acuan dan tanpa tindakan
-									</h2>
+						<div className="sim-main-grid">
+							<section className="sim-panel" aria-labelledby="sim-comparison-title">
+								<div className="sim-section-head">
+									<div>
+										<p className="sim-kicker">Periode {workspace.periodLabel}</p>
+										<h2
+											id="sim-comparison-title"
+											ref={comparisonTitleRef}
+											tabIndex={-1}
+											className="sim-section-title"
+										>
+											Kondisi acuan dan tanpa tindakan
+										</h2>
+									</div>
+									<span className="sim-version-chip">
+										Profil versi {workspace.profileVersion}
+									</span>
 								</div>
-								<p className="sim-version-chip">Profil versi {workspace.profileVersion}</p>
-							</div>
 
-							<p className="sim-lead">
-								Pada periode yang sama, kenaikan harga bahan menurunkan sisa uang dari kondisi
-								acuan.
-							</p>
-
-							<div className="sim-scale" aria-hidden="true">
-								<div className="sim-scale-row">
-									<div className="sim-scale-label">
-										<span>{baseline.label}</span>
-										<strong className="tabular-num">
-											{formatRupiah(baseline.closingCash)}
-										</strong>
-									</div>
-									<div className="sim-scale-track">
-										<div
-											className="sim-scale-bar sim-scale-bar-baseline"
-											style={{
-												width: `${scalePercent(baseline.closingCash, scaleMax)}%`
-											}}
-										/>
-										<span
-											className="sim-scale-marker"
-											style={{ left: `${reservePosition}%` }}
-										/>
-									</div>
-								</div>
-								<div className="sim-scale-row">
-									<div className="sim-scale-label">
-										<span>{noAction.label}</span>
-										<strong className="tabular-num">
-											{formatRupiah(noAction.closingCash)}
-										</strong>
-									</div>
-									<div className="sim-scale-track">
-										<div
-											className="sim-scale-bar sim-scale-bar-no-action"
-											style={{
-												width: `${scalePercent(noAction.closingCash, scaleMax)}%`
-											}}
-										/>
-										<span
-											className="sim-scale-marker"
-											style={{ left: `${reservePosition}%` }}
-										/>
-									</div>
-								</div>
-								<p className="sim-scale-legend">
-									Garis vertikal menandai batas aman {formatRupiah(workspace.reserveLimit)}.
+								<p className="sim-verdict-line">
+									<StatusBadge status={risk.urgency} label={risk.urgencyLabel} />
+									<span>{heroHeadline}</span>
 								</p>
-							</div>
 
-							<div className="sim-table-wrap">
-								<table className="sim-table">
-									<caption className="sr-only">
-										Perbandingan kas akhir kondisi acuan dan tanpa tindakan pada periode{' '}
-										{workspace.periodLabel}
-									</caption>
-									<thead>
-										<tr>
-											<th scope="col">Kondisi</th>
-											<th scope="col" className="num">
-												Kas akhir
-											</th>
-											<th scope="col" className="num">
-												Dari batas aman
-											</th>
-										</tr>
-									</thead>
-									<tbody>
-										<tr>
-											<th scope="row">{baseline.label}</th>
-											<td className="num">
-												<span className="sim-cell-label">Kas akhir</span>
+								<div className="sim-scale" aria-hidden="true">
+									<div className="sim-scale-row">
+										<div className="sim-scale-label">
+											<span>{baseline.label}</span>
+											<strong className="tabular-num">
 												{formatRupiah(baseline.closingCash)}
-											</td>
-											<td
-												className={`num ${
-													baseline.reserveGap < 0 ? 'text-critical' : 'text-stable'
-												}`}
-											>
-												<span className="sim-cell-label">Dari batas aman</span>
-												{formatRupiahDelta(baseline.reserveGap)}
-											</td>
-										</tr>
-										<tr className="sim-row-risk">
-											<th scope="row">{noAction.label}</th>
-											<td className="num">
-												<span className="sim-cell-label">Kas akhir</span>
+											</strong>
+										</div>
+										<div className="sim-scale-track">
+											<div
+												className="sim-scale-bar sim-scale-bar-baseline"
+												style={{ width: `${baselineWidth}%` }}
+											/>
+											<span
+												className="sim-scale-marker"
+												style={{ left: `${reservePosition}%` }}
+											/>
+										</div>
+									</div>
+									<div className="sim-scale-row">
+										<div className="sim-scale-label">
+											<span>{noAction.label}</span>
+											<strong className="tabular-num">
 												{formatRupiah(noAction.closingCash)}
-											</td>
-											<td
-												className={`num ${
-													noAction.reserveGap < 0 ? 'text-critical' : 'text-stable'
-												}`}
-											>
-												<span className="sim-cell-label">Dari batas aman</span>
-												{formatRupiahDelta(noAction.reserveGap)}
-											</td>
-										</tr>
-									</tbody>
-								</table>
-							</div>
+											</strong>
+										</div>
+										<div className="sim-scale-track">
+											<div
+												className="sim-scale-bar sim-scale-bar-no-action"
+												style={{ width: `${noActionWidth}%` }}
+											/>
+											<span
+												className="sim-scale-marker"
+												style={{ left: `${reservePosition}%` }}
+											/>
+										</div>
+									</div>
+									<p className="sim-scale-legend">
+										Garis vertikal menandai batas aman{' '}
+										<strong className="tabular-num">
+											{formatRupiah(workspace.reserveLimit)}
+										</strong>
+										. Skala dipersempit agar selisih mudah terlihat.
+									</p>
+								</div>
 
-							{noAction.reserveGap < 0 && (
-								<p className="sim-gap-note">
-									Tanpa tindakan, uang belanja kurang{' '}
-									<strong>{formatRupiah(Math.abs(noAction.reserveGap))}</strong> dari batas aman{' '}
-									{formatRupiah(workspace.reserveLimit)}.
-								</p>
-							)}
-
-							<section className="sim-assumptions" aria-labelledby="sim-assumption-title">
-								<h3 id="sim-assumption-title" className="sim-subheading">
-									Angka yang dipakai
-								</h3>
-								<dl className="sim-assumption-grid">
-									<div>
-										<dt>Uang awal</dt>
-										<dd className="tabular-num">{formatRupiah(baseline.openingCash)}</dd>
-									</div>
-									<div>
-										<dt>Biaya tetap</dt>
-										<dd className="tabular-num">{formatRupiah(baseline.fixedCost)}</dd>
-									</div>
-									<div>
-										<dt>Penjualan {baseline.productLabel.toLowerCase()}</dt>
-										<dd className="tabular-num">
-											{baseline.unitsSold} {risk.unitLabel} × {formatRupiah(baseline.unitPrice)}
-										</dd>
-									</div>
-									<div>
-										<dt>Bahan sebelum naik</dt>
-										<dd className="tabular-num">
-											{formatRupiah(risk.previousUnitCost)} per {risk.unitLabel}
-										</dd>
-									</div>
-									<div>
-										<dt>Bahan setelah naik</dt>
-										<dd className="tabular-num">
-											{formatRupiah(risk.newUnitCost)} per {risk.unitLabel}
-										</dd>
-									</div>
-									<div>
-										<dt>Batas aman kas</dt>
-										<dd className="tabular-num">{formatRupiah(workspace.reserveLimit)}</dd>
-									</div>
-								</dl>
+								<div className="sim-table-wrap">
+									<table className="sim-table">
+										<caption className="sr-only">
+											Perbandingan kas akhir kondisi acuan dan tanpa tindakan pada periode{' '}
+											{workspace.periodLabel}
+										</caption>
+										<thead>
+											<tr>
+												<th scope="col">Kondisi</th>
+												<th scope="col" className="num">
+													Kas akhir
+												</th>
+												<th scope="col" className="num">
+													Dari batas aman
+												</th>
+											</tr>
+										</thead>
+										<tbody>
+											<tr>
+												<th scope="row">{baseline.label}</th>
+												<td className="num">
+													<span className="sim-cell-label">Kas akhir</span>
+													{formatRupiah(baseline.closingCash)}
+												</td>
+												<td
+													className={`num ${
+														baseline.reserveGap < 0 ? 'text-critical' : 'text-stable'
+													}`}
+												>
+													<span className="sim-cell-label">Dari batas aman</span>
+													{formatRupiahDelta(baseline.reserveGap)}
+												</td>
+											</tr>
+											<tr className="sim-row-risk">
+												<th scope="row">{noAction.label}</th>
+												<td className="num">
+													<span className="sim-cell-label">Kas akhir</span>
+													{formatRupiah(noAction.closingCash)}
+												</td>
+												<td
+													className={`num ${
+														noAction.reserveGap < 0 ? 'text-critical' : 'text-stable'
+													}`}
+												>
+													<span className="sim-cell-label">Dari batas aman</span>
+													{formatRupiahDelta(noAction.reserveGap)}
+												</td>
+											</tr>
+										</tbody>
+									</table>
+								</div>
 							</section>
-						</section>
+
+							<aside className="sim-panel sim-context-panel" aria-labelledby="sim-risk-title">
+								<div className="sim-context-block">
+									<p className="sim-kicker">Risiko aktif</p>
+									<h2 id="sim-risk-title" className="sim-section-title">
+										{risk.title}
+									</h2>
+									<p className="sim-context-desc">
+										{risk.ingredientName} naik dari{' '}
+										{formatRupiah(risk.previousUnitCost)} menjadi{' '}
+										{formatRupiah(risk.newUnitCost)} per {risk.unitLabel}.
+									</p>
+									<dl className="sim-ledger-list">
+										<div>
+											<dt>Sumber bukti</dt>
+											<dd>{risk.sourceLabel}</dd>
+										</div>
+										<div>
+											<dt>Keyakinan</dt>
+											<dd>{risk.confidenceLabel}</dd>
+										</div>
+										<div>
+											<dt>Batas aman kas</dt>
+											<dd className="tabular-num">
+												{formatRupiah(workspace.reserveLimit)}
+											</dd>
+										</div>
+									</dl>
+								</div>
+
+								<section className="sim-assumptions" aria-labelledby="sim-assumption-title">
+									<h3 id="sim-assumption-title" className="sim-subheading">
+										Angka yang dipakai
+									</h3>
+									<dl className="sim-ledger-list">
+										<div>
+											<dt>Uang awal</dt>
+											<dd className="tabular-num">{formatRupiah(baseline.openingCash)}</dd>
+										</div>
+										<div>
+											<dt>Biaya tetap</dt>
+											<dd className="tabular-num">{formatRupiah(baseline.fixedCost)}</dd>
+										</div>
+										<div>
+											<dt>Penjualan {baseline.productLabel.toLowerCase()}</dt>
+											<dd className="tabular-num">
+												{baseline.unitsSold} {risk.unitLabel} ×{' '}
+												{formatRupiah(baseline.unitPrice)}
+											</dd>
+										</div>
+										<div>
+											<dt>Bahan sebelum naik</dt>
+											<dd className="tabular-num">
+												{formatRupiah(risk.previousUnitCost)}/{risk.unitLabel}
+											</dd>
+										</div>
+										<div>
+											<dt>Bahan setelah naik</dt>
+											<dd className="tabular-num">
+												{formatRupiah(risk.newUnitCost)}/{risk.unitLabel}
+											</dd>
+										</div>
+									</dl>
+								</section>
+							</aside>
+						</div>
 
 						<div className="sim-footer-actions">
 							<Button variant="ghost" href="/risiko">
@@ -547,7 +607,7 @@ export function SimulationWorkspace({
 						</div>
 					</>
 				)}
-			</>
+			</div>
 		);
 	}
 
