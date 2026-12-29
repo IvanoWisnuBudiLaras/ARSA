@@ -48,12 +48,13 @@
 }
 
 .sim-title {
-	font-size: 1.5rem;
+	font-size: clamp(1.5rem, 2.4vw, 1.875rem);
 	line-height: 1.2;
-	font-weight: 700;
-	letter-spacing: -0.025em;
+	font-weight: 600;
+	letter-spacing: -0.02em;
 	color: #0f172a;
-	overflow-wrap: anywhere;
+	text-wrap: balance;
+	overflow-wrap: break-word;
 }
 
 .sim-subtitle,
@@ -62,6 +63,7 @@
 	line-height: 1.5;
 	color: #64748b;
 	max-width: 58ch;
+	text-wrap: pretty;
 }
 
 .sim-version-field {
@@ -72,11 +74,9 @@
 }
 
 .sim-version-label {
-	font-size: 0.6875rem;
-	font-weight: 600;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: #64748b;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: #475569;
 }
 
 .sim-select-wrap {
@@ -96,8 +96,8 @@
 	border-radius: 999px;
 	background-color: #ffffff;
 	color: #0f172a;
-	font-size: 0.875rem;
-	font-weight: 600;
+	font-size: 1rem;
+	font-weight: 500;
 	cursor: pointer;
 	transition: border-color 140ms ease, background-color 140ms ease;
 }
@@ -155,18 +155,16 @@
 }
 
 .sim-kpi-label {
-	font-size: 0.6875rem;
-	font-weight: 600;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: #64748b;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: #475569;
 }
 
 .sim-kpi-value {
-	font-size: 1.625rem;
+	font-size: clamp(1.375rem, 2.4vw, 1.625rem);
 	line-height: 1.15;
-	font-weight: 700;
-	letter-spacing: -0.025em;
+	font-weight: 600;
+	letter-spacing: -0.02em;
 	color: #0f172a;
 	text-align: left;
 }
@@ -214,20 +212,19 @@
 }
 
 .sim-kicker {
-	font-size: 0.6875rem;
-	font-weight: 600;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: #64748b;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: #475569;
 }
 
 .sim-section-title {
 	font-size: 1.0625rem;
-	font-weight: 700;
+	font-weight: 600;
 	line-height: 1.3;
 	letter-spacing: -0.015em;
 	color: #0f172a;
-	overflow-wrap: anywhere;
+	text-wrap: balance;
+	overflow-wrap: break-word;
 }
 
 .sim-version-chip {
@@ -355,11 +352,9 @@
 .sim-table thead th {
 	padding-top: 0.375rem;
 	padding-bottom: 0.5rem;
-	font-size: 0.6875rem;
-	font-weight: 600;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: #64748b;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: #475569;
 	border-bottom: 1px solid #cbd5e1;
 }
 
@@ -414,11 +409,9 @@
 }
 
 .sim-subheading {
-	font-size: 0.6875rem;
-	font-weight: 600;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: #64748b;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: #475569;
 }
 
 .sim-ledger-list {
