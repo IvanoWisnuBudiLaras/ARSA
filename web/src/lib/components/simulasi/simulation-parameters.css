@@ -18,12 +18,16 @@
 	line-height: 1.2;
 	letter-spacing: -0.02em;
 	color: #0f172a;
+	text-wrap: balance;
+	overflow-wrap: break-word;
 }
 
 .sp-subtitle {
 	margin: 0;
 	font-size: 0.9375rem;
+	line-height: 1.5;
 	color: #475569;
+	overflow-wrap: break-word;
 }
 
 /* Unified flat summary band instead of 3 floating KPI boxes */
@@ -193,6 +197,7 @@
 	font-size: 0.875rem;
 	line-height: 1.5;
 	color: #475569;
+	text-wrap: pretty;
 }
 
 .sp-form {
@@ -201,9 +206,11 @@
 	gap: 20px;
 }
 
-/* Left-align editable numeric inputs next to Rp prefix for natural reading */
+/* Left-align editable numeric inputs next to Rp prefix and keep 16px floor on mobile (prevents iOS zoom) */
 .sp-form .field-input {
 	text-align: left;
+	font-size: 1rem;
+	min-height: 44px;
 }
 
 .sp-form-actions {
@@ -212,6 +219,10 @@
 	align-items: center;
 	gap: 12px;
 	padding-top: 4px;
+}
+
+.sp-form-actions .arsa-btn {
+	min-height: 44px;
 }
 
 .sp-inline-alert {
@@ -240,24 +251,28 @@
 
 .sp-ledger-row {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: baseline;
 	justify-content: space-between;
-	gap: 12px;
+	gap: 4px 12px;
 	padding: 12px 0;
 	border-bottom: 1px solid #e2e8f0;
 	font-size: 0.9rem;
+	line-height: 1.4;
 }
 
 .sp-ledger-row dt {
 	color: #475569;
+	min-width: 0;
+	overflow-wrap: break-word;
 }
 
 .sp-ledger-row dd {
 	margin: 0;
 	font-weight: 500;
 	color: #0f172a;
-	text-align: right;
-	white-space: nowrap;
+	text-align: end;
+	overflow-wrap: anywhere;
 }
 
 .sp-ledger-total {
