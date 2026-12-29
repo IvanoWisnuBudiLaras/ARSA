@@ -129,10 +129,11 @@ try {
 	const widths = [320, 360, 390, 768, 1024, 1280, 1440];
 	for (const width of widths) {
 		await page.setViewportSize({ width, height: 900 });
+		await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 		const overflow = await page.evaluate(
-			() => document.documentElement.scrollWidth > window.innerWidth + 1
+			() => document.documentElement.scrollWidth - window.innerWidth
 		);
-		assert.equal(overflow, false, `Horizontal overflow detected at ${width}px`);
+		assert.ok(overflow <= 1, `Horizontal overflow detected at ${width}px (${overflow}px)`);
 		if (width === 320 || width === 1440) {
 			await page.screenshot({
 				path: path.join(evidenceDir, `${width}-parameter.png`),
