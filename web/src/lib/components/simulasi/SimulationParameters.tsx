@@ -181,31 +181,35 @@ export function SimulationParameters({
 		);
 	}
 
-	const currentCash = result ? result.closingCash : context.risk.closingCash;
-	const currentGap = result ? result.reserveGap : context.risk.reserveGap;
+	const matchesRiskScenario =
+		context.initialParameters.unitPrice === context.risk.unitPrice &&
+		context.initialParameters.volume === context.risk.volume &&
+		context.initialParameters.unitMaterialCost === context.risk.unitMaterialCost;
+	const currentCash = result ? result.closingCash : matchesRiskScenario ? context.risk.closingCash : null;
+	const currentGap = result ? result.reserveGap : matchesRiskScenario ? context.risk.reserveGap : null;
 	const hasErrors = Object.keys(errors).length > 0;
 	const isDirty =
 		draft.unitPrice !== String(context.initialParameters.unitPrice) ||
 		draft.volume !== String(context.initialParameters.volume) ||
 		draft.unitMaterialCost !== String(context.initialParameters.unitMaterialCost);
 
-	const gapToneClass = currentGap < 0 ? 'is-negative' : 'is-positive';
+	const gapToneClass = currentGap === null ? '' : currentGap < 0 ? 'is-negative' : 'is-positive';
 
 	// Visual scale centered around the reserve limit so owners see the gap immediately.
 	const minScale = Math.min(
 		context.risk.closingCash,
-		currentCash,
+		currentCash ?? context.risk.closingCash,
 		context.baseline.reserveLimit
 	) - 50000;
 	const maxScale = Math.max(
 		context.baseline.closingCash,
-		currentCash,
+		currentCash ?? context.baseline.closingCash,
 		context.baseline.reserveLimit
 	) + 50000;
 	const span = Math.max(1, maxScale - minScale);
 	const toPercent = (value: number) => Math.max(0, Math.min(100, ((value - minScale) / span) * 100));
 
-	const currentPct = toPercent(currentCash);
+	const currentPct = currentCash === null ? 0 : toPercent(currentCash);
 	const reservePct = toPercent(context.baseline.reserveLimit);
 
 	return (
@@ -250,26 +254,32 @@ export function SimulationParameters({
 							className="sp-metric-value sp-metric-value-lg tabular-num"
 							data-testid="latest-closing-cash"
 						>
-							{formatRupiah(currentCash)}
+							{currentCash === null ? 'Menunggu perhitungan' : formatRupiah(currentCash)}
 						</p>
 						<p className={`sp-metric-meta tabular-num sp-icon-line ${gapToneClass}`}>
-							{currentGap < 0 ? (
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-									<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
-									<path d="M12 9v4" />
-									<path d="M12 17h.01" />
-								</svg>
+							{currentGap === null ? (
+								<span>Angka percobaan berbeda dari skenario tanpa tindakan.</span>
 							) : (
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-									<circle cx="12" cy="12" r="9" />
-									<path d="m9 12 2 2 4-4" />
-								</svg>
+								<>
+									{currentGap < 0 ? (
+										<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+											<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+											<path d="M12 9v4" />
+											<path d="M12 17h.01" />
+										</svg>
+									) : (
+										<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+											<circle cx="12" cy="12" r="9" />
+											<path d="m9 12 2 2 4-4" />
+										</svg>
+									)}
+									<span>
+										{currentGap < 0
+											? `Kurang ${formatRupiah(Math.abs(currentGap))} dari batas aman`
+											: `Lebih ${formatRupiah(currentGap)} di atas batas aman`}
+									</span>
+								</>
 							)}
-							<span>
-								{currentGap < 0
-									? `Kurang ${formatRupiah(Math.abs(currentGap))} dari batas aman`
-									: `Lebih ${formatRupiah(currentGap)} di atas batas aman`}
-							</span>
 						</p>
 					</div>
 				</div>
@@ -286,7 +296,11 @@ export function SimulationParameters({
 						/>
 					</div>
 					<div className="sp-meter-labels tabular-num">
-						<span>Kas terbaru {formatRupiah(currentCash)}</span>
+						<span>
+							{currentCash === null
+								? 'Kas terbaru menunggu perhitungan'
+								: `Kas terbaru ${formatRupiah(currentCash)}`}
+						</span>
 						<span>Batas aman {formatRupiah(context.baseline.reserveLimit)}</span>
 					</div>
 				</div>
