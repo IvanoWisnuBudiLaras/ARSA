@@ -30,9 +30,23 @@ describe('simulation-parameters utils (C-02)', () => {
 	it('formats Rupiah values cleanly in Indonesian format', () => {
 		expect(formatRupiah(1215000)).toBe('Rp1.215.000');
 		expect(formatRupiah(-30000)).toBe('−Rp30.000');
+		expect(formatRupiah(-1.5)).toBe('−Rp2');
+		expect(formatRupiah(-0.5)).toBe('−Rp1');
+		expect(formatRupiah(-0.1)).toBe('Rp0');
 		expect(formatSignedRupiah(70000)).toBe('+Rp70.000');
 		expect(formatSignedRupiah(-15000)).toBe('−Rp15.000');
+		expect(formatSignedRupiah(-1.5)).toBe('−Rp2');
 		expect(formatSignedRupiah(0)).toBe('Rp0');
+	});
+
+	it('rejects integers beyond safe integer precision', () => {
+		const check = validateSimulationParameters({
+			unitPrice: '10500',
+			volume: '9007199254740993',
+			unitMaterialCost: '7000'
+		});
+		expect(check.valid).toBe(false);
+		expect(check.errors.volume).toContain('terlalu besar');
 	});
 
 	it('accepts valid integer parameters for Rp10.500 and 90 portions', () => {

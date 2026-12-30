@@ -7,15 +7,15 @@ import type {
 } from '@/lib/contracts/simulation-parameters';
 
 export function formatRupiah(amount: number): string {
-	const abs = Math.abs(Math.round(amount));
-	const formatted = new Intl.NumberFormat('id-ID').format(abs);
-	return amount < 0 ? `−Rp${formatted}` : `Rp${formatted}`;
+	const roundedAbs = Math.round(Math.abs(amount));
+	const formatted = new Intl.NumberFormat('id-ID').format(roundedAbs);
+	return amount < 0 && roundedAbs > 0 ? `−Rp${formatted}` : `Rp${formatted}`;
 }
 
 export function formatSignedRupiah(amount: number): string {
-	if (amount === 0) return 'Rp0';
-	const abs = Math.abs(Math.round(amount));
-	const formatted = new Intl.NumberFormat('id-ID').format(abs);
+	const roundedAbs = Math.round(Math.abs(amount));
+	if (roundedAbs === 0) return 'Rp0';
+	const formatted = new Intl.NumberFormat('id-ID').format(roundedAbs);
 	return amount < 0 ? `−Rp${formatted}` : `+Rp${formatted}`;
 }
 
@@ -41,6 +41,9 @@ function parseNonNegativeInteger(raw: string, label: string): { value?: number; 
 	}
 	if (!Number.isInteger(parsed)) {
 		return { error: `${label} harus berupa bilangan bulat.` };
+	}
+	if (!Number.isSafeInteger(parsed)) {
+		return { error: `${label} terlalu besar untuk dihitung dengan akurat.` };
 	}
 	return { value: parsed };
 }

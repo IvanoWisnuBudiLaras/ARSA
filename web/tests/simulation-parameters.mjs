@@ -148,7 +148,16 @@ try {
 	// then release the older response and verify Rp1.215.000 stays displayed.
 	holdSlowCase = true;
 	await page.fill('#harga-jual', '10500');
-	await slowResponseRequested;
+	let slowTimeoutId;
+	await Promise.race([
+		slowResponseRequested.finally(() => clearTimeout(slowTimeoutId)),
+		new Promise((_, reject) => {
+			slowTimeoutId = setTimeout(
+				() => reject(new Error('Timed out waiting for (10500, 100) request')),
+				5000
+			);
+		})
+	]);
 	await page.fill('#volume-terjual', '90');
 	await page.waitForFunction(
 		() => document.querySelector('[data-testid="latest-closing-cash"]')?.textContent?.trim() === 'Rp1.215.000'
