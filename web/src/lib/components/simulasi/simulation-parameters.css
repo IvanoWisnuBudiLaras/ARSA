@@ -1,0 +1,355 @@
+.sp-shell {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	padding-block: 8px 32px;
+	min-width: 0;
+	overflow-x: clip;
+}
+
+.sp-header {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.sp-title {
+	margin: 0;
+	font-size: clamp(1.5rem, 2.4vw, 1.875rem);
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+	color: #0f172a;
+	text-wrap: balance;
+	overflow-wrap: break-word;
+}
+
+.sp-subtitle {
+	margin: 0;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+	color: #475569;
+	overflow-wrap: break-word;
+}
+
+/* Unified flat summary band instead of 3 floating KPI boxes */
+.sp-summary-band {
+	background: #ffffff;
+	border: 1px solid #e2e8f0;
+	border-radius: 12px;
+	padding: 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+
+.sp-summary-grid {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 16px;
+}
+
+.sp-metric {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.sp-metric-label-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.sp-metric-label {
+	margin: 0;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: #475569;
+}
+
+.sp-status-dot-label {
+	font-size: 0.75rem;
+	font-weight: 500;
+	color: #075985;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.sp-status-dot-label::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: #075985;
+}
+
+.sp-metric-value {
+	margin: 2px 0 0;
+	font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+	color: #0f172a;
+	text-align: left;
+}
+
+.sp-metric-value-lg {
+	font-size: clamp(1.5rem, 2.8vw, 1.875rem);
+	color: #075985;
+}
+
+.sp-metric-meta {
+	margin: 0;
+	font-size: 0.8125rem;
+	color: #475569;
+	text-align: left;
+}
+
+.sp-metric-meta.is-negative,
+.sp-ledger dd.is-negative {
+	color: #b91c1c;
+}
+
+.sp-metric-meta.is-positive,
+.sp-ledger dd.is-positive {
+	color: #047857;
+}
+
+/* Single calm horizontal meter comparing latest cash vs reserve limit */
+.sp-meter {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding-top: 16px;
+	border-top: 1px solid #e2e8f0;
+}
+
+.sp-meter-track {
+	position: relative;
+	height: 8px;
+	border-radius: 4px;
+	background: #f1f5f9;
+	overflow: visible;
+}
+
+.sp-meter-fill {
+	height: 100%;
+	border-radius: 4px;
+	transition: width 180ms ease;
+}
+
+.sp-meter-fill.is-negative {
+	background: #b91c1c;
+}
+
+.sp-meter-fill.is-positive {
+	background: #047857;
+}
+
+.sp-meter-reserve {
+	position: absolute;
+	top: -4px;
+	width: 2px;
+	height: 16px;
+	background: #0f172a;
+	border-radius: 1px;
+}
+
+.sp-meter-labels {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 0.8125rem;
+	color: #475569;
+}
+
+.sp-grid {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 20px;
+	align-items: start;
+}
+
+.sp-panel {
+	background: #ffffff;
+	border: 1px solid #e2e8f0;
+	border-radius: 12px;
+	padding: 20px 24px;
+	min-width: 0;
+}
+
+.sp-panel-head {
+	margin-bottom: 20px;
+}
+
+.sp-panel-title {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 600;
+	color: #0f172a;
+}
+
+.sp-panel-desc {
+	margin: 4px 0 0;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: #475569;
+	text-wrap: pretty;
+}
+
+.sp-form {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+
+/* Left-align editable numeric inputs next to Rp prefix and keep 16px floor on mobile (prevents iOS zoom) */
+.sp-form .field-input {
+	text-align: left;
+	font-size: 1rem;
+	min-height: 44px;
+}
+
+.sp-form-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	padding-top: 4px;
+}
+
+.sp-form-actions .arsa-btn {
+	min-height: 44px;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.sp-icon-line {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.sp-icon-line svg {
+	flex-shrink: 0;
+}
+
+.sp-inline-alert {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 14px;
+	border: 1px solid #fecaca;
+	border-radius: 8px;
+	background: #fef2f2;
+	color: #991b1b;
+	font-size: 0.875rem;
+}
+
+.sp-inline-alert p {
+	margin: 0;
+}
+
+.sp-ledger {
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.sp-ledger-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 4px 12px;
+	padding: 12px 0;
+	border-bottom: 1px solid #e2e8f0;
+	font-size: 0.9rem;
+	line-height: 1.4;
+}
+
+.sp-ledger-row dt {
+	color: #475569;
+	min-width: 0;
+	overflow-wrap: break-word;
+}
+
+.sp-ledger-row dd {
+	margin: 0;
+	font-weight: 500;
+	color: #0f172a;
+	text-align: end;
+	overflow-wrap: anywhere;
+}
+
+.sp-ledger-total {
+	border-bottom: none;
+	padding-bottom: 0;
+}
+
+.sp-ledger-total dt {
+	font-weight: 600;
+	color: #0f172a;
+}
+
+.sp-ledger-total dd {
+	font-weight: 600;
+}
+
+.sp-state-card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.sp-state-title {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 600;
+	color: #0f172a;
+}
+
+.sp-state-copy {
+	margin: 0;
+	font-size: 0.9rem;
+	color: #475569;
+}
+
+.sp-state-actions {
+	margin-top: 8px;
+}
+
+@media (min-width: 768px) {
+	.sp-summary-band {
+		padding: 24px;
+	}
+
+	.sp-summary-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0;
+	}
+
+	.sp-metric + .sp-metric {
+		padding-left: 24px;
+		border-left: 1px solid #e2e8f0;
+	}
+
+	.sp-metric:not(:last-child) {
+		padding-right: 24px;
+	}
+}
+
+@media (min-width: 1024px) {
+	.sp-grid {
+		grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+		gap: 24px;
+	}
+}
