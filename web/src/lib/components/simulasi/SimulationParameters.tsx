@@ -181,12 +181,14 @@ export function SimulationParameters({
 		);
 	}
 
+	const comparisonParams = latestValidParamsRef.current ?? context.initialParameters;
 	const matchesRiskScenario =
-		context.initialParameters.unitPrice === context.risk.unitPrice &&
-		context.initialParameters.volume === context.risk.volume &&
-		context.initialParameters.unitMaterialCost === context.risk.unitMaterialCost;
-	const currentCash = result ? result.closingCash : matchesRiskScenario ? context.risk.closingCash : null;
-	const currentGap = result ? result.reserveGap : matchesRiskScenario ? context.risk.reserveGap : null;
+		comparisonParams.unitPrice === context.risk.unitPrice &&
+		comparisonParams.volume === context.risk.volume &&
+		comparisonParams.unitMaterialCost === context.risk.unitMaterialCost;
+	const canUseRiskFallback = !result && matchesRiskScenario;
+	const currentCash = result ? result.closingCash : canUseRiskFallback ? context.risk.closingCash : null;
+	const currentGap = result ? result.reserveGap : canUseRiskFallback ? context.risk.reserveGap : null;
 	const hasErrors = Object.keys(errors).length > 0;
 	const isDirty =
 		draft.unitPrice !== String(context.initialParameters.unitPrice) ||
@@ -456,21 +458,21 @@ export function SimulationParameters({
 						<div className="sp-ledger-row">
 							<dt>Perkiraan pendapatan</dt>
 							<dd className="tabular-num">
-								{formatRupiah(
-									result
-										? result.revenue
-										: context.risk.unitPrice * context.risk.volume
-								)}
+								{result
+									? formatRupiah(result.revenue)
+									: canUseRiskFallback
+										? formatRupiah(context.risk.unitPrice * context.risk.volume)
+										: 'Menunggu perhitungan'}
 							</dd>
 						</div>
 						<div className="sp-ledger-row">
 							<dt>Total biaya bahan</dt>
 							<dd className="tabular-num">
-								{formatRupiah(
-									result
-										? result.materialTotal
-										: context.risk.unitMaterialCost * context.risk.volume
-								)}
+								{result
+									? formatRupiah(result.materialTotal)
+									: canUseRiskFallback
+										? formatRupiah(context.risk.unitMaterialCost * context.risk.volume)
+										: 'Menunggu perhitungan'}
 							</dd>
 						</div>
 						<div className="sp-ledger-row">
@@ -485,14 +487,20 @@ export function SimulationParameters({
 							<dt>Selisih dari tanpa tindakan</dt>
 							<dd
 								className={`tabular-num ${
-									(result?.deltaFromRisk ?? 0) < 0
-										? 'is-negative'
-										: (result?.deltaFromRisk ?? 0) > 0
-											? 'is-positive'
-											: ''
+									result
+										? result.deltaFromRisk < 0
+											? 'is-negative'
+											: result.deltaFromRisk > 0
+												? 'is-positive'
+												: ''
+										: ''
 								}`}
 							>
-								{formatSignedRupiah(result ? result.deltaFromRisk : 0)}
+								{result
+									? formatSignedRupiah(result.deltaFromRisk)
+									: canUseRiskFallback
+										? formatSignedRupiah(0)
+										: 'Menunggu perhitungan'}
 							</dd>
 						</div>
 					</dl>
