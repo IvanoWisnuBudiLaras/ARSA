@@ -8,6 +8,7 @@ cd web
 if [ ! -d node_modules ]; then
   npm ci --no-audit --no-fund
 fi
+export NEXT_PUBLIC_API_BASE_URL=/v1
 npm run build
 
 test -f out/index.html
@@ -18,6 +19,9 @@ for page in draf persetujuan progres; do
     test -f "out/rencana/$page.html"
   fi
 done
+test -f out/masuk.html
+test -f out/daftar.html
+test -f out/keluar.html
 grep -q 'lang="id"' out/index.html
 grep -q "Usaha" out/index.html
 grep -q "Risiko" out/index.html
@@ -38,3 +42,4 @@ for suite in recovery-chat action-plan approval execution-progress; do
     node "tests/$suite.mjs"
   fi
 done
+node tests/auth.mjs

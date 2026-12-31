@@ -58,6 +58,12 @@ paths:
     post:
       operationId: verifyContact
       summary: Tukar kode sekali pakai dan rotasi sesi
+      description: >-
+        Menukar challenge_id dan kode sekali pakai menjadi sesi aktif.
+        Untuk respons 422 pada kode OTP, gunakan code CODE_EXPIRED bila masa berlaku kode habis
+        (klien membersihkan OTP dan challenge lalu mengarahkan pengguna meminta kode baru)
+        dan CODE_INVALID bila kode tidak cocok (klien mempertahankan challenge agar pengguna
+        dapat memperbaiki kode). Kode 422 lain tidak diperlakukan sebagai sesi berakhir.
       parameters:
       - $ref: '#/components/parameters/Key'
       responses:
