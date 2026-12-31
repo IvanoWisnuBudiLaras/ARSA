@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { MouseEventHandler, ReactNode } from 'react';
 
 interface ButtonProps {
+	id?: string;
 	variant?: 'primary' | 'secondary' | 'ghost';
 	href?: string;
 	type?: 'button' | 'submit' | 'reset';
@@ -12,6 +13,7 @@ interface ButtonProps {
 }
 
 export function Button({
+	id,
 	variant = 'primary',
 	href,
 	type = 'button',
@@ -27,20 +29,20 @@ export function Button({
 	if (href && !disabled) {
 		if (href.startsWith('#')) {
 			return (
-				<a href={href} className={className} onClick={onClick}>
+				<a id={id} href={href} className={className} onClick={onClick}>
 					{children}
 				</a>
 			);
 		}
 		return (
-			<Link href={href} className={className} onClick={onClick}>
+			<Link id={id} href={href} className={className} onClick={onClick}>
 				{children}
 			</Link>
 		);
 	}
 
 	return (
-		<button type={type} disabled={disabled} className={className} onClick={onClick}>
+		<button id={id} type={type} disabled={disabled} className={className} onClick={onClick}>
 			{children}
 		</button>
 	);
