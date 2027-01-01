@@ -1,0 +1,160 @@
+.bm-shell {
+	max-width: 960px;
+	margin: 0 auto;
+	padding: 20px 16px 40px;
+	display: grid;
+	gap: 20px;
+	color: var(--color-ink, #171717);
+}
+
+.bm-header {
+	display: grid;
+	gap: 6px;
+}
+
+.bm-title {
+	margin: 0;
+	font-size: clamp(1.375rem, 2.5vw, 1.75rem);
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.bm-subtitle,
+.bm-desc {
+	margin: 0;
+	color: var(--color-muted, #525252);
+	font-size: 0.9375rem;
+	line-height: 1.5;
+}
+
+.bm-card {
+	background: var(--color-surface, #ffffff);
+	border: 1px solid var(--color-border, #e5e5e5);
+	border-radius: 12px;
+	padding: 16px;
+	display: grid;
+	gap: 12px;
+}
+
+.bm-personalization {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.bm-personalization p {
+	margin: 0;
+}
+
+.bm-alert {
+	border: 1px solid #fecaca;
+	background: #fef2f2;
+	color: #991b1b;
+	border-radius: 10px;
+	padding: 12px 14px;
+	font-size: 0.9375rem;
+	margin: 0;
+}
+
+.bm-notice {
+	border: 1px solid #bae6fd;
+	background: #f0f9ff;
+	color: #075985;
+	border-radius: 10px;
+	padding: 12px 14px;
+	font-size: 0.9375rem;
+	margin: 0;
+}
+
+.bm-group {
+	display: grid;
+	gap: 12px;
+}
+
+.bm-group-title {
+	margin: 0;
+	font-size: 1.0625rem;
+	font-weight: 600;
+}
+
+.bm-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 12px;
+}
+
+.bm-item-title {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.bm-meta {
+	margin: 0;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: var(--color-ink, #262626);
+	overflow-wrap: anywhere;
+}
+
+.bm-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.bm-edit-form {
+	display: grid;
+	gap: 8px;
+}
+
+.bm-edit-form label {
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.bm-edit-form input {
+	width: 100%;
+	min-height: 44px;
+	padding: 8px 12px;
+	border: 1px solid var(--color-border-strong, #a3a3a3);
+	border-radius: 8px;
+	font-size: 1rem;
+	background: #ffffff;
+	color: #171717;
+}
+
+.bm-edit-form input:focus-visible {
+	outline: 2px solid #075985;
+	outline-offset: 2px;
+}
+
+.bm-confirm-delete {
+	border: 1px solid #fed7aa;
+	background: #fff7ed;
+	border-radius: 10px;
+	padding: 12px;
+	display: grid;
+	gap: 10px;
+}
+
+.bm-confirm-delete p {
+	margin: 0;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: #9a3412;
+}
+
+@media (min-width: 640px) {
+	.bm-shell {
+		padding: 28px 24px 48px;
+	}
+
+	.bm-card {
+		padding: 20px;
+	}
+}

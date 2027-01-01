@@ -1,0 +1,39 @@
+{
+	"populated": {
+		"businessId": "warung-nasi-synthetis",
+		"businessName": "Warung Nasi (Contoh Sintetis)",
+		"personalizationEnabled": true,
+		"items": [
+			{
+				"id": "mem-cadangan",
+				"label": "Batas aman kas",
+				"value": "Rp1.230.000",
+				"source": "input_pemilik",
+				"sourceLabel": "Diisi pemilik usaha",
+				"status": "aktif",
+				"recordedAt": "2026-12-20",
+				"expiresAt": "2027-03-20",
+				"allowedForPersonalization": true,
+				"consequenceOnDelete": "Peringatan kas dan simulasi akan kembali meminta batas aman kas baru dari Anda."
+			},
+			{
+				"id": "mem-harga-lama",
+				"label": "Harga jual acuan lama",
+				"value": "Rp10.000 per porsi",
+				"source": "riwayat_keputusan",
+				"sourceLabel": "Riwayat keputusan sebelumnya",
+				"status": "kedaluwarsa",
+				"recordedAt": "2026-09-01",
+				"expiresAt": "2026-12-01",
+				"allowedForPersonalization": false,
+				"consequenceOnDelete": "Catatan lama ini tidak lagi memengaruhi simulasi aktif. Menghapusnya hanya membersihkan riwayat."
+			}
+		]
+	},
+	"empty": {
+		"businessId": "usaha-baru-kosong",
+		"businessName": "Usaha Baru",
+		"personalizationEnabled": true,
+		"items": []
+	}
+}
