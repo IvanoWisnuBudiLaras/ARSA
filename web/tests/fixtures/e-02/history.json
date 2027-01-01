@@ -1,0 +1,65 @@
+{
+	"businessId": "warung-nasi-synthetis",
+	"businessName": "Warung Nasi (Contoh Sintetis)",
+	"periods": [
+		{ "key": "2026-W52", "label": "Minggu 21–27 Des 2026" },
+		{ "key": "2026-W51", "label": "Minggu 14–20 Des 2026" }
+	],
+	"entries": [
+		{
+			"id": "dec-harga-10500",
+			"revision": 2,
+			"periodKey": "2026-W52",
+			"periodLabel": "Minggu 21–27 Des 2026",
+			"title": "Naikkan harga jual ke Rp10.500 per porsi",
+			"summary": "Disetujui untuk menutup kenaikan biaya bahan menjadi Rp7.000 per porsi tanpa menurunkan volume.",
+			"decidedAt": "2026-12-22",
+			"approvalStatus": "disetujui",
+			"executionStatus": "belum_dijalankan",
+			"projectedClosingCash": 1250000,
+			"reserveLimit": 1230000,
+			"assumptions": [
+				{ "label": "Saldo awal", "value": "Rp1.000.000" },
+				{ "label": "Harga bahan", "value": "Rp7.000 per porsi" },
+				{ "label": "Volume penjualan", "value": "100 porsi" },
+				{ "label": "Biaya tetap", "value": "Rp100.000" }
+			]
+		},
+		{
+			"id": "dec-harga-10500",
+			"revision": 1,
+			"periodKey": "2026-W52",
+			"periodLabel": "Minggu 21–27 Des 2026",
+			"title": "Draf penyesuaian harga Rp10.000",
+			"summary": "Draf awal sebelum harga bahan diperbarui menjadi Rp7.000 per porsi.",
+			"decidedAt": "2026-12-21",
+			"approvalStatus": "draf",
+			"executionStatus": "belum_dijalankan",
+			"projectedClosingCash": 1200000,
+			"reserveLimit": 1230000,
+			"assumptions": [
+				{ "label": "Saldo awal", "value": "Rp1.000.000" },
+				{ "label": "Harga bahan", "value": "Rp7.000 per porsi" },
+				{ "label": "Volume penjualan", "value": "100 porsi" },
+				{ "label": "Biaya tetap", "value": "Rp100.000" }
+			]
+		},
+		{
+			"id": "dec-diskon-besar",
+			"revision": 1,
+			"periodKey": "2026-W52",
+			"periodLabel": "Minggu 21–27 Des 2026",
+			"title": "Promo diskon Rp1.000 per porsi",
+			"summary": "Ditolak karena membuat kas akhir turun di bawah batas aman Rp1.230.000.",
+			"decidedAt": "2026-12-21",
+			"approvalStatus": "ditolak",
+			"executionStatus": "belum_dijalankan",
+			"projectedClosingCash": 1100000,
+			"reserveLimit": 1230000,
+			"assumptions": [
+				{ "label": "Harga jual promo", "value": "Rp9.000 per porsi" },
+				{ "label": "Volume penjualan", "value": "100 porsi" }
+			]
+		}
+	]
+}
