@@ -9,6 +9,7 @@ import type {
 	BusinessMemorySnapshot
 } from '$lib/contracts/business-memory';
 import { partitionMemories, validateMemoryValue } from '$lib/utils/business-memory';
+import './business-memory.css';
 
 interface BusinessMemoryPanelProps {
 	adapter?: BusinessMemoryAdapter;
@@ -176,22 +177,28 @@ export function BusinessMemoryPanel({ adapter = defaultAdapter }: BusinessMemory
 
 	if (loadState === 'loading') {
 		return (
-			<section className="section" aria-busy="true" aria-label="Memuat memori usaha">
-				<h1>Informasi yang diingat ARSA</h1>
-				<p>Memuat catatan dan preferensi usaha Anda…</p>
+			<section className="bm-shell" aria-busy="true" aria-label="Memuat memori usaha">
+				<header className="bm-header">
+					<h1 className="bm-title">Informasi yang diingat ARSA</h1>
+					<p className="bm-subtitle">Memuat catatan dan preferensi usaha Anda…</p>
+				</header>
 			</section>
 		);
 	}
 
 	if (loadState === 'error' || !snapshot) {
 		return (
-			<section className="section" aria-label="Gagal memuat memori usaha">
-				<h1>Informasi yang diingat ARSA</h1>
-				<div role="alert">
-					<p>{errorMessage || 'Informasi usaha belum dapat dimuat.'}</p>
-					<Button variant="primary" onClick={() => void load()}>
-						Coba muat ulang
-					</Button>
+			<section className="bm-shell" aria-label="Gagal memuat memori usaha">
+				<header className="bm-header">
+					<h1 className="bm-title">Informasi yang diingat ARSA</h1>
+				</header>
+				<div className="bm-card" role="alert">
+					<p className="bm-alert">{errorMessage || 'Informasi usaha belum dapat dimuat.'}</p>
+					<div className="bm-actions">
+						<Button variant="primary" onClick={() => void load()}>
+							Coba muat ulang
+						</Button>
+					</div>
 				</div>
 			</section>
 		);
@@ -205,31 +212,31 @@ export function BusinessMemoryPanel({ adapter = defaultAdapter }: BusinessMemory
 		const isConfirmingDelete = pendingDeleteId === item.id;
 
 		return (
-			<li key={item.id} className="memory-card">
+			<li key={item.id} className="bm-card">
 				<div>
-					<h3>{item.label}</h3>
-					<p>
+					<h3 className="bm-item-title">{item.label}</h3>
+					<p className="bm-meta">
 						<strong>Nilai:</strong> {item.value}
 					</p>
-					<p>
+					<p className="bm-meta">
 						<strong>Asal:</strong> {item.sourceLabel}
 					</p>
-					<p>
+					<p className="bm-meta">
 						<strong>Dicatat:</strong> {item.recordedAt} · <strong>Berlaku hingga:</strong>{' '}
 						{item.expiresAt}
 					</p>
-					<p>
+					<p className="bm-meta">
 						<strong>Status:</strong>{' '}
 						{item.status === 'aktif' ? 'Aktif' : 'Kedaluwarsa'}
 					</p>
-					<p>
+					<p className="bm-meta">
 						<strong>Izin personalisasi:</strong>{' '}
 						{item.allowedForPersonalization ? 'Diizinkan' : 'Tidak dipakai'}
 					</p>
 				</div>
 
 				{isEditing ? (
-					<div>
+					<div className="bm-edit-form">
 						<label htmlFor={`edit-${item.id}`}>Nilai baru untuk {item.label}</label>
 						<input
 							id={`edit-${item.id}`}
@@ -241,16 +248,18 @@ export function BusinessMemoryPanel({ adapter = defaultAdapter }: BusinessMemory
 							}}
 							disabled={isBusy}
 						/>
-						{draftError && <p role="alert">{draftError}</p>}
-						<Button variant="primary" disabled={isBusy} onClick={() => void saveEdit(item)}>
-							Simpan koreksi
-						</Button>
-						<Button variant="secondary" disabled={isBusy} onClick={cancelEdit}>
-							Batal
-						</Button>
+						{draftError && <p className="bm-alert" role="alert">{draftError}</p>}
+						<div className="bm-actions">
+							<Button variant="primary" disabled={isBusy} onClick={() => void saveEdit(item)}>
+								Simpan koreksi
+							</Button>
+							<Button variant="secondary" disabled={isBusy} onClick={cancelEdit}>
+								Batal
+							</Button>
+						</div>
 					</div>
 				) : (
-					<div>
+					<div className="bm-actions">
 						<Button variant="secondary" disabled={isBusy} onClick={() => startEdit(item)}>
 							Koreksi
 						</Button>
@@ -273,20 +282,22 @@ export function BusinessMemoryPanel({ adapter = defaultAdapter }: BusinessMemory
 				)}
 
 				{isConfirmingDelete && (
-					<div role="region" aria-label={`Konfirmasi hapus ${item.label}`}>
+					<div className="bm-confirm-delete" role="region" aria-label={`Konfirmasi hapus ${item.label}`}>
 						<p>
 							<strong>Dampak jika dihapus:</strong> {item.consequenceOnDelete}
 						</p>
-						<Button variant="primary" disabled={isBusy} onClick={() => void confirmDelete(item)}>
-							Konfirmasi hapus
-						</Button>
-						<Button
-							variant="secondary"
-							disabled={isBusy}
-							onClick={() => setPendingDeleteId(null)}
-						>
-							Batal hapus
-						</Button>
+						<div className="bm-actions">
+							<Button variant="primary" disabled={isBusy} onClick={() => void confirmDelete(item)}>
+								Konfirmasi hapus
+							</Button>
+							<Button
+								variant="secondary"
+								disabled={isBusy}
+								onClick={() => setPendingDeleteId(null)}
+							>
+								Batal hapus
+							</Button>
+						</div>
 					</div>
 				)}
 			</li>
@@ -294,17 +305,17 @@ export function BusinessMemoryPanel({ adapter = defaultAdapter }: BusinessMemory
 	}
 
 	return (
-		<section className="section" aria-label="Informasi yang diingat ARSA">
-			<header>
-				<h1>Informasi yang diingat ARSA</h1>
-				<p>{snapshot.businessName}</p>
-				<p>
+		<section className="bm-shell" aria-label="Informasi yang diingat ARSA">
+			<header className="bm-header">
+				<h1 className="bm-title">Informasi yang diingat ARSA</h1>
+				<p className="bm-subtitle">{snapshot.businessName}</p>
+				<p className="bm-desc">
 					Atur catatan yang boleh dipakai ARSA untuk membantu perhitungan dan saran usaha Anda.
 				</p>
 			</header>
 
-			<div>
-				<p>
+			<div className="bm-card bm-personalization">
+				<p className="bm-meta">
 					<strong>Personalisasi:</strong>{' '}
 					{snapshot.personalizationEnabled ? 'Aktif' : 'Nonaktif'}
 				</p>
@@ -319,34 +330,34 @@ export function BusinessMemoryPanel({ adapter = defaultAdapter }: BusinessMemory
 				</Button>
 			</div>
 
-			{actionError && <p role="alert">{actionError}</p>}
-			{actionNotice && <p role="status">{actionNotice}</p>}
+			{actionError && <p className="bm-alert" role="alert">{actionError}</p>}
+			{actionNotice && <p className="bm-notice" role="status">{actionNotice}</p>}
 
 			{snapshot.items.length === 0 ? (
-				<div role="status">
-					<h2>Belum ada informasi tersimpan</h2>
-					<p>
+				<div className="bm-card" role="status">
+					<h2 className="bm-group-title">Belum ada informasi tersimpan</h2>
+					<p className="bm-desc">
 						ARSA belum menyimpan catatan untuk akun usaha ini. Data contoh tidak akan
 						ditampilkan sebagai milik Anda.
 					</p>
 				</div>
 			) : (
 				<>
-					<section aria-label="Informasi aktif">
-						<h2>Aktif ({active.length})</h2>
+					<section className="bm-group" aria-label="Informasi aktif">
+						<h2 className="bm-group-title">Aktif ({active.length})</h2>
 						{active.length === 0 ? (
-							<p>Tidak ada informasi aktif saat ini.</p>
+							<p className="bm-desc">Tidak ada informasi aktif saat ini.</p>
 						) : (
-							<ul>{active.map(renderItem)}</ul>
+							<ul className="bm-list">{active.map(renderItem)}</ul>
 						)}
 					</section>
 
-					<section aria-label="Informasi kedaluwarsa">
-						<h2>Kedaluwarsa ({expired.length})</h2>
+					<section className="bm-group" aria-label="Informasi kedaluwarsa">
+						<h2 className="bm-group-title">Kedaluwarsa ({expired.length})</h2>
 						{expired.length === 0 ? (
-							<p>Tidak ada informasi kedaluwarsa.</p>
+							<p className="bm-desc">Tidak ada informasi kedaluwarsa.</p>
 						) : (
-							<ul>{expired.map(renderItem)}</ul>
+							<ul className="bm-list">{expired.map(renderItem)}</ul>
 						)}
 					</section>
 				</>
