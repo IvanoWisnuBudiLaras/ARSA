@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import fixture from '../../tests/fixtures/e-01/memory.json';
 import { createHttpBusinessMemoryAdapter } from '$lib/adapters/business-memory';
+import type { BusinessMemoryItem } from '$lib/contracts/business-memory';
 import {
 	isValidMemoryItem,
 	isValidMemorySnapshot,
 	partitionMemories,
 	validateMemoryValue
 } from '$lib/utils/business-memory';
+
+const populatedItems = fixture.populated.items as BusinessMemoryItem[];
 
 describe('business-memory utils (E-01)', () => {
 	it('validates populated and empty fixtures', () => {
@@ -22,7 +25,7 @@ describe('business-memory utils (E-01)', () => {
 	});
 
 	it('partitions active and expired memories cleanly', () => {
-		const { active, expired } = partitionMemories(fixture.populated.items);
+		const { active, expired } = partitionMemories(populatedItems);
 		expect(active).toHaveLength(1);
 		expect(active[0].id).toBe('mem-cadangan');
 		expect(active[0].value).toBe('Rp1.230.000');
