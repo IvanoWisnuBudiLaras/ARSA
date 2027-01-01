@@ -84,7 +84,10 @@ try {
 
 			// 1. Uji ketukan ganda hanya mengirim 1 permintaan
 			const approveBtn = page.getByRole('button', { name: 'Setujui rencana' });
-			await Promise.all([approveBtn.click(), approveBtn.click()]);
+			await approveBtn.evaluate((el) => {
+				el.click();
+				el.click();
+			});
 			await page.locator('.approval-banner-stable').waitFor();
 			assert.equal(submitCount, 1, 'Ketukan ganda tidak boleh mengirim lebih dari 1 request');
 			await page.screenshot({ path: `${evidence}/${width}-disetujui.png`, fullPage: true });

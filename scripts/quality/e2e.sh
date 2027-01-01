@@ -13,6 +13,7 @@ npm run build
 test -f out/index.html
 test -f out/risiko.html
 test -f out/rencana.html
+test -f out/simulasi.html
 for page in draf persetujuan progres; do
   if [[ -f "src/app/rencana/$page/page.tsx" ]]; then
     test -f "out/rencana/$page.html"
@@ -32,8 +33,8 @@ if [[ ! -x "$CHROME_BIN" ]]; then
   exit 1
 fi
 node tests/cash-flow.mjs
-# Jalankan semua tes pemulihan yang sudah masuk bersama kontrak halamannya.
-for suite in recovery-chat action-plan approval execution-progress; do
+# Jalankan semua tes UI modul yang sudah masuk bersama kontrak halamannya.
+for suite in recovery-chat action-plan approval execution-progress simulation-workspace; do
   if [[ -f "src/lib/contracts/$suite.ts" || -f "tests/$suite.mjs" ]]; then
     node "tests/$suite.mjs"
   fi

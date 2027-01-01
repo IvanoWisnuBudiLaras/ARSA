@@ -1,0 +1,618 @@
+/* Mercury + Stripe style: calm, flat hairline surfaces, crisp tabular hierarchy */
+.sim-workspace,
+.sim-shell {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+}
+
+/* Header ringkas di atas kanvas */
+.sim-header {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	padding-bottom: 1rem;
+	border-bottom: 1px solid #e2e8f0;
+}
+
+.sim-heading-group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.sim-meta-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+}
+
+.sim-business {
+	font-weight: 600;
+	color: var(--arsa-action);
+	overflow-wrap: anywhere;
+}
+
+.sim-meta-dot {
+	color: #cbd5e1;
+}
+
+.sim-period {
+	color: #64748b;
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+
+.sim-title {
+	font-size: clamp(1.5rem, 2.4vw, 1.875rem);
+	line-height: 1.2;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+	color: #0f172a;
+	text-wrap: balance;
+	overflow-wrap: break-word;
+}
+
+.sim-subtitle,
+.sim-lead {
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: #64748b;
+	max-width: 58ch;
+	text-wrap: pretty;
+}
+
+.sim-version-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.sim-version-label {
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: #475569;
+}
+
+.sim-select-wrap {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	width: 100%;
+}
+
+.sim-version-select {
+	appearance: none;
+	-webkit-appearance: none;
+	min-height: var(--arsa-touch-min);
+	width: 100%;
+	padding: 0.5rem 2.25rem 0.5rem 0.875rem;
+	border: 1px solid #cbd5e1;
+	border-radius: 999px;
+	background-color: #ffffff;
+	color: #0f172a;
+	font-size: 1rem;
+	font-weight: 500;
+	cursor: pointer;
+	transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.sim-version-select:hover:not(:disabled) {
+	border-color: var(--arsa-action);
+	background-color: #f8fafc;
+}
+
+.sim-version-select:focus-visible {
+	outline: 2px solid var(--arsa-action);
+	outline-offset: 2px;
+}
+
+.sim-version-select:disabled {
+	opacity: 0.6;
+	cursor: wait;
+}
+
+.sim-select-chevron {
+	position: absolute;
+	right: 0.875rem;
+	display: inline-flex;
+	align-items: center;
+	color: #64748b;
+	pointer-events: none;
+}
+
+/* Baris 3 KPI sejajar (Mercury style) */
+.sim-kpi-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.75rem;
+}
+
+.sim-kpi-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	padding: 1rem 1.125rem;
+	background-color: #ffffff;
+	border: 1px solid #e2e8f0;
+	border-radius: 0.75rem;
+	min-width: 0;
+}
+
+.sim-kpi-card-kritis {
+	border-color: #fecaca;
+	background-color: #fffafa;
+}
+
+.sim-kpi-card-waspada {
+	border-color: #fde68a;
+	background-color: #fffdf5;
+}
+
+.sim-kpi-label {
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: #475569;
+}
+
+.sim-kpi-value {
+	font-size: clamp(1.375rem, 2.4vw, 1.625rem);
+	line-height: 1.15;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+	color: #0f172a;
+	text-align: left;
+}
+
+.sim-kpi-delta {
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	color: #64748b;
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+
+/* Grid utama 2 kolom di desktop */
+.sim-main-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+	align-items: start;
+}
+
+/* Panel flat hairline (Stripe style) */
+.sim-state-card,
+.sim-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 1.125rem;
+	padding: 1.25rem;
+	background-color: #ffffff;
+	border: 1px solid #e2e8f0;
+	border-radius: 0.75rem;
+	min-width: 0;
+}
+
+.sim-state-card {
+	align-items: flex-start;
+}
+
+.sim-section-head,
+.sim-gate-top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.sim-kicker {
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: #475569;
+}
+
+.sim-section-title {
+	font-size: 1.0625rem;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: -0.015em;
+	color: #0f172a;
+	text-wrap: balance;
+	overflow-wrap: break-word;
+}
+
+.sim-version-chip {
+	display: inline-flex;
+	align-items: center;
+	padding: 0;
+	border: none;
+	background: none;
+	color: #475569;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.sim-verdict-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	color: #0f172a;
+}
+
+/* Remove capsule/pill wrapper inside verdict line: keep icon + semantic color text */
+.sim-verdict-line .badge,
+.sim-verdict-line .status-badge,
+.sim-verdict-line [class*='badge'] {
+	padding: 0;
+	border: none;
+	border-radius: 0;
+	background: none;
+}
+
+/* Skala perbandingan fokus */
+.sim-scale {
+	display: flex;
+	flex-direction: column;
+	gap: 0.875rem;
+	padding: 1rem;
+	background-color: #f8fafc;
+	border-radius: 0.625rem;
+}
+
+.sim-scale-row {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+}
+
+.sim-scale-label {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5rem;
+	font-size: 0.8125rem;
+	color: #475569;
+}
+
+.sim-scale-label strong {
+	color: #0f172a;
+	font-weight: 700;
+}
+
+.sim-scale-track {
+	position: relative;
+	height: 0.5rem;
+	border-radius: 999px;
+	background-color: #e2e8f0;
+}
+
+.sim-scale-bar {
+	height: 100%;
+	border-radius: 999px;
+	transition: width 240ms ease;
+}
+
+.sim-scale-bar-baseline {
+	background-color: var(--arsa-action);
+}
+
+.sim-scale-bar-no-action {
+	background-color: var(--arsa-critical);
+}
+
+.sim-scale-marker {
+	position: absolute;
+	top: -5px;
+	bottom: -5px;
+	width: 2px;
+	border-radius: 2px;
+	background-color: #0f172a;
+	transform: translateX(-50%);
+}
+
+.sim-scale-legend {
+	font-size: 0.75rem;
+	line-height: 1.4;
+	color: #64748b;
+}
+
+.sim-scale-legend strong {
+	color: #0f172a;
+	font-weight: 600;
+}
+
+/* Tabel buku besar bersih */
+.sim-table-wrap {
+	width: 100%;
+	overflow-x: auto;
+}
+
+.sim-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.875rem;
+}
+
+.sim-table th,
+.sim-table td {
+	padding: 0.75rem 0.625rem;
+	border-bottom: 1px solid #e2e8f0;
+	text-align: left;
+	vertical-align: middle;
+}
+
+.sim-table th[scope='row'] {
+	font-weight: 600;
+	color: #0f172a;
+	overflow-wrap: anywhere;
+}
+
+.sim-table thead th {
+	padding-top: 0.375rem;
+	padding-bottom: 0.5rem;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: #475569;
+	border-bottom: 1px solid #cbd5e1;
+}
+
+.sim-table th.num,
+.sim-table td.num {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.sim-table tbody tr:last-child th,
+.sim-table tbody tr:last-child td {
+	border-bottom: 0;
+}
+
+.sim-row-risk {
+	background-color: #fff5f5;
+}
+
+.sim-row-risk th[scope='row'] {
+	font-weight: 700;
+}
+
+.sim-cell-label {
+	display: none;
+}
+
+/* Panel kanan: risiko & buku besar angka */
+.sim-context-panel {
+	gap: 1.25rem;
+}
+
+.sim-context-block {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.sim-context-desc {
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: #475569;
+	overflow-wrap: anywhere;
+}
+
+.sim-assumptions {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding-top: 1rem;
+	border-top: 1px solid #e2e8f0;
+}
+
+.sim-subheading {
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: #475569;
+}
+
+.sim-ledger-list {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+}
+
+.sim-ledger-list div {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.25rem 0.75rem;
+	padding: 0.5625rem 0;
+	border-bottom: 1px solid #f1f5f9;
+}
+
+.sim-ledger-list div:last-child {
+	border-bottom: 0;
+	padding-bottom: 0;
+}
+
+.sim-ledger-list dt {
+	font-size: 0.8125rem;
+	color: #64748b;
+}
+
+.sim-ledger-list dd {
+	font-size: 0.8125rem;
+	font-weight: 600;
+	color: #0f172a;
+	text-align: right;
+	overflow-wrap: anywhere;
+}
+
+.sim-actions,
+.sim-footer-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	width: 100%;
+}
+
+.sim-footer-actions {
+	align-items: stretch;
+}
+
+.sim-panel.sim-gate {
+	border-top: 3px solid var(--arsa-warning);
+}
+
+.sim-inline-error {
+	padding: 0.75rem 1rem;
+	border: 1px solid var(--arsa-critical-border);
+	border-radius: 0.5rem;
+	background-color: var(--arsa-critical-bg);
+	color: var(--arsa-critical);
+	font-size: 0.8125rem;
+	font-weight: 600;
+}
+
+.sim-missing-group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.sim-missing-list {
+	margin: 0;
+	padding-left: 1.25rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	color: #0f172a;
+}
+
+@media (max-width: 767px) {
+	.sim-panel,
+	.sim-state-card {
+		padding: 1rem;
+	}
+
+	.sim-table-wrap {
+		overflow-x: visible;
+	}
+
+	.sim-table {
+		display: block;
+	}
+
+	.sim-table thead {
+		display: none;
+	}
+
+	.sim-table tbody {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	.sim-table tr {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		padding: 0.75rem;
+		border-radius: 0.5rem;
+		background-color: #f8fafc;
+	}
+
+	.sim-table th,
+	.sim-table td {
+		display: block;
+		padding: 0;
+		border: 0;
+	}
+
+	.sim-table th[scope='row'] {
+		font-size: 0.9375rem;
+		font-weight: 700;
+		color: #0f172a;
+	}
+
+	.sim-table td.num {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.75rem;
+		text-align: left;
+		white-space: normal;
+	}
+
+	.sim-cell-label {
+		display: inline;
+		font-size: 0.8125rem;
+		font-weight: 500;
+		color: #64748b;
+	}
+
+	.sim-row-risk {
+		background-color: #fff5f5;
+	}
+}
+
+@media (min-width: 768px) {
+	.sim-header {
+		flex-direction: row;
+		align-items: flex-end;
+		justify-content: space-between;
+	}
+
+	.sim-version-field {
+		width: 12.5rem;
+		flex-shrink: 0;
+	}
+
+	.sim-kpi-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.875rem;
+	}
+
+	.sim-scale-row {
+		flex-direction: row;
+		align-items: center;
+		gap: 1rem;
+	}
+
+	.sim-scale-label {
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		gap: 2px;
+		flex: 0 0 9.5rem;
+	}
+
+	.sim-scale-track {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.sim-actions,
+	.sim-footer-actions {
+		flex-direction: row;
+		flex-wrap: wrap;
+		width: auto;
+		align-items: center;
+	}
+}
+
+@media (min-width: 1024px) {
+	.sim-main-grid {
+		grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+		gap: 1rem;
+	}
+}
